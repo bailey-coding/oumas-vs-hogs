@@ -85,18 +85,19 @@ export class Tower extends Entity {
     super();
     this.projectileCooldownMs = 1_000 / 3;
   }
-  canFire() {
-    if (
-      this.projectileLastFired <
-      this.projectileLastFired - this.projectileCooldownMs
-    ) {
+  canFire(now: number) {
+    if (now > this.projectileLastFired + this.projectileCooldownMs) {
       return true;
     }
     return false;
   }
   fire() {
-    if (this.canFire()) {
-      this.projectileLastFired = new Date().getMilliseconds();
+    const now = Date.now();
+    console.log(
+      `${now}, ${this.projectileLastFired}, ${this.projectileCooldownMs}`,
+    );
+    if (this.canFire(now)) {
+      this.projectileLastFired = now;
       return true;
     }
     return false;
