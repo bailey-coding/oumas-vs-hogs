@@ -35,3 +35,10 @@ https://github.com/greensock/GSAP
 https://gsap.com/resources/
 https://demos.gsap.com/getting-started/
 https://pixijs.com/8.x/guides/concepts/scene-graph
+
+https://pixijs.com/8.x/examples?example=misc_slots
+https://pixijs.com/8.x/examples?example=events_dragging
+https://pixijs.com/8.x/examples?example=events_visible-changed
+https://pixijs.com/8.x/examples?example=assets_manifest_bundles
+https://pixijs.io/ui/
+https://pixijs.com/8.x/examples?example=container_transform_pivot_basic
