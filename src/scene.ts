@@ -5,6 +5,7 @@ import { GlowFilter } from "pixi-filters";
 import { Container, Sprite, Text } from "pixi.js";
 import type { Application } from "pixi.js";
 
+import { CartoonTextFilter } from "./CartoonTextFilter.ts";
 import { createSpinningCube } from "./cube.ts";
 
 /** How high the bunny jumps */
@@ -54,7 +55,26 @@ export function createScene(app: Application) {
     jump(bunny);
   });
 
-  scene.addChild(bunny, button);
+  const filter = new CartoonTextFilter({
+    thickness: 7,
+  });
+
+  const text = new Text({
+    text: "Hello World!",
+    style: {
+      fontFamily: "Grandstander ExtraBold",
+      fontSize: 70,
+      fill: 0xffffff,
+      padding: 0,
+      filters: [filter],
+      fontWeight: "800",
+    },
+    x: scene.width / 2,
+    y: scene.height / 2,
+    anchor: 0.5,
+  });
+
+  scene.addChild(bunny, button, text);
 
   const bounds = scene.getLocalBounds().clone();
 
@@ -75,7 +95,7 @@ export function createScene(app: Application) {
 
   // Added behind the bunny and the button after measuring them, so the empty
   // space around the cube doesn't change the layout
-  scene.addChildAt(createSpinningCube(app, 300), 0);
+  // scene.addChildAt(createSpinningCube(app, 300), 0);
 
   return scene;
 }

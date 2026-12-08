@@ -26,6 +26,9 @@ await app.init({
 document.getElementById("pixi-container")!.appendChild(app.canvas);
 
 await Assets.load(assets, setLoadingProgress);
+await Assets.load(
+  "https://pixijs.com/assets/webfont-loader/Grandstander-ExtraBold.ttf",
+);
 
 app.stage.addChild(createScene(app));
 

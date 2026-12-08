@@ -1,3 +1,37 @@
+# links
+
+# general
+
+https://scrabling.itch.io/pixel-isometric-tiles
+https://stackoverflow.com/questions/42742023/2d-hexagon-grid
+
+# casino
+
+slot machine - https://gist.github.com/markjamesm/23aa62652064b837588f44ca634c7824
+
+match making
+https://hackernoon.com/what-is-eomm-engagement-optimized-matchmaking
+https://en.wikipedia.org/wiki/Gittins_index
+
+# lua / love2d
+
+https://ebens.me/posts/cameras-in-love2d-part-3-movement-bounds
+https://ebens.me/posts/cameras-in-love2d-part-1-the-basics
+https://ebens.me/posts/lua-for-programmers-part-1
+https://ebens.me/posts/lua-for-programmers-part-2
+https://ebens.me/posts/lua-for-programmers-part-3
+https://ebens.me/posts/lua-for-programmers-part-4
+https://ebens.me/posts/linked-lists-in-lua
+https://itch.io/jam/the-mfg-gamblers-jam
+
+# js / ts / pixi
+
 https://pixijs.io/assetpack/docs/guide/getting-started/installation/
+https://pixijs.com/8.x/guides/getting-started/ecosystem
+https://layout.pixijs.io/docs/guides/guide/quick-start/
 https://github.com/pixijs/filters
 https://github.com/pixijs/sound
+https://github.com/greensock/GSAP
+https://gsap.com/resources/
+https://demos.gsap.com/getting-started/
+https://pixijs.com/8.x/guides/concepts/scene-graph
