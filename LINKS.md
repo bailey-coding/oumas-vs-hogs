@@ -42,3 +42,5 @@ https://pixijs.com/8.x/examples?example=events_visible-changed
 https://pixijs.com/8.x/examples?example=assets_manifest_bundles
 https://pixijs.io/ui/
 https://pixijs.com/8.x/examples?example=container_transform_pivot_basic
+
+https://particle-emitter.pixijs.io/examples/megamanDeath.html

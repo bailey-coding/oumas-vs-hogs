@@ -73,9 +73,70 @@ export class Player extends Entity {
   }
 }
 
-export class Tower1 extends Entity {
+export class Tower extends Entity {
   readonly species: Species = Species.Tower;
   readonly killReward: number = 0;
   readonly health: number = 100;
   readonly speed: number = 0;
+  readonly projectilesPerSecond: number = 3;
+  readonly projectileCooldownMs: number;
+  projectileLastFired: number = 0;
+  constructor() {
+    super();
+    this.projectileCooldownMs = 1_000 / 3;
+  }
+  canFire() {
+    if (
+      this.projectileLastFired <
+      this.projectileLastFired - this.projectileCooldownMs
+    ) {
+      return true;
+    }
+    return false;
+  }
+  fire() {
+    if (this.canFire()) {
+      this.projectileLastFired = new Date().getMilliseconds();
+      return true;
+    }
+    return false;
+  }
+}
+
+export class Tower1 extends Tower {}
+
+export class GameSystem {
+  update() {
+    throw new Error("Method not implemented.");
+  }
+}
+
+export class Physics {
+  readonly gameSystem: GameSystem;
+  constructor(gameSystem: GameSystem) {
+    this.gameSystem = gameSystem;
+  }
+  update() {
+    throw new Error("Method not implemented.");
+  }
+}
+
+export class Renderer {
+  readonly gameSystem: GameSystem;
+  constructor(gameSystem: GameSystem) {
+    this.gameSystem = gameSystem;
+  }
+  update() {
+    throw new Error("Method not implemented.");
+  }
+}
+
+export class UI {
+  readonly gameSystem: GameSystem;
+  constructor(gameSystem: GameSystem) {
+    this.gameSystem = gameSystem;
+  }
+  update() {
+    throw new Error("Method not implemented.");
+  }
 }
