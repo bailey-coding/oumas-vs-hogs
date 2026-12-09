@@ -43,6 +43,9 @@ export class Enemy extends Entity {
   readonly health: number = 100;
   speedMax: number = 150;
   speedValue: number = 150;
+  damage: number = 30;
+  x: number;
+  y: number;
 }
 
 export class Hog extends Enemy {
@@ -82,7 +85,7 @@ export class Player extends Entity {
 export class Tower extends Entity {
   readonly species: Species = Species.Tower;
   readonly killReward: number = 0;
-  readonly health: number = 100;
+  readonly health: number = 3;
   readonly speed: number = 0;
   projectilesPerSecond: number = 0.5;
   projectileCooldownMs: number;

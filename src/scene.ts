@@ -2,8 +2,8 @@ import { sound } from "@pixi/sound";
 import { FancyButton } from "@pixi/ui";
 import gsap from "gsap";
 import { GlowFilter } from "pixi-filters";
-import { Container, Sprite, Text } from "pixi.js";
-import type { Application } from "pixi.js";
+import { Container, Text } from "pixi.js";
+import type { Application, Sprite } from "pixi.js";
 
 import { CartoonTextFilter } from "./CartoonTextFilter.ts";
 import { createSpinningCube } from "./cube.ts";
@@ -28,32 +28,32 @@ export function createScene(app: Application) {
     ease: "sine.inOut",
   });
 
-  const bunny = Sprite.from("bunny");
+  // const bunny = Sprite.from("bunny");
 
-  bunny.anchor.set(0.5);
-  bunny.scale.set(3);
-  bunny.filters = [glow];
+  // bunny.anchor.set(0.5);
+  // bunny.scale.set(3);
+  // bunny.filters = [glow];
 
-  const button = new FancyButton({
-    defaultView: "button",
-    text: new Text({
-      text: "Jump",
-      style: { fill: 0x4a4a4a, fontSize: 44, fontWeight: "bold" },
-    }),
-    textOffset: { y: -12 },
-    anchor: 0.5,
-    scale: 0.7,
-    animations: {
-      hover: { props: { scale: { x: 1.05, y: 1.05 } }, duration: 100 },
-      pressed: { props: { scale: { x: 0.95, y: 0.95 } }, duration: 100 },
-    },
-  });
+  // const button = new FancyButton({
+  //   defaultView: "button",
+  //   text: new Text({
+  //     text: "Jump",
+  //     style: { fill: 0x4a4a4a, fontSize: 44, fontWeight: "bold" },
+  //   }),
+  //   textOffset: { y: -12 },
+  //   anchor: 0.5,
+  //   scale: 0.7,
+  //   animations: {
+  //     hover: { props: { scale: { x: 1.05, y: 1.05 } }, duration: 100 },
+  //     pressed: { props: { scale: { x: 0.95, y: 0.95 } }, duration: 100 },
+  //   },
+  // });
 
-  button.y = 160;
-  button.onPress.connect(() => {
-    sound.play("sfx-press");
-    jump(bunny);
-  });
+  // button.y = 160;
+  // button.onPress.connect(() => {
+  //   sound.play("sfx-press");
+  //   jump(bunny);
+  // });
 
   // const filter = new CartoonTextFilter({
   //   thickness: 7,
@@ -75,7 +75,7 @@ export function createScene(app: Application) {
   // });
 
   // scene.addChild(bunny, button, text);
-  scene.addChild(bunny, button);
+  // scene.addChild(bunny, button);
 
   const bounds = scene.getLocalBounds().clone();
 
@@ -101,17 +101,17 @@ export function createScene(app: Application) {
   return scene;
 }
 
-function jump(bunny: Sprite) {
-  if (gsap.isTweening(bunny)) return;
+// function jump(bunny: Sprite) {
+//   if (gsap.isTweening(bunny)) return;
 
-  gsap
-    .timeline()
-    .to(bunny, {
-      y: -JUMP_HEIGHT,
-      rotation: Math.PI * 2,
-      duration: 0.4,
-      ease: "power2.out",
-    })
-    .to(bunny, { y: 0, duration: 0.6, ease: "bounce.out" })
-    .set(bunny, { rotation: 0 });
-}
+//   gsap
+//     .timeline()
+//     .to(bunny, {
+//       y: -JUMP_HEIGHT,
+//       rotation: Math.PI * 2,
+//       duration: 0.4,
+//       ease: "power2.out",
+//     })
+//     .to(bunny, { y: 0, duration: 0.6, ease: "bounce.out" })
+//     .set(bunny, { rotation: 0 });
+// }

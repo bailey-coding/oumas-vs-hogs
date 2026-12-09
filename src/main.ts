@@ -75,15 +75,23 @@ const render = new Renderer(gameSystem);
 const ui = new UI(gameSystem);
 
 const player = new Player();
+
 const t1 = new Tower1();
 const t2 = new Tower1();
-const t3 = new Tower1();
-const t4 = new Tower2();
-const t5 = new Tower3();
 const h1 = new Hog();
+
+const t3 = new Tower1();
 const h2 = new Hog();
+
+const t4 = new Tower2();
 const h3 = new Hog();
+
+const t5 = new Tower3();
 const h4 = new Hog();
+
+const t6 = new Tower1();
+const t7 = new Tower1();
+const h5 = new Hog();
 const level = 1;
 const currentWave = 1;
 const enemiesPerWave = 3;
@@ -124,15 +132,20 @@ const grid: Grid = {
     1: t3,
     2: t4,
     3: t5,
+    4: t6,
   },
   1: {
     0: t2,
+  },
+  12: {
+    4: t7,
   },
   15: {
     0: h1,
     1: h2,
     2: h3,
     3: h4,
+    4: h5,
   },
 };
 let projectiles: Projectile[] = [];
@@ -201,8 +214,34 @@ app.ticker.add((ticker) => {
         console.log(`Missing hog graphic: ${hogs[i]}`);
         continue;
       }
-      hogs[i].graphic!.x -=
-        time2 * (2 + Math.floor(Math.random() * (6 - 1 + 1) + 1));
+      const hog = hogs[i];
+      const hogGraphic = hogs[i].graphic!;
+      let broke = false;
+      for (const tower of towersPerRow[hogs[i].y] || []) {
+        const towerGraphic = tower.graphic!;
+        if (
+          hogGraphic.x >= towerGraphic.x &&
+          hogGraphic.x <= towerGraphic.x + towerGraphic.width
+        ) {
+          console.log(`${hogs[i]} hit ${tower}`);
+          tower.healthValue -= hog.damage;
+          tower.healthBar!.width =
+            tower.healthBarBackground!.width *
+            (tower.healthValue / tower.healthMax);
+          if (tower.healthValue <= 0) {
+            tower.graphic?.removeFromParent();
+            delete towersPerRow[hogs[i].y];
+          }
+          broke = true;
+          break;
+        }
+      }
+      if (broke) {
+        hogGraphic.x += 20;
+        newHogs.push(hogs[i]);
+        continue;
+      }
+      hogGraphic.x -= time2 * (2 + Math.floor(Math.random() * (6 - 1 + 1) + 1));
       // hogs[i].graphic!.rotation += 0.1 * ticker.deltaTime;
       if (hogs[i].graphic!.x < 0) {
         hogs[i].graphic!.removeFromParent();
@@ -296,10 +335,35 @@ for (let i = 0; i < 16 * 7; i++) {
   if (
     grid[x] !== undefined &&
     grid[x][y] !== undefined &&
+    grid[x][y] instanceof Tower
+  ) {
+    towersPerRow[y] = towersPerRow[y] || [];
+    towersPerRow[y].push(grid[x][y]);
+    grid[x][y].graphic = shapeContainer;
+    grid[x][y].graphicRaw = shape;
+    const healthBar = new Graphics()
+      .roundRect(-shape.width / 2, shape.height / 2 - 12, shape.width, 8, 12)
+      .fill(colors.GREEN);
+    const healthBarBackground = new Graphics()
+      .roundRect(-shape.width / 2, shape.height / 2 - 12, shape.width, 8, 12)
+      .fill(colors.RED);
+    shapeContainer.addChild(healthBar);
+    shapeContainer.addChild(healthBarBackground);
+    grid[x][y].healthBar = healthBar;
+    grid[x][y].healthBarBackground = healthBarBackground;
+    shape.zIndex = 0;
+    healthBarBackground.zIndex = 1;
+    healthBar.zIndex = 2;
+  }
+  if (
+    grid[x] !== undefined &&
+    grid[x][y] !== undefined &&
     grid[x][y] instanceof Enemy
   ) {
     hogsPerRow[y] = hogsPerRow[y] || [];
     hogsPerRow[y].push(grid[x][y]);
+    grid[x][y].x = x;
+    grid[x][y].y = y;
     grid[x][y].graphic = shapeContainer;
     grid[x][y].graphicRaw = shape;
     const healthBar = new Graphics()
