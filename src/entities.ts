@@ -1,4 +1,4 @@
-import type { Graphics } from "pixi.js";
+import type { Container, Graphics } from "pixi.js";
 
 enum Species {
   Unknown,
@@ -18,7 +18,10 @@ export class Entity {
   readonly speed: number = 0;
   speedMax: number = 0;
   speedValue: number = 0;
-  graphic?: Graphics = undefined;
+  graphic?: Container = undefined;
+  graphicRaw?: Graphics = undefined;
+  healthBar?: Graphics = undefined;
+  healthBarBackground?: Graphics = undefined;
   constructor() {
     this.healthMax = this.health;
     this.healthValue = this.health;
@@ -137,6 +140,10 @@ export class Projectile {
     this.y = y;
     this.graphic = graphic;
     this.damage = damage;
+  }
+
+  toString() {
+    return `${this.constructor.name}({x: ${this.x}, y: ${this.y}, ${this.damage}})`;
   }
 }
 

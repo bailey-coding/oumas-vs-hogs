@@ -55,26 +55,27 @@ export function createScene(app: Application) {
     jump(bunny);
   });
 
-  const filter = new CartoonTextFilter({
-    thickness: 7,
-  });
+  // const filter = new CartoonTextFilter({
+  //   thickness: 7,
+  // });
 
-  const text = new Text({
-    text: "Hello World!",
-    style: {
-      fontFamily: "Grandstander ExtraBold",
-      fontSize: 70,
-      fill: 0xffffff,
-      padding: 0,
-      filters: [filter],
-      fontWeight: "800",
-    },
-    x: scene.width / 2,
-    y: scene.height / 2,
-    anchor: 0.5,
-  });
+  // const text = new Text({
+  //   text: "Hello World!",
+  //   style: {
+  //     fontFamily: "Grandstander ExtraBold",
+  //     fontSize: 70,
+  //     fill: 0xffffff,
+  //     padding: 0,
+  //     filters: [filter],
+  //     fontWeight: "800",
+  //   },
+  //   x: scene.width / 2,
+  //   y: scene.height / 2,
+  //   anchor: 0.5,
+  // });
 
-  scene.addChild(bunny, button, text);
+  // scene.addChild(bunny, button, text);
+  scene.addChild(bunny, button);
 
   const bounds = scene.getLocalBounds().clone();
 

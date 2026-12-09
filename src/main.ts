@@ -138,10 +138,12 @@ const grid: Grid = {
 let projectiles: Projectile[] = [];
 const colors = {
   RED: "#e78284",
+  MAROON: "#ea999c",
   BLUE: "#8caaee",
   GREEN: "#a6d189",
   YELLOW: "#e5c890",
   PURPLE: "#9b59b6",
+  GREY: "#b5bfe2",
 };
 app.ticker.add((_ticker) => {
   for (const [x, row] of Object.entries(grid)) {
@@ -185,7 +187,7 @@ app.ticker.add((_ticker) => {
 // Animate shapes
 let time2 = 0;
 let hogsPerRow: { [k: number]: Hog[] } = {};
-let towers: Tower[] = [];
+let towersPerRow: { [k: number]: Tower[] } = {};
 app.ticker.add((ticker) => {
   // time += ticker.deltaTime * 0.02;
   // time = ticker.deltaTime * 0.02;
@@ -235,6 +237,8 @@ app.ticker.add((ticker) => {
       ) {
         console.log(`${projectiles[i]} hit ${hog}`);
         hog.healthValue -= projectiles[i].damage;
+        hog.healthBar!.width =
+          hog.healthBarBackground!.width * (hog.healthValue / hog.healthMax);
         projectiles[i].graphic.removeFromParent();
         if (hog.healthValue <= 0) {
           hog.graphic?.removeFromParent();
@@ -264,7 +268,7 @@ for (let i = 0; i < 16 * 7; i++) {
   // console.log(`${i}: ${x}, ${y}`);
   if (grid[x] !== undefined && grid[x][y] !== undefined) {
     if (grid[x][y] instanceof Enemy) {
-      color = colors.RED;
+      color = colors.MAROON;
       const bgShape = new Graphics()
         .roundRect(-40, -40, 80, 80, 12)
         .fill(colors.GREEN);
@@ -282,11 +286,13 @@ for (let i = 0; i < 16 * 7; i++) {
       container.addChild(bgShape);
     }
   }
+  const shapeContainer = new Container();
   const shape = new Graphics().roundRect(-40, -40, 80, 80, 12).fill(color);
-  shape.x = (i % 16) * 80;
-  shape.y = Math.floor(i / 16) * 80;
-  container.addChild(shape);
-  shapes.push(shape);
+  shapeContainer.x = (i % 16) * 80;
+  shapeContainer.y = Math.floor(i / 16) * 80;
+  shapeContainer.addChild(shape);
+  container.addChild(shapeContainer);
+  shapes.push(shapeContainer);
   if (
     grid[x] !== undefined &&
     grid[x][y] !== undefined &&
@@ -294,7 +300,21 @@ for (let i = 0; i < 16 * 7; i++) {
   ) {
     hogsPerRow[y] = hogsPerRow[y] || [];
     hogsPerRow[y].push(grid[x][y]);
-    grid[x][y].graphic = shape;
+    grid[x][y].graphic = shapeContainer;
+    grid[x][y].graphicRaw = shape;
+    const healthBar = new Graphics()
+      .roundRect(-shape.width / 2, shape.height / 2 - 12, shape.width, 8, 12)
+      .fill(colors.GREEN);
+    const healthBarBackground = new Graphics()
+      .roundRect(-shape.width / 2, shape.height / 2 - 12, shape.width, 8, 12)
+      .fill(colors.RED);
+    shapeContainer.addChild(healthBar);
+    shapeContainer.addChild(healthBarBackground);
+    grid[x][y].healthBar = healthBar;
+    grid[x][y].healthBarBackground = healthBarBackground;
+    shape.zIndex = 0;
+    healthBarBackground.zIndex = 1;
+    healthBar.zIndex = 2;
   }
 }
 
