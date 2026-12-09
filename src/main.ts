@@ -1,13 +1,9 @@
-// Registers PixiJS 3D, so app.init loads its WebGL or WebGPU code. Keep this
-// import here even if your 3D code moves to a lazily loaded file.
 import "@pixi/3d";
-// Registers the asset loader for sound files
 import "@pixi/sound";
 import {
   Application,
   Assets,
   Container,
-  fastCopy,
   Graphics,
   Sprite,
   Text,
@@ -52,12 +48,8 @@ await app.init({
 
 document.getElementById("pixi-container")!.appendChild(app.canvas);
 
-// Create and add a container to the stage
 const container = new Container();
 app.stage.addChild(container);
-
-// Load the bunny texture
-const texture = await Assets.load("https://pixijs.com/assets/bunny.png");
 
 await Assets.load(assets, setLoadingProgress);
 await Assets.load(
@@ -338,10 +330,22 @@ for (let i = 0; i < 16 * 7; i++) {
     grid[x][y].graphic = shapeContainer;
     grid[x][y].graphicRaw = shape;
     const healthBar = new Graphics()
-      .roundRect(-shape.width / 2, shape.height / 2 - 12, shape.width, 8, 12)
+      .roundRect(
+        -shapeContainer.width / 2,
+        shape.height / 2 - 12,
+        shape.width,
+        8,
+        12,
+      )
       .fill(colors.GREEN);
     const healthBarBackground = new Graphics()
-      .roundRect(-shape.width / 2, shape.height / 2 - 12, shape.width, 8, 12)
+      .roundRect(
+        -shapeContainer.width / 2,
+        shape.height / 2 - 12,
+        shape.width,
+        8,
+        12,
+      )
       .fill(colors.RED);
     shapeContainer.addChild(healthBar);
     shapeContainer.addChild(healthBarBackground);
@@ -386,7 +390,7 @@ const statusText = new Text({
   text: "Status: Unknown",
   style: {
     fontFamily: "Grandstander ExtraBold",
-    fontSize: 70,
+    fontSize: 72,
     fill: 0xffffff,
     padding: 0,
     filters: [filter],
@@ -402,6 +406,65 @@ function updateStatusText(text: string) {
 }
 
 container.addChild(statusText);
+
+const height = container.height;
+const levelText = new Text({
+  text: "Level: Unknown",
+  style: {
+    fontFamily: "Grandstander ExtraBold",
+    fontSize: 36,
+    fill: 0xffffff,
+    padding: 0,
+    filters: [filter],
+    fontWeight: "800",
+  },
+  x: container.width / 6,
+  y: height,
+  anchor: { x: 0.5, y: 0.5 },
+});
+function updateLevelText(text: number) {
+  levelText.text = `Level: ${text}`;
+}
+container.addChild(levelText);
+const waveText = new Text({
+  text: "Wave: Unknown",
+  style: {
+    fontFamily: "Grandstander ExtraBold",
+    fontSize: 36,
+    fill: 0xffffff,
+    padding: 0,
+    filters: [filter],
+    fontWeight: "800",
+  },
+  x: (container.width / 6) * 3,
+  y: height,
+  anchor: { x: 0.5, y: 0.5 },
+});
+function updateWaveText(text: number) {
+  waveText.text = `Wave: ${text}`;
+}
+container.addChild(waveText);
+const totalText = new Text({
+  text: "Total: Unknown",
+  style: {
+    fontFamily: "Grandstander ExtraBold",
+    fontSize: 36,
+    fill: 0xffffff,
+    padding: 0,
+    filters: [filter],
+    fontWeight: "800",
+  },
+  x: (container.width / 6) * 5,
+  y: height,
+  anchor: { x: 0.5, y: 0.5 },
+});
+function updateTotalText(text: number) {
+  totalText.text = `Total: ${text}`;
+}
+container.addChild(totalText);
+updateLevelText(level);
+updateWaveText(currentWave);
+updateTotalText(enemiesDefeated);
 
 // Move the container to the center
 container.x = app.screen.width / 2;
