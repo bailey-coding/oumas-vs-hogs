@@ -1,3 +1,5 @@
+import type { Graphics } from "pixi.js";
+
 enum Species {
   Unknown,
   Human,
@@ -16,6 +18,7 @@ export class Entity {
   readonly speed: number = 0;
   speedMax: number = 0;
   speedValue: number = 0;
+  graphic?: Graphics = undefined;
   constructor() {
     this.healthMax = this.health;
     this.healthValue = this.health;
@@ -78,12 +81,16 @@ export class Tower extends Entity {
   readonly killReward: number = 0;
   readonly health: number = 100;
   readonly speed: number = 0;
-  readonly projectilesPerSecond: number = 3;
-  readonly projectileCooldownMs: number;
+  projectilesPerSecond: number = 0.5;
+  projectileCooldownMs: number;
   projectileLastFired: number = 0;
-  constructor() {
+  constructor(projectilesPerSecond: number) {
     super();
-    this.projectileCooldownMs = 1_000 / 3;
+    this.projectileCooldownMs =
+      1_000 / (projectilesPerSecond || this.projectilesPerSecond);
+    console.log(
+      `${this.constructor.name}: ${this.projectileCooldownMs} ${this.projectilesPerSecond}`,
+    );
   }
   canFire(now: number) {
     if (now > this.projectileLastFired + this.projectileCooldownMs) {
@@ -93,9 +100,9 @@ export class Tower extends Entity {
   }
   fire() {
     const now = Date.now();
-    console.log(
-      `${now}, ${this.projectileLastFired}, ${this.projectileCooldownMs}`,
-    );
+    // console.log(
+    //   `${now}, ${this.projectileLastFired}, ${this.projectileCooldownMs}`,
+    // );
     if (this.canFire(now)) {
       this.projectileLastFired = now;
       return true;
@@ -104,7 +111,21 @@ export class Tower extends Entity {
   }
 }
 
-export class Tower1 extends Tower {}
+export class Tower1 extends Tower {
+  constructor(projectilesPerSecond = 0.5) {
+    super(projectilesPerSecond);
+  }
+}
+export class Tower2 extends Tower {
+  constructor(projectilesPerSecond = 1) {
+    super(projectilesPerSecond);
+  }
+}
+export class Tower3 extends Tower {
+  constructor(projectilesPerSecond = 2) {
+    super(projectilesPerSecond);
+  }
+}
 
 export class GameSystem {
   update() {

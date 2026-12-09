@@ -7,6 +7,7 @@ import {
   Application,
   Assets,
   Container,
+  fastCopy,
   Graphics,
   Sprite,
   Ticker,
@@ -24,6 +25,8 @@ import {
   Renderer,
   Tower,
   Tower1,
+  Tower2,
+  Tower3,
   UI,
 } from "./entities.ts";
 import { gameReady, initPlatform, setLoadingProgress } from "./platform.ts";
@@ -48,7 +51,6 @@ document.getElementById("pixi-container")!.appendChild(app.canvas);
 
 // Create and add a container to the stage
 const container = new Container();
-
 app.stage.addChild(container);
 
 // Load the bunny texture
@@ -72,12 +74,24 @@ const ui = new UI(gameSystem);
 const player = new Player();
 const t1 = new Tower1();
 const t2 = new Tower1();
+const t3 = new Tower1();
+const t4 = new Tower2();
+const t5 = new Tower3();
 const h1 = new Hog();
+const h2 = new Hog();
+const h3 = new Hog();
+const h4 = new Hog();
 const level = 1;
 const currentWave = 1;
 const enemiesPerWave = 3;
 const maxWave = 3;
 const enemiesDefeated = 0;
+
+// console.log(t1);
+// console.log(t2);
+// console.log(t3);
+// console.log(t4);
+// console.log(t5);
 
 // Hogs / Health / Level / Wave Simulation
 // for (let x = 1; x<=15; x++) {
@@ -99,67 +113,128 @@ const enemiesDefeated = 0;
 //   }
 // }
 
-type GridRow = { [k: string]: Entity };
-type Grid = { [k: string]: GridRow };
+type GridRow = { [k: number]: Entity };
+type Grid = { [k: number]: GridRow };
 const grid: Grid = {
   0: {
     0: t1,
+    1: t3,
+    2: t4,
+    3: t5,
   },
   1: {
     0: t2,
   },
   15: {
     0: h1,
+    1: h2,
+    2: h3,
+    3: h4,
   },
 };
-const projectiles = [];
-for (const [x, row] of Object.entries(grid)) {
-  for (const [y, entity] of Object.entries(row)) {
-    console.log(
-      `${x},${y}: ${entity.constructor.name} ${entity instanceof Enemy}`,
-    );
-    if (!(entity instanceof Enemy)) {
-      continue;
-    }
-    for (const [towerX, _row2] of Object.entries(grid)) {
-      // }
-      // for (const [towerX, tower] of Object.entries(row)) {
-      const tower = grid[towerX][y];
-      if (tower == undefined || !(tower instanceof Tower)) {
+let projectiles: Graphics[] = [];
+const colors = {
+  RED: "#e78284",
+  BLUE: "#8caaee",
+  GREEN: "#a6d189",
+  YELLOW: "#e5c890",
+  PURPLE: "#9b59b6",
+};
+app.ticker.add((_ticker) => {
+  for (const [x, row] of Object.entries(grid)) {
+    for (const [y, entity] of Object.entries(row)) {
+      // console.log(
+      //   `${x},${y}: ${entity.constructor.name} ${entity instanceof Enemy}`,
+      // );
+      if (!(entity instanceof Enemy)) {
         continue;
       }
-      console.log(`  ${towerX},${y}: ${tower.constructor.name} (hogX: ${x})`);
-      if (towerX <= x) {
-        const now = Date.now();
-        console.log(`towerX <= x: ${tower.canFire(now)}, now=${now}`);
-        if (tower.fire()) {
-          console.log(`tower can fire`);
-          projectiles.push(Object.freeze([towerX, y]));
-          console.log(`Firing projectile at ${towerX}, ${y}`);
+      for (const [towerX, _row2] of Object.entries(grid)) {
+        // }
+        // for (const [towerX, tower] of Object.entries(row)) {
+        const tower = grid[towerX][y];
+        if (tower == undefined || !(tower instanceof Tower)) {
+          continue;
+        }
+        // console.log(`  ${towerX},${y}: ${tower.constructor.name} (hogX: ${x})`);
+        if (towerX <= x) {
+          // const now = Date.now();
+          // console.log(`towerX <= x: ${tower.canFire(now)}, now=${now}`);
+          if (tower.fire()) {
+            // console.log(`tower can fire`);
+            const shape = new Graphics()
+              .roundRect(-10, -10, 20, 20, 12)
+              .fill(colors.PURPLE);
+            shape.x = (towerX % 16) * 80;
+            // shape.y = Math.floor(y / 16) * 80;
+            shape.y = y * 80;
+            shape.zIndex = 10;
+            container.addChild(shape);
+            projectiles.push(shape);
+            // console.log(`Firing projectile at ${towerX}, ${y}`);
+          }
         }
       }
     }
   }
-}
+});
 
-const colors = [0xe74c3c, 0x3498db, 0x2ecc71, 0xf39c12, 0x9b59b6];
+// Animate shapes
+let time2 = 0;
+let hogs: Hog[] = [];
+let towers: Tower[] = [];
+app.ticker.add((ticker) => {
+  // time += ticker.deltaTime * 0.02;
+  // time = ticker.deltaTime * 0.02;
+  time2 = ticker.deltaTime * 0.2;
+
+  let newHogs = [];
+  for (let i = 0; i < hogs.length; i++) {
+    // projectiles[i].y = Math.sin(time + i * 0.8) * 40;
+    hogs[i].x -= time * 40;
+    hogs[i].rotation += 0.1 * ticker.deltaTime;
+    if (hogs[i].x < 0) {
+      hogs[i].removeFromParent();
+    } else {
+      newHogs.push(hogs[i]);
+    }
+  }
+  hogs = newHogs;
+});
+let time = 0;
+app.ticker.add((ticker) => {
+  // time += ticker.deltaTime * 0.02;
+  // time = ticker.deltaTime * 0.02;
+  time = ticker.deltaTime * 0.2;
+
+  let newProjectiles = [];
+  for (let i = 0; i < projectiles.length; i++) {
+    // projectiles[i].y = Math.sin(time + i * 0.8) * 40;
+    projectiles[i].x += time * 40;
+    projectiles[i].rotation += 0.1 * ticker.deltaTime;
+    if (projectiles[i].x >= 18 * 70) {
+      projectiles[i].removeFromParent();
+    } else {
+      newProjectiles.push(projectiles[i]);
+    }
+  }
+  projectiles = newProjectiles;
+});
 const shapes = [];
 
 for (let i = 0; i < 16 * 7; i++) {
-  let colorIndex = 2;
+  let color = colors.GREEN;
   const [x, y] = [Math.floor(i / 16), i % 16];
   // console.log(`${i}: ${x}, ${y}`);
   if (grid[y] !== undefined && grid[y][x] !== undefined) {
     if (grid[y][x] instanceof Enemy) {
-      colorIndex = 0;
+      color = colors.RED;
     }
     if (grid[y][x] instanceof Tower) {
-      colorIndex = 1;
+      color = colors.BLUE;
     }
   }
-  const shape = new Graphics()
-    .roundRect(-40, -40, 80, 80, 12)
-    .fill(colors[colorIndex]);
+  const shape = new Graphics().roundRect(-40, -40, 80, 80, 12).fill(color);
   shape.x = (i % 16) * 80;
   shape.y = Math.floor(i / 16) * 80;
   container.addChild(shape);
