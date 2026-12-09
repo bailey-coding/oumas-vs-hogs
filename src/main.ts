@@ -10,13 +10,16 @@ import {
   fastCopy,
   Graphics,
   Sprite,
+  Text,
   Ticker,
   UPDATE_PRIORITY,
 } from "pixi.js";
 
 import { assets } from "./assets.ts";
+import { CartoonTextFilter } from "./CartoonTextFilter.ts";
 import type { Entity } from "./entities.ts";
 import {
+  Projectile,
   Enemy,
   GameSystem,
   Hog,
@@ -132,7 +135,7 @@ const grid: Grid = {
     3: h4,
   },
 };
-let projectiles: Graphics[] = [];
+let projectiles: Projectile[] = [];
 const colors = {
   RED: "#e78284",
   BLUE: "#8caaee",
@@ -170,7 +173,7 @@ app.ticker.add((_ticker) => {
             shape.y = y * 80;
             shape.zIndex = 10;
             container.addChild(shape);
-            projectiles.push(shape);
+            projectiles.push(new Projectile(towerX % 16, y, shape));
             // console.log(`Firing projectile at ${towerX}, ${y}`);
           }
         }
@@ -181,25 +184,34 @@ app.ticker.add((_ticker) => {
 
 // Animate shapes
 let time2 = 0;
-let hogs: Hog[] = [];
+let hogsPerRow: { [k: number]: Hog[] } = {};
 let towers: Tower[] = [];
 app.ticker.add((ticker) => {
   // time += ticker.deltaTime * 0.02;
   // time = ticker.deltaTime * 0.02;
   time2 = ticker.deltaTime * 0.2;
 
-  let newHogs = [];
-  for (let i = 0; i < hogs.length; i++) {
-    // projectiles[i].y = Math.sin(time + i * 0.8) * 40;
-    hogs[i].x -= time * 40;
-    hogs[i].rotation += 0.1 * ticker.deltaTime;
-    if (hogs[i].x < 0) {
-      hogs[i].removeFromParent();
-    } else {
-      newHogs.push(hogs[i]);
+  for (const [y, hogs] of Object.entries(hogsPerRow)) {
+    let newHogs = [];
+    for (let i = 0; i < hogs.length; i++) {
+      // projectiles[i].y = Math.sin(time + i * 0.8) * 40;
+      if (!hogs[i].graphic) {
+        console.log(`Missing hog graphic: ${hogs[i]}`);
+        continue;
+      }
+      hogs[i].graphic!.x -=
+        time2 * (2 + Math.floor(Math.random() * (6 - 1 + 1) + 1));
+      // hogs[i].graphic!.rotation += 0.1 * ticker.deltaTime;
+      if (hogs[i].graphic!.x < 0) {
+        hogs[i].graphic!.removeFromParent();
+        updateStatusText("Game over!");
+        app.ticker.stop();
+      } else {
+        newHogs.push(hogs[i]);
+      }
     }
+    hogsPerRow[y] = newHogs;
   }
-  hogs = newHogs;
 });
 let time = 0;
 app.ticker.add((ticker) => {
@@ -210,10 +222,34 @@ app.ticker.add((ticker) => {
   let newProjectiles = [];
   for (let i = 0; i < projectiles.length; i++) {
     // projectiles[i].y = Math.sin(time + i * 0.8) * 40;
-    projectiles[i].x += time * 40;
-    projectiles[i].rotation += 0.1 * ticker.deltaTime;
-    if (projectiles[i].x >= 18 * 70) {
-      projectiles[i].removeFromParent();
+    const graphic = projectiles[i].graphic;
+    graphic.x += time * 40;
+    graphic.rotation += 0.1 * ticker.deltaTime;
+
+    let broke = false;
+    for (const hog of hogsPerRow[projectiles[i].y] || []) {
+      const hogGraphic = hog.graphic!;
+      if (
+        projectiles[i].graphic.x >= hogGraphic.x &&
+        projectiles[i].graphic.x <= hogGraphic.x + hogGraphic.width
+      ) {
+        console.log(`${projectiles[i]} hit ${hog}`);
+        hog.healthValue -= projectiles[i].damage;
+        projectiles[i].graphic.removeFromParent();
+        if (hog.healthValue <= 0) {
+          hog.graphic?.removeFromParent();
+          delete hogsPerRow[projectiles[i].y];
+        }
+        broke = true;
+        break;
+      }
+    }
+    if (broke) {
+      continue;
+    }
+
+    if (projectiles[i].graphic.x >= 18 * 70) {
+      projectiles[i].graphic.removeFromParent();
     } else {
       newProjectiles.push(projectiles[i]);
     }
@@ -224,14 +260,26 @@ const shapes = [];
 
 for (let i = 0; i < 16 * 7; i++) {
   let color = colors.GREEN;
-  const [x, y] = [Math.floor(i / 16), i % 16];
+  const [x, y] = [i % 16, Math.floor(i / 16)];
   // console.log(`${i}: ${x}, ${y}`);
-  if (grid[y] !== undefined && grid[y][x] !== undefined) {
-    if (grid[y][x] instanceof Enemy) {
+  if (grid[x] !== undefined && grid[x][y] !== undefined) {
+    if (grid[x][y] instanceof Enemy) {
       color = colors.RED;
+      const bgShape = new Graphics()
+        .roundRect(-40, -40, 80, 80, 12)
+        .fill(colors.GREEN);
+      bgShape.x = (i % 16) * 80;
+      bgShape.y = Math.floor(i / 16) * 80;
+      container.addChild(bgShape);
     }
-    if (grid[y][x] instanceof Tower) {
+    if (grid[x][y] instanceof Tower) {
       color = colors.BLUE;
+      const bgShape = new Graphics()
+        .roundRect(-40, -40, 80, 80, 12)
+        .fill(colors.GREEN);
+      bgShape.x = (i % 16) * 80;
+      bgShape.y = Math.floor(i / 16) * 80;
+      container.addChild(bgShape);
     }
   }
   const shape = new Graphics().roundRect(-40, -40, 80, 80, 12).fill(color);
@@ -239,7 +287,41 @@ for (let i = 0; i < 16 * 7; i++) {
   shape.y = Math.floor(i / 16) * 80;
   container.addChild(shape);
   shapes.push(shape);
+  if (
+    grid[x] !== undefined &&
+    grid[x][y] !== undefined &&
+    grid[x][y] instanceof Enemy
+  ) {
+    hogsPerRow[y] = hogsPerRow[y] || [];
+    hogsPerRow[y].push(grid[x][y]);
+    grid[x][y].graphic = shape;
+  }
 }
+
+const filter = new CartoonTextFilter({
+  thickness: 7,
+});
+
+const statusText = new Text({
+  text: "Status: Unknown",
+  style: {
+    fontFamily: "Grandstander ExtraBold",
+    fontSize: 70,
+    fill: 0xffffff,
+    padding: 0,
+    filters: [filter],
+    fontWeight: "800",
+  },
+  x: container.width / 2,
+  y: container.height,
+  anchor: { x: 0.5, y: 0.5 },
+});
+
+function updateStatusText(text: string) {
+  statusText.text = text;
+}
+
+container.addChild(statusText);
 
 // Move the container to the center
 container.x = app.screen.width / 2;

@@ -127,6 +127,19 @@ export class Tower3 extends Tower {
   }
 }
 
+export class Projectile {
+  x: number;
+  y: number;
+  graphic: Graphics;
+  damage: number = 10;
+  constructor(x: number, y: number, graphic: Graphics, damage: number = 10) {
+    this.x = x;
+    this.y = y;
+    this.graphic = graphic;
+    this.damage = damage;
+  }
+}
+
 export class GameSystem {
   update() {
     throw new Error("Method not implemented.");
