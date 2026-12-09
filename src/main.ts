@@ -75,34 +75,11 @@ const render = new Renderer(gameSystem);
 const ui = new UI(gameSystem);
 
 const player = new Player();
-
-const t1 = new Tower1();
-const t2 = new Tower1();
-const h1 = new Hog();
-
-const t3 = new Tower1();
-const h2 = new Hog();
-
-const t4 = new Tower2();
-const h3 = new Hog();
-
-const t5 = new Tower3();
-const h4 = new Hog();
-
-const t6 = new Tower1();
-const t7 = new Tower1();
-const h5 = new Hog();
 const level = 1;
 const currentWave = 1;
 const enemiesPerWave = 3;
 const maxWave = 3;
 const enemiesDefeated = 0;
-
-// console.log(t1);
-// console.log(t2);
-// console.log(t3);
-// console.log(t4);
-// console.log(t5);
 
 // Hogs / Health / Level / Wave Simulation
 // for (let x = 1; x<=15; x++) {
@@ -126,6 +103,22 @@ const enemiesDefeated = 0;
 
 type GridRow = { [k: number]: Entity };
 type Grid = { [k: number]: GridRow };
+const t1 = new Tower1({ x: 0, y: 0 });
+const t2 = new Tower1({ x: 1, y: 0 });
+const h1 = new Hog({ x: 15, y: 0 });
+
+const t3 = new Tower1({ x: 0, y: 1 });
+const h2 = new Hog({ x: 15, y: 1 });
+
+const t4 = new Tower2({ x: 0, y: 2 });
+const h3 = new Hog({ x: 15, y: 2 });
+
+const t5 = new Tower3({ x: 0, y: 3 });
+const h4 = new Hog({ x: 15, y: 3 });
+
+const t6 = new Tower1({ x: 0, y: 4 });
+const t7 = new Tower1({ x: 12, y: 4 });
+const h5 = new Hog({ x: 15, y: 4 });
 const grid: Grid = {
   0: {
     0: t1,
@@ -225,12 +218,14 @@ app.ticker.add((ticker) => {
         ) {
           console.log(`${hogs[i]} hit ${tower}`);
           tower.healthValue -= hog.damage;
+          console.log(tower);
           tower.healthBar!.width =
             tower.healthBarBackground!.width *
             (tower.healthValue / tower.healthMax);
           if (tower.healthValue <= 0) {
             tower.graphic?.removeFromParent();
             delete towersPerRow[hogs[i].y];
+            delete grid[tower.x][tower.y];
           }
           broke = true;
           break;
@@ -274,12 +269,13 @@ app.ticker.add((ticker) => {
         projectiles[i].graphic.x >= hogGraphic.x &&
         projectiles[i].graphic.x <= hogGraphic.x + hogGraphic.width
       ) {
-        console.log(`${projectiles[i]} hit ${hog}`);
+        // console.log(`${projectiles[i]} hit ${hog}`);
         hog.healthValue -= projectiles[i].damage;
         hog.healthBar!.width =
           hog.healthBarBackground!.width * (hog.healthValue / hog.healthMax);
         projectiles[i].graphic.removeFromParent();
         if (hog.healthValue <= 0) {
+          console.log(`${projectiles[i]} killed ${hog}`);
           hog.graphic?.removeFromParent();
           delete hogsPerRow[projectiles[i].y];
         }

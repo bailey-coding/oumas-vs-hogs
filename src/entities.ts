@@ -9,6 +9,13 @@ enum Species {
   Tower,
 }
 
+interface EntityOpts {
+  health?: number;
+  speed?: number;
+  x: number;
+  y: number;
+}
+
 export class Entity {
   readonly species: Species = Species.Unknown;
   readonly killReward: number = 0;
@@ -22,15 +29,23 @@ export class Entity {
   graphicRaw?: Graphics = undefined;
   healthBar?: Graphics = undefined;
   healthBarBackground?: Graphics = undefined;
-  constructor() {
+  x: number;
+  y: number;
+  constructor(opts: EntityOpts) {
+    opts = opts || {};
+    this.health = opts.health || this.health;
     this.healthMax = this.health;
     this.healthValue = this.health;
+    this.speed = opts.speed || this.speed;
     this.speedMax = this.speed;
     this.speedValue = this.speed;
+    this.x = opts.x;
+    this.y = opts.y;
   }
 
   toString() {
-    return `${this.constructor.name}({"speed": "${this.speed}", "health": "${this.health}", "species": "${this.species}", "killReward": "${this.killReward}", "healthMax": "${this.healthMax}", "healthValue": "${this.healthValue}", "speedMax": "${this.speedMax}", "speedValue": "${this.speedValue}"})`;
+    // return `${this.constructor.name}({"speed": "${this.speed}", "health": "${this.health}", "species": "${this.species}", "killReward": "${this.killReward}", "healthMax": "${this.healthMax}", "healthValue": "${this.healthValue}", "speedMax": "${this.speedMax}", "speedValue": "${this.speedValue}"})`;
+    return `${this.constructor.name}({"speed": "${this.speed}", "health": "${this.health}", "species": "${this.species}", "killReward": "${this.killReward}"})`;
   }
 }
 
@@ -44,8 +59,6 @@ export class Enemy extends Entity {
   speedMax: number = 150;
   speedValue: number = 150;
   damage: number = 30;
-  x: number;
-  y: number;
 }
 
 export class Hog extends Enemy {
@@ -62,6 +75,10 @@ export class BossHog extends Hog {
   health = 2000;
 }
 
+interface PlayerOpts extends EntityOpts {
+  money: number;
+}
+
 export class Player extends Entity {
   readonly species: Species = Species.Human;
   readonly killReward: number = 0;
@@ -71,8 +88,10 @@ export class Player extends Entity {
   moneyMax: number = 800;
   moneyValue: number = 800;
 
-  constructor() {
-    super();
+  constructor(opts: PlayerOpts) {
+    opts = opts || {};
+    super(opts);
+    this.money = opts.money || this.money;
     this.moneyMax = this.money;
     this.moneyValue = this.money;
   }
@@ -82,18 +101,23 @@ export class Player extends Entity {
   }
 }
 
+interface TowerOpts extends EntityOpts {
+  projectilesPerSecond?: number;
+}
+
 export class Tower extends Entity {
   readonly species: Species = Species.Tower;
   readonly killReward: number = 0;
-  readonly health: number = 3;
   readonly speed: number = 0;
   projectilesPerSecond: number = 0.5;
   projectileCooldownMs: number;
   projectileLastFired: number = 0;
-  constructor(projectilesPerSecond: number) {
-    super();
+  constructor(opts: TowerOpts) {
+    opts = opts || {};
+    opts.health = opts.health || 100;
+    super(opts);
     this.projectileCooldownMs =
-      1_000 / (projectilesPerSecond || this.projectilesPerSecond);
+      1_000 / (opts.projectilesPerSecond || this.projectilesPerSecond);
     console.log(
       `${this.constructor.name}: ${this.projectileCooldownMs} ${this.projectilesPerSecond}`,
     );
@@ -118,18 +142,24 @@ export class Tower extends Entity {
 }
 
 export class Tower1 extends Tower {
-  constructor(projectilesPerSecond = 0.5) {
-    super(projectilesPerSecond);
+  constructor(opts: TowerOpts) {
+    opts = opts || {};
+    opts.projectilesPerSecond = opts.projectilesPerSecond || 0.5;
+    super(opts);
   }
 }
 export class Tower2 extends Tower {
-  constructor(projectilesPerSecond = 1) {
-    super(projectilesPerSecond);
+  constructor(opts: TowerOpts) {
+    opts = opts || {};
+    opts.projectilesPerSecond = opts.projectilesPerSecond || 1;
+    super(opts);
   }
 }
 export class Tower3 extends Tower {
-  constructor(projectilesPerSecond = 2) {
-    super(projectilesPerSecond);
+  constructor(opts: TowerOpts) {
+    opts = opts || {};
+    opts.projectilesPerSecond = opts.projectilesPerSecond || 2;
+    super(opts);
   }
 }
 
