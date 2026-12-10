@@ -4,6 +4,7 @@ import {
   Application,
   Assets,
   Container,
+  FillGradient,
   Graphics,
   Text,
   Ticker,
@@ -64,12 +65,12 @@ const render = new Renderer(gameSystem);
 const ui = new UI(gameSystem);
 
 const player = new Player({ x: -1, y: -1, money: 3000 });
-const level = 1;
 const MAX_WAVE = 3;
-const enemiesDefeated = 0;
 
+let level = 1;
 let wave = 1;
 
+let enemiesDefeated = 0;
 let hogsDefeatedInLevel = 0;
 let hogsDefeatedInWave = 0;
 let hogsLeftInLevel = 0;
@@ -99,16 +100,10 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
   }
   player.moneyValue -= t.cost;
   updateMoneyText(player.moneyValue);
-  let color = colors.GREEN;
-  color = colors.BLUE;
-  const bgShape = new Graphics()
-    .roundRect(-40, -40, 80, 80, 12)
-    .fill(colors.GREEN);
-  bgShape.x = x * 80;
-  bgShape.y = y * 80;
-  container.addChild(bgShape);
   const shapeContainer = new Container();
-  const shape = new Graphics().roundRect(-40, -40, 80, 80, 12).fill(color);
+  const shape = new Graphics()
+    .roundRect(-40, -40, 80, 80, 12)
+    .fill(colors.BLUE);
   shapeContainer.x = x * 80;
   shapeContainer.y = y * 80;
   shapeContainer.addChild(shape);
@@ -155,6 +150,7 @@ const colors = {
   MAROON: "#ea999c",
   BLUE: "#8caaee",
   GREEN: "#a6d189",
+  DARK_GREEN: "#7f9c6b",
   YELLOW: "#e5c890",
   PURPLE: "#9b59b6",
   GREY: "#b5bfe2",
@@ -273,7 +269,7 @@ app.ticker.add((ticker) => {
       const hog = hogsPerRow[projectiles[i].y][index];
       const hogGraphic = hog.graphic!;
       if (
-        graphic.x >= hogGraphic.x &&
+        graphic.x >= hogGraphic.x - hogGraphic.width / 2 &&
         graphic.x <= hogGraphic.x + hogGraphic.width
       ) {
         // console.log(`${projectiles[i]} hit ${hog}`);
@@ -287,6 +283,7 @@ app.ticker.add((ticker) => {
           console.log(`${projectiles[i]} killed ${hog}`);
           hog.graphic?.removeFromParent();
           hogsPerRow[projectiles[i].y].splice(index, 1);
+          enemiesDefeated += 1;
           hogsDefeatedInLevel += 1;
           hogsDefeatedInWave += 1;
           hogsLeftInLevel -= 1;
@@ -296,6 +293,10 @@ app.ticker.add((ticker) => {
           updateLeftInWaveText(hogsLeftInWave);
           if (hogsLeftInWave <= 0) {
             wave += 1;
+            if (wave >= MAX_WAVE) {
+              wave = 1;
+              level += 1;
+            }
             timeToNextSpawn = 10_000;
             updateWaveText(wave);
             updateHogsLeft();
@@ -322,10 +323,11 @@ app.ticker.add((ticker) => {
 const shapes = [];
 
 for (let i = 0; i < 16 * 7; i++) {
-  let color = colors.GREEN;
   const [x, y] = [i % 16, Math.floor(i / 16)];
   const shapeContainer = new Container();
-  const shape = new Graphics().roundRect(-40, -40, 80, 80, 12).fill(color);
+  const shape = new Graphics()
+    .roundRect(-40, -40, 80, 80, 8)
+    .fill(colors.DARK_GREEN);
   shapeContainer.x = x * 80;
   shapeContainer.y = y * 80;
   shapeContainer.addChild(shape);
