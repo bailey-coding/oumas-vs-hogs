@@ -102,6 +102,7 @@ export class Player extends Entity {
 }
 
 interface TowerOpts extends EntityOpts {
+  cost?: number;
   projectilesPerSecond?: number;
 }
 
@@ -112,15 +113,18 @@ export class Tower extends Entity {
   projectilesPerSecond: number = 0.5;
   projectileCooldownMs: number;
   projectileLastFired: number = 0;
+  cost: number = 100;
   constructor(opts: TowerOpts) {
     opts = opts || {};
     opts.health = opts.health || 100;
     super(opts);
-    this.projectileCooldownMs =
-      1_000 / (opts.projectilesPerSecond || this.projectilesPerSecond);
-    console.log(
-      `${this.constructor.name}: ${this.projectileCooldownMs} ${this.projectilesPerSecond}`,
-    );
+    this.projectilesPerSecond =
+      opts.projectilesPerSecond || this.projectilesPerSecond;
+    this.projectileCooldownMs = 1_000 / this.projectilesPerSecond;
+    this.cost = opts.cost || this.cost;
+    // console.log(
+    //   `${this.constructor.name}: ${this.projectileCooldownMs} ${this.projectilesPerSecond} ${this.cost}`,
+    // );
   }
   canFire(now: number) {
     if (now > this.projectileLastFired + this.projectileCooldownMs) {
@@ -145,6 +149,7 @@ export class Tower1 extends Tower {
   constructor(opts: TowerOpts) {
     opts = opts || {};
     opts.projectilesPerSecond = opts.projectilesPerSecond || 0.5;
+    opts.cost = opts.cost || 100;
     super(opts);
   }
 }
@@ -152,6 +157,7 @@ export class Tower2 extends Tower {
   constructor(opts: TowerOpts) {
     opts = opts || {};
     opts.projectilesPerSecond = opts.projectilesPerSecond || 1;
+    opts.cost = opts.cost || 200;
     super(opts);
   }
 }
@@ -159,6 +165,7 @@ export class Tower3 extends Tower {
   constructor(opts: TowerOpts) {
     opts = opts || {};
     opts.projectilesPerSecond = opts.projectilesPerSecond || 2;
+    opts.cost = opts.cost || 400;
     super(opts);
   }
 }

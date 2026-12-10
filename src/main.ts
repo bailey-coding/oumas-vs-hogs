@@ -5,7 +5,6 @@ import {
   Assets,
   Container,
   Graphics,
-  Sprite,
   Text,
   Ticker,
   UPDATE_PRIORITY,
@@ -13,16 +12,14 @@ import {
 
 import { assets } from "./assets.ts";
 import { CartoonTextFilter } from "./CartoonTextFilter.ts";
-import type { Entity } from "./entities.ts";
+import type { Tower } from "./entities.ts";
 import {
   Projectile,
-  Enemy,
   GameSystem,
   Hog,
   Physics,
   Player,
   Renderer,
-  Tower,
   Tower1,
   Tower2,
   Tower3,
@@ -66,10 +63,9 @@ const physics = new Physics(gameSystem);
 const render = new Renderer(gameSystem);
 const ui = new UI(gameSystem);
 
-const player = new Player();
+const player = new Player({ x: -1, y: -1, money: 2000 });
 const level = 1;
-const enemiesPerWave = 3;
-const maxWave = 3;
+const MAX_WAVE = 3;
 const enemiesDefeated = 0;
 
 let wave = 1;
@@ -82,71 +78,69 @@ let hogsLeftInWave = 0;
 function updateHogsLeft() {
   let totalHogsInLevel = Math.floor(30 * Math.pow(1.1, level - 1));
   if (wave == 1) {
+    hogsLeftInLevel = totalHogsInLevel;
     hogsLeftInWave = Math.floor(totalHogsInLevel * (0.4 / 2.2));
   } else if (wave == 2) {
     hogsLeftInWave = Math.floor(totalHogsInLevel * (0.7 / 2.2));
   } else {
     hogsLeftInWave = totalHogsInLevel - hogsDefeatedInLevel;
   }
+  updateLeftText(hogsLeftInLevel);
+  updateLeftInWaveText(hogsLeftInWave);
 }
 
-// Hogs / Health / Level / Wave Simulation
-// for (let x = 1; x<=15; x++) {
-//   let total = Math.floor(30 * Math.pow(1.1, x-1));
-//   let health = Math.floor(100 * Math.pow(1.1, x-1));
-//   console.log(`Level ${x}: Total: ${total} Health: ${health}`)
-//   let cummulativeTotal = 0;
-//   for (let i = 1; i<=3; i++) {
-//     let n;
-//     if (i == 1) {
-//       n = Math.floor(total * ((0.4)/(2.2)))
-//     } else if (i == 2) {
-//       n = Math.floor(total * ((0.7)/(2.2)))
-//     } else {
-//       n = total - cummulativeTotal
-//     }
-//     console.log(`  Wave ${i}: ${n}`)
-//     cummulativeTotal += n;
-//   }
-// }
-
-type GridRow = { [k: number]: Entity };
-type Grid = { [k: number]: GridRow };
-const t1 = new Tower1({ x: 0, y: 0 });
-const t2 = new Tower1({ x: 1, y: 0 });
-
-const t3 = new Tower1({ x: 0, y: 1 });
-
-const t4 = new Tower2({ x: 0, y: 2 });
-
-const t5 = new Tower3({ x: 0, y: 3 });
-
-const t6 = new Tower1({ x: 0, y: 4 });
-const t7 = new Tower1({ x: 12, y: 4 });
-
-const t8 = new Tower3({ x: 0, y: 5 });
-const t9 = new Tower3({ x: 0, y: 6 });
-const t10 = new Tower3({ x: 1, y: 5 });
-const t11 = new Tower3({ x: 1, y: 6 });
-const grid: Grid = {
-  0: {
-    0: t1,
-    1: t3,
-    2: t4,
-    3: t5,
-    4: t6,
-    5: t8,
-    6: t9,
-  },
-  1: {
-    0: t2,
-    5: t10,
-    6: t11,
-  },
-  12: {
-    4: t7,
-  },
-};
+// type GridRow = { [k: number]: Entity };
+// type Grid = { [k: number]: GridRow };
+function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
+  const t = new tower({ x, y });
+  player.moneyValue -= t.cost;
+  updateMoneyText(player.moneyValue);
+  let color = colors.GREEN;
+  color = colors.BLUE;
+  const bgShape = new Graphics()
+    .roundRect(-40, -40, 80, 80, 12)
+    .fill(colors.GREEN);
+  bgShape.x = x * 80;
+  bgShape.y = y * 80;
+  container.addChild(bgShape);
+  const shapeContainer = new Container();
+  const shape = new Graphics().roundRect(-40, -40, 80, 80, 12).fill(color);
+  shapeContainer.x = x * 80;
+  shapeContainer.y = y * 80;
+  shapeContainer.addChild(shape);
+  container.addChild(shapeContainer);
+  shapes.push(shapeContainer);
+  towersPerRow[y] = towersPerRow[y] || {};
+  towersPerRow[y][x] = t;
+  t.graphic = shapeContainer;
+  t.graphicRaw = shape;
+  const healthBar = new Graphics()
+    .roundRect(
+      -shapeContainer.width / 2,
+      shape.height / 2 - 12,
+      shape.width,
+      8,
+      12,
+    )
+    .fill(colors.GREEN);
+  const healthBarBackground = new Graphics()
+    .roundRect(
+      -shapeContainer.width / 2,
+      shape.height / 2 - 12,
+      shape.width,
+      8,
+      12,
+    )
+    .fill(colors.RED);
+  shapeContainer.addChild(healthBar);
+  shapeContainer.addChild(healthBarBackground);
+  t.healthBar = healthBar;
+  t.healthBarBackground = healthBarBackground;
+  shape.zIndex = 0;
+  healthBarBackground.zIndex = 1;
+  healthBar.zIndex = 2;
+}
+// const grid: Grid = {};
 let projectiles: Projectile[] = [];
 const colors = {
   RED: "#e78284",
@@ -163,12 +157,15 @@ app.ticker.add((_ticker) => {
     const y = yRaw as unknown as number;
     for (const entity of row) {
       const x = entity.x;
-      for (const [towerXRaw, _row2] of Object.entries(grid)) {
+      if (towersPerRow[y] === undefined) {
+        continue;
+      }
+      for (const [towerXRaw, _row2] of Object.entries(towersPerRow[y])) {
         const towerX = towerXRaw as unknown as number;
-        const tower = grid[towerX][y];
-        if (tower == undefined || !(tower instanceof Tower)) {
-          continue;
-        }
+        const tower = towersPerRow[y][towerX];
+        // if (tower == undefined || !(tower instanceof Tower)) {
+        //   continue;
+        // }
         // console.log(`  ${towerX},${y}: ${tower.constructor.name} (hogX: ${x})`);
         if (towerX <= x) {
           // const now = Date.now();
@@ -178,12 +175,12 @@ app.ticker.add((_ticker) => {
             const shape = new Graphics()
               .roundRect(-10, -10, 20, 20, 12)
               .fill(colors.PURPLE);
-            shape.x = (towerX % 16) * 80;
+            shape.x = tower.x * 80;
             // shape.y = Math.floor(y / 16) * 80;
-            shape.y = y * 80;
+            shape.y = tower.y * 80;
             shape.zIndex = 10;
             container.addChild(shape);
-            projectiles.push(new Projectile(towerX % 16, y, shape));
+            projectiles.push(new Projectile(tower.x, tower.y, shape));
             // console.log(`Firing projectile at ${towerX}, ${y}`);
           }
         }
@@ -194,12 +191,12 @@ app.ticker.add((_ticker) => {
 
 // Animate shapes
 let time2 = 0;
-let towersPerRow: { [k: number]: Tower[] } = {};
+let towersPerRow: { [k: number]: { [k: number]: Tower } } = {};
 app.ticker.add((ticker) => {
   // time += ticker.deltaTime * 0.02;
   // time = ticker.deltaTime * 0.02;
   time2 = ticker.deltaTime * 0.2;
-  time2 = ticker.deltaMS * 0.01;
+  time2 = ticker.deltaMS * 0.005;
 
   for (const [yRaw, hogs] of Object.entries(hogsPerRow)) {
     let y = yRaw as unknown as number;
@@ -213,7 +210,10 @@ app.ticker.add((ticker) => {
       const hog = hogs[i];
       const hogGraphic = hogs[i].graphic!;
       hogGraphic.x -= time2 * (2 + Math.floor(Math.random() * (6 - 1 + 1) + 1));
-      for (const tower of towersPerRow[hogs[i].y] || []) {
+      for (const [_towerXRaw, tower] of Object.entries(
+        towersPerRow[hogs[i].y] || {},
+      )) {
+        // const towerX = towerXRaw as unknown as number;
         const towerGraphic = tower.graphic!;
         if (
           hogGraphic.x >= towerGraphic.x &&
@@ -229,7 +229,6 @@ app.ticker.add((ticker) => {
           if (tower.healthValue <= 0) {
             tower.graphic?.removeFromParent();
             delete towersPerRow[hogs[i].y];
-            delete grid[tower.x][tower.y];
           }
         }
       }
@@ -259,7 +258,11 @@ app.ticker.add((ticker) => {
     graphic.rotation += 0.1 * ticker.deltaTime;
 
     let broke = false;
-    for (let index = 0; index < hogsPerRow[projectiles[i].y].length; index++) {
+    for (
+      let index = 0;
+      index < (hogsPerRow[projectiles[i].y] || []).length;
+      index++
+    ) {
       const hog = hogsPerRow[projectiles[i].y][index];
       const hogGraphic = hog.graphic!;
       if (
@@ -311,94 +314,13 @@ const shapes = [];
 for (let i = 0; i < 16 * 7; i++) {
   let color = colors.GREEN;
   const [x, y] = [i % 16, Math.floor(i / 16)];
-  // console.log(`${i}: ${x}, ${y}`);
-  if (grid[x] !== undefined && grid[x][y] !== undefined) {
-    if (grid[x][y] instanceof Enemy) {
-      color = colors.MAROON;
-      const bgShape = new Graphics()
-        .roundRect(-40, -40, 80, 80, 12)
-        .fill(colors.GREEN);
-      bgShape.x = (i % 16) * 80;
-      bgShape.y = Math.floor(i / 16) * 80;
-      container.addChild(bgShape);
-    }
-    if (grid[x][y] instanceof Tower) {
-      color = colors.BLUE;
-      const bgShape = new Graphics()
-        .roundRect(-40, -40, 80, 80, 12)
-        .fill(colors.GREEN);
-      bgShape.x = (i % 16) * 80;
-      bgShape.y = Math.floor(i / 16) * 80;
-      container.addChild(bgShape);
-    }
-  }
   const shapeContainer = new Container();
   const shape = new Graphics().roundRect(-40, -40, 80, 80, 12).fill(color);
-  shapeContainer.x = (i % 16) * 80;
-  shapeContainer.y = Math.floor(i / 16) * 80;
+  shapeContainer.x = x * 80;
+  shapeContainer.y = y * 80;
   shapeContainer.addChild(shape);
   container.addChild(shapeContainer);
   shapes.push(shapeContainer);
-  if (
-    grid[x] !== undefined &&
-    grid[x][y] !== undefined &&
-    grid[x][y] instanceof Tower
-  ) {
-    towersPerRow[y] = towersPerRow[y] || [];
-    towersPerRow[y].push(grid[x][y]);
-    grid[x][y].graphic = shapeContainer;
-    grid[x][y].graphicRaw = shape;
-    const healthBar = new Graphics()
-      .roundRect(
-        -shapeContainer.width / 2,
-        shape.height / 2 - 12,
-        shape.width,
-        8,
-        12,
-      )
-      .fill(colors.GREEN);
-    const healthBarBackground = new Graphics()
-      .roundRect(
-        -shapeContainer.width / 2,
-        shape.height / 2 - 12,
-        shape.width,
-        8,
-        12,
-      )
-      .fill(colors.RED);
-    shapeContainer.addChild(healthBar);
-    shapeContainer.addChild(healthBarBackground);
-    grid[x][y].healthBar = healthBar;
-    grid[x][y].healthBarBackground = healthBarBackground;
-    shape.zIndex = 0;
-    healthBarBackground.zIndex = 1;
-    healthBar.zIndex = 2;
-  }
-  if (
-    grid[x] !== undefined &&
-    grid[x][y] !== undefined &&
-    grid[x][y] instanceof Enemy
-  ) {
-    hogsPerRow[y] = hogsPerRow[y] || [];
-    hogsPerRow[y].push(grid[x][y]);
-    grid[x][y].x = x;
-    grid[x][y].y = y;
-    grid[x][y].graphic = shapeContainer;
-    grid[x][y].graphicRaw = shape;
-    const healthBar = new Graphics()
-      .roundRect(-shape.width / 2, shape.height / 2 - 12, shape.width, 8, 12)
-      .fill(colors.GREEN);
-    const healthBarBackground = new Graphics()
-      .roundRect(-shape.width / 2, shape.height / 2 - 12, shape.width, 8, 12)
-      .fill(colors.RED);
-    shapeContainer.addChild(healthBar);
-    shapeContainer.addChild(healthBarBackground);
-    grid[x][y].healthBar = healthBar;
-    grid[x][y].healthBarBackground = healthBarBackground;
-    shape.zIndex = 0;
-    healthBarBackground.zIndex = 1;
-    healthBar.zIndex = 2;
-  }
 }
 
 const filter = new CartoonTextFilter({
@@ -427,6 +349,35 @@ function updateStatusText(text: string) {
 container.addChild(statusText);
 
 const height = container.height;
+const moneyText = new Text({
+  text: "Money: R 0",
+  style: {
+    fontFamily: "Grandstander ExtraBold",
+    fontSize: 18,
+    fill: 0xffffff,
+    padding: 0,
+    filters: [filter],
+    fontWeight: "800",
+  },
+  x: container.width / 12,
+  y: height,
+  anchor: { x: 0.5, y: 0.5 },
+});
+function updateMoneyText(text: number) {
+  moneyText!.text = `Money: R ${text}`;
+}
+container.addChild(moneyText);
+buildTower(player, Tower1, 0, 0);
+buildTower(player, Tower1, 1, 0);
+buildTower(player, Tower1, 0, 1);
+buildTower(player, Tower2, 0, 2);
+buildTower(player, Tower3, 0, 3);
+buildTower(player, Tower1, 0, 4);
+buildTower(player, Tower1, 12, 4);
+buildTower(player, Tower3, 0, 5);
+buildTower(player, Tower3, 1, 5);
+buildTower(player, Tower3, 0, 6);
+buildTower(player, Tower3, 1, 6);
 const levelText = new Text({
   text: "Level: Unknown",
   style: {
@@ -437,7 +388,7 @@ const levelText = new Text({
     filters: [filter],
     fontWeight: "800",
   },
-  x: container.width / 10,
+  x: (container.width / 12) * 3,
   y: height,
   anchor: { x: 0.5, y: 0.5 },
 });
@@ -455,7 +406,7 @@ const waveText = new Text({
     filters: [filter],
     fontWeight: "800",
   },
-  x: (container.width / 10) * 2,
+  x: (container.width / 12) * 4,
   y: height,
   anchor: { x: 0.5, y: 0.5 },
 });

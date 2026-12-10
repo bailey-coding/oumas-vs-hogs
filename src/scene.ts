@@ -1,12 +1,7 @@
-import { sound } from "@pixi/sound";
-import { FancyButton } from "@pixi/ui";
 import gsap from "gsap";
 import { GlowFilter } from "pixi-filters";
-import { Container, Text } from "pixi.js";
-import type { Application, Sprite } from "pixi.js";
-
-import { CartoonTextFilter } from "./CartoonTextFilter.ts";
-import { createSpinningCube } from "./cube.ts";
+import { Container } from "pixi.js";
+import type { Application } from "pixi.js";
 
 /** How high the bunny jumps */
 const JUMP_HEIGHT = 120;
