@@ -10,3 +10,5 @@ export const colors = {
 };
 
 export const MAX_WAVE = 3;
+
+export const TILE_WIDTH = 80;

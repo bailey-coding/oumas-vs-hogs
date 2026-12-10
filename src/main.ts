@@ -4,7 +4,6 @@ import {
   Application,
   Assets,
   Container,
-  FillGradient,
   Graphics,
   Text,
   Ticker,
@@ -90,16 +89,14 @@ function updateHogsLeft() {
   updateLeftInWaveText(hogsLeftInWave);
 }
 
-// type GridRow = { [k: number]: Entity };
-// type Grid = { [k: number]: GridRow };
 function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
   const t = new tower({ x, y });
-  if (player.moneyValue - t.cost < 0) {
+  if (player.money - t.cost < 0) {
     // TODO: Show this error to our user
     throw new Error(`Player can't afford tower`);
   }
-  player.moneyValue -= t.cost;
-  updateMoneyText(player.moneyValue);
+  player.money -= t.cost;
+  updateMoneyText(player.money);
   container.addChild(t.render());
   towersPerRow[y] = towersPerRow[y] || {};
   if (towersPerRow[y][x] !== undefined) {
@@ -133,13 +130,9 @@ app.ticker.add((_ticker) => {
   }
 });
 
-// Animate shapes
 let time2 = 0;
 let towersPerRow: { [k: number]: { [k: number]: Tower } } = {};
 app.ticker.add((ticker) => {
-  // time += ticker.deltaTime * 0.02;
-  // time = ticker.deltaTime * 0.02;
-  time2 = ticker.deltaTime * 0.2;
   time2 = ticker.deltaMS * 0.005;
 
   for (const [yRaw, hogs] of Object.entries(hogsPerRow)) {
@@ -154,25 +147,22 @@ app.ticker.add((ticker) => {
       const hog = hogs[i];
       const hogGraphic = hogs[i].graphic!;
       hogGraphic.x -= time2 * (2 + Math.floor(Math.random() * (6 - 1 + 1) + 1));
-      for (const [_towerXRaw, tower] of Object.entries(
+      for (const [towerXRaw, tower] of Object.entries(
         towersPerRow[hogs[i].y] || {},
       )) {
-        // const towerX = towerXRaw as unknown as number;
+        const towerX = towerXRaw as unknown as number;
         const towerGraphic = tower.graphic!;
         if (
           hogGraphic.x >= towerGraphic.x &&
           hogGraphic.x <= towerGraphic.x + towerGraphic.width
         ) {
           console.log(`${hogs[i]} hit ${tower}`);
-          tower.healthValue -= hog.damage;
           hogGraphic.x += 20;
           // console.log(tower);
-          tower.healthBar!.width =
-            tower.healthBarBackground!.width *
-            (tower.healthValue / tower.healthMax);
-          if (tower.healthValue <= 0) {
+          tower.damage(hog.damage);
+          if (tower.health <= 0) {
             tower.graphic?.removeFromParent();
-            delete towersPerRow[hogs[i].y];
+            delete towersPerRow[hogs[i].y][towerX];
           }
         }
       }
@@ -215,13 +205,13 @@ app.ticker.add((ticker) => {
         graphic.x <= hogGraphic.x + hogGraphic.width
       ) {
         // console.log(`${projectiles[i]} hit ${hog}`);
-        hog.healthValue -= projectiles[i].damage;
+        hog.health -= projectiles[i].damage;
         hog.healthBar!.width =
-          hog.healthBarBackground!.width * (hog.healthValue / hog.healthMax);
+          hog.healthBarBackground!.width * (hog.health / hog.healthMax);
         graphic.removeFromParent();
-        if (hog.healthValue <= 0) {
-          player.moneyValue += hog.killReward;
-          updateMoneyText(player.moneyValue);
+        if (hog.health <= 0) {
+          player.money += hog.killReward;
+          updateMoneyText(player.money);
           console.log(`${projectiles[i]} killed ${hog}`);
           hog.graphic?.removeFromParent();
           hogsPerRow[projectiles[i].y].splice(index, 1);

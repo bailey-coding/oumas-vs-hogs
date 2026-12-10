@@ -1,6 +1,6 @@
 import { Container, Graphics } from "pixi.js";
 
-import { colors } from "./constants";
+import { colors, TILE_WIDTH } from "./constants";
 
 enum Species {
   Unknown,
@@ -21,12 +21,10 @@ interface EntityOpts {
 export class Entity {
   readonly species: Species = Species.Unknown;
   readonly killReward: number = 0;
-  readonly health: number = 0;
+  health: number = 0;
   healthMax: number = 0;
-  healthValue: number = 0;
   readonly speed: number = 0;
   speedMax: number = 0;
-  speedValue: number = 0;
   graphic?: Container = undefined;
   graphicRaw?: Graphics = undefined;
   healthBar?: Graphics = undefined;
@@ -37,16 +35,14 @@ export class Entity {
     opts = opts || {};
     this.health = opts.health || this.health;
     this.healthMax = this.health;
-    this.healthValue = this.health;
     this.speed = opts.speed || this.speed;
     this.speedMax = this.speed;
-    this.speedValue = this.speed;
     this.x = opts.x;
     this.y = opts.y;
   }
 
   toString() {
-    // return `${this.constructor.name}({"speed": "${this.speed}", "health": "${this.health}", "species": "${this.species}", "killReward": "${this.killReward}", "healthMax": "${this.healthMax}", "healthValue": "${this.healthValue}", "speedMax": "${this.speedMax}", "speedValue": "${this.speedValue}"})`;
+    // return `${this.constructor.name}({"speed": "${this.speed}", "health": "${this.health}", "species": "${this.species}", "killReward": "${this.killReward}", "healthMax": "${this.healthMax}", "speedMax": "${this.speedMax}"})`;
     return `${this.constructor.name}({"speed": "${this.speed}", "health": "${this.health}", "species": "${this.species}", "killReward": "${this.killReward}"})`;
   }
 }
@@ -55,11 +51,9 @@ export class Enemy extends Entity {
   readonly species: Species = Species.Unknown;
   readonly killReward: number = 100;
   healthMax: number = 100;
-  healthValue: number = 100;
   readonly speed: number = 150;
-  readonly health: number = 100;
+  health: number = 100;
   speedMax: number = 150;
-  speedValue: number = 150;
   damage: number = 30;
 }
 
@@ -86,20 +80,18 @@ export class Player extends Entity {
   readonly killReward: number = 0;
   readonly health: number = 1;
   readonly speed: number = 0;
-  readonly money: number = 800;
+  money: number = 800;
   moneyMax: number = 800;
-  moneyValue: number = 800;
 
   constructor(opts: PlayerOpts) {
     opts = opts || {};
     super(opts);
     this.money = opts.money || this.money;
     this.moneyMax = this.money;
-    this.moneyValue = this.money;
   }
 
   toString() {
-    return `${this.constructor.name}(${JSON.stringify({ speed: "${this.speed}", health: "${this.health}", money: "${this.money}", species: "${this.species}", killReward: "${this.killReward}", healthMax: "${this.healthMax}", healthValue: "${this.healthValue}", speedMax: "${this.speedMax}", speedValue: "${this.speedValue}", moneyMax: "${this.moneyMax}", moneyValue: "${this.moneyValue}" }, null, 0)})`;
+    return `${this.constructor.name}(${JSON.stringify({ speed: "${this.speed}", health: "${this.health}", money: "${this.money}", species: "${this.species}", killReward: "${this.killReward}", healthMax: "${this.healthMax}", speedMax: "${this.speedMax}", moneyMax: "${this.moneyMax}" }, null, 0)})`;
   }
 }
 
@@ -146,13 +138,18 @@ export class Tower extends Entity {
     }
     return false;
   }
+  damage(n: number) {
+    this.health -= n;
+    this.healthBar!.width =
+      this.healthBarBackground!.width * (this.health / this.healthMax);
+  }
   render() {
     const shapeContainer = new Container();
     const shape = new Graphics()
-      .roundRect(-40, -40, 80, 80, 12)
+      .roundRect(-TILE_WIDTH / 2, -TILE_WIDTH / 2, TILE_WIDTH, TILE_WIDTH, 12)
       .fill(colors.BLUE);
-    shapeContainer.x = this.x * 80;
-    shapeContainer.y = this.y * 80;
+    shapeContainer.x = this.x * TILE_WIDTH;
+    shapeContainer.y = this.y * TILE_WIDTH;
     shapeContainer.addChild(shape);
     this.graphic = shapeContainer;
     this.graphicRaw = shape;
@@ -226,9 +223,9 @@ export class Projectile {
     this.y = opts.y;
     this.damage = opts.damage || 10;
     const shape = new Graphics().circle(0, 0, 16).fill(colors.PURPLE);
-    shape.x = this.x * 80;
+    shape.x = this.x * TILE_WIDTH;
     // shape.y = Math.floor(y / 16) * 80;
-    shape.y = this.y * 80;
+    shape.y = this.y * TILE_WIDTH;
     shape.zIndex = 10;
     this.graphic = shape;
   }
