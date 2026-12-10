@@ -4,16 +4,22 @@
 
 ## Roadmap
 
-- [ ] Base entities
-  - [ ] Player
-  - [ ] Basic Hog
-  - [ ] Basic Tower
+- [x] Base entities
+  - [x] Player
+  - [x] Basic Hog
+  - [x] Basic Tower
+  - [ ] Hog boss
 - [ ] Base physics
-  - [ ] Projectiles
+  - [x] Projectiles
+  - [x] Hogs damaging towers
 - [ ] Base AI
-  - [ ] Hogs objective?
+  - [x] Hogs objective
+  - [x] Hogs spawning
+  - [ ] Different strength hogs
 - [ ] Features
-  - [ ] Waves
+  - [ ] Building
+  - [x] Levels
+  - [x] Waves
   - [ ] Powerball?
   - [ ] Bingo night?
   - [ ] Coupon wheel?
