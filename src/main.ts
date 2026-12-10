@@ -63,7 +63,7 @@ const physics = new Physics(gameSystem);
 const render = new Renderer(gameSystem);
 const ui = new UI(gameSystem);
 
-const player = new Player({ x: -1, y: -1, money: 2000 });
+const player = new Player({ x: -1, y: -1, money: 3000 });
 const level = 1;
 const MAX_WAVE = 3;
 const enemiesDefeated = 0;
@@ -93,6 +93,10 @@ function updateHogsLeft() {
 // type Grid = { [k: number]: GridRow };
 function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
   const t = new tower({ x, y });
+  if (player.moneyValue - t.cost < 0) {
+    // TODO: Show this error to our user
+    throw new Error(`Player can't afford tower`);
+  }
   player.moneyValue -= t.cost;
   updateMoneyText(player.moneyValue);
   let color = colors.GREEN;
@@ -111,6 +115,10 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
   container.addChild(shapeContainer);
   shapes.push(shapeContainer);
   towersPerRow[y] = towersPerRow[y] || {};
+  if (towersPerRow[y][x] !== undefined) {
+    // TODO: Show this error to our user
+    throw new Error(`Tower already exists at position ${x}, ${y}`);
+  }
   towersPerRow[y][x] = t;
   t.graphic = shapeContainer;
   t.graphicRaw = shape;
@@ -155,8 +163,8 @@ let hogsPerRow: { [k: number]: Hog[] } = {};
 app.ticker.add((_ticker) => {
   for (const [yRaw, row] of Object.entries(hogsPerRow)) {
     const y = yRaw as unknown as number;
-    for (const entity of row) {
-      const x = entity.x;
+    for (const hog of row) {
+      const x = hog.x;
       if (towersPerRow[y] === undefined) {
         continue;
       }
@@ -172,9 +180,7 @@ app.ticker.add((_ticker) => {
           // console.log(`towerX <= x: ${tower.canFire(now)}, now=${now}`);
           if (tower.fire()) {
             // console.log(`tower can fire`);
-            const shape = new Graphics()
-              .roundRect(-10, -10, 20, 20, 12)
-              .fill(colors.PURPLE);
+            const shape = new Graphics().circle(0, 0, 16).fill(colors.PURPLE);
             shape.x = tower.x * 80;
             // shape.y = Math.floor(y / 16) * 80;
             shape.y = tower.y * 80;
@@ -248,14 +254,15 @@ let time = 0;
 app.ticker.add((ticker) => {
   // time += ticker.deltaTime * 0.02;
   // time = ticker.deltaTime * 0.02;
-  time = ticker.deltaTime * 0.2;
+  time = ticker.deltaMS * 0.01;
 
   let newProjectiles = [];
   for (let i = 0; i < projectiles.length; i++) {
     // projectiles[i].y = Math.sin(time + i * 0.8) * 40;
     const graphic = projectiles[i].graphic;
     graphic.x += time * 40;
-    graphic.rotation += 0.1 * ticker.deltaTime;
+    // graphic.rotation +=
+    //   0.005 * ticker.deltaMS + Math.floor((Math.random() * 6) / 10);
 
     let broke = false;
     for (
@@ -266,15 +273,17 @@ app.ticker.add((ticker) => {
       const hog = hogsPerRow[projectiles[i].y][index];
       const hogGraphic = hog.graphic!;
       if (
-        projectiles[i].graphic.x >= hogGraphic.x &&
-        projectiles[i].graphic.x <= hogGraphic.x + hogGraphic.width
+        graphic.x >= hogGraphic.x &&
+        graphic.x <= hogGraphic.x + hogGraphic.width
       ) {
         // console.log(`${projectiles[i]} hit ${hog}`);
         hog.healthValue -= projectiles[i].damage;
         hog.healthBar!.width =
           hog.healthBarBackground!.width * (hog.healthValue / hog.healthMax);
-        projectiles[i].graphic.removeFromParent();
+        graphic.removeFromParent();
         if (hog.healthValue <= 0) {
+          player.moneyValue += hog.killReward;
+          updateMoneyText(player.moneyValue);
           console.log(`${projectiles[i]} killed ${hog}`);
           hog.graphic?.removeFromParent();
           hogsPerRow[projectiles[i].y].splice(index, 1);
@@ -287,6 +296,7 @@ app.ticker.add((ticker) => {
           updateLeftInWaveText(hogsLeftInWave);
           if (hogsLeftInWave <= 0) {
             wave += 1;
+            timeToNextSpawn = 10_000;
             updateWaveText(wave);
             updateHogsLeft();
             updateLeftText(hogsLeftInLevel);
