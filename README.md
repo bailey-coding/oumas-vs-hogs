@@ -16,6 +16,10 @@
   - [x] Hogs objective
   - [x] Hogs spawning
   - [ ] Different strength hogs
+- [ ] Base sprites / textures
+  - [ ] Basic ground
+  - [ ] Basic hog
+  - [ ] Basic tower
 - [ ] Features
   - [ ] Building
   - [x] Levels
