@@ -1,9 +1,12 @@
 import "@pixi/3d";
+import "@pixi/layout";
 import "@pixi/sound";
+import { LayoutContainer } from "@pixi/layout/components";
 import {
   Application,
   Assets,
   Container,
+  FillGradient,
   Graphics,
   Text,
   Ticker,
@@ -45,8 +48,22 @@ await app.init({
 
 document.getElementById("pixi-container")!.appendChild(app.canvas);
 
+app.stage.layout = {
+  width: app.screen.width,
+  height: app.screen.height,
+};
 const container = new Container();
-const parentContainer = new Container();
+const parentContainer = new Container({
+  layout: {
+    width: "80%",
+    height: "80%",
+    // justifyContent: "center",
+    flexDirection: "row",
+    // alignContent: "center",
+    flexWrap: "wrap",
+    gap: 4,
+  },
+});
 const shape = new Graphics()
   .roundRect(TILE_WIDTH / 2, 0, 80 * 20, 80 * 10)
   .fill(colors.GREY);
@@ -55,15 +72,24 @@ const toolShape = new Graphics()
   .roundRect(TILE_WIDTH * 0.5, TILE_WIDTH * 8.5, 80 * 20, 80 * 2)
   .fill("black");
 parentContainer.addChild(toolShape);
+const shopShapeContainer = new LayoutContainer({
+  x: TILE_WIDTH * 0.5,
+  y: TILE_WIDTH * 8.5,
+});
 const shopShape = new Graphics()
-  .roundRect(
-    TILE_WIDTH * 0.5,
-    TILE_WIDTH * 8.5,
-    toolShape.width / (3 / 2),
-    toolShape.height,
-    12,
-  )
+  .roundRect(0, 0, toolShape.width / (3 / 2), toolShape.height, 12)
   .fill("grey");
+let t1BuyShape = new Graphics()
+  .roundRect(0, 0, TILE_WIDTH, TILE_WIDTH, 16)
+  .fill({ color: "white", alpha: 200 });
+let t1BuyShapeContainer = new Container({});
+t1BuyShapeContainer.layout = {
+  borderWidth: 4,
+  borderColor: 0x000000,
+};
+t1BuyShapeContainer.addChild(t1BuyShape);
+shopShapeContainer.addChild(t1BuyShapeContainer);
+shopShapeContainer.addChild(shopShape);
 const wheelShape = new Graphics()
   .roundRect(
     TILE_WIDTH * 13.75,
@@ -73,7 +99,7 @@ const wheelShape = new Graphics()
     12,
   )
   .fill("grey");
-parentContainer.addChild(shopShape);
+parentContainer.addChild(shopShapeContainer);
 parentContainer.addChild(wheelShape);
 parentContainer.addChild(container);
 app.stage.addChild(parentContainer);
