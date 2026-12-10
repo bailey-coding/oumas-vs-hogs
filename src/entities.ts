@@ -1,4 +1,6 @@
-import type { Container, Graphics } from "pixi.js";
+import { Container, Graphics } from "pixi.js";
+
+import { colors } from "./constants";
 
 enum Species {
   Unknown,
@@ -110,6 +112,7 @@ export class Tower extends Entity {
   readonly species: Species = Species.Tower;
   readonly killReward: number = 0;
   readonly speed: number = 0;
+  readonly projectileDamage: number = 10;
   projectilesPerSecond: number = 0.5;
   projectileCooldownMs: number;
   projectileLastFired: number = 0;
@@ -143,6 +146,43 @@ export class Tower extends Entity {
     }
     return false;
   }
+  render() {
+    const shapeContainer = new Container();
+    const shape = new Graphics()
+      .roundRect(-40, -40, 80, 80, 12)
+      .fill(colors.BLUE);
+    shapeContainer.x = this.x * 80;
+    shapeContainer.y = this.y * 80;
+    shapeContainer.addChild(shape);
+    this.graphic = shapeContainer;
+    this.graphicRaw = shape;
+    const healthBar = new Graphics()
+      .roundRect(
+        -shapeContainer.width / 2,
+        shape.height / 2 - 12,
+        shape.width,
+        8,
+        12,
+      )
+      .fill(colors.GREEN);
+    const healthBarBackground = new Graphics()
+      .roundRect(
+        -shapeContainer.width / 2,
+        shape.height / 2 - 12,
+        shape.width,
+        8,
+        12,
+      )
+      .fill(colors.RED);
+    shapeContainer.addChild(healthBar);
+    shapeContainer.addChild(healthBarBackground);
+    this.healthBar = healthBar;
+    this.healthBarBackground = healthBarBackground;
+    shape.zIndex = 0;
+    healthBarBackground.zIndex = 1;
+    healthBar.zIndex = 2;
+    return shapeContainer;
+  }
 }
 
 export class Tower1 extends Tower {
@@ -170,20 +210,35 @@ export class Tower3 extends Tower {
   }
 }
 
+interface ProjectileOpts {
+  x: number;
+  y: number;
+  damage?: number;
+}
+
 export class Projectile {
   x: number;
   y: number;
   graphic: Graphics;
   damage: number = 10;
-  constructor(x: number, y: number, graphic: Graphics, damage: number = 10) {
-    this.x = x;
-    this.y = y;
-    this.graphic = graphic;
-    this.damage = damage;
+  constructor(opts: ProjectileOpts) {
+    this.x = opts.x;
+    this.y = opts.y;
+    this.damage = opts.damage || 10;
+    const shape = new Graphics().circle(0, 0, 16).fill(colors.PURPLE);
+    shape.x = this.x * 80;
+    // shape.y = Math.floor(y / 16) * 80;
+    shape.y = this.y * 80;
+    shape.zIndex = 10;
+    this.graphic = shape;
   }
 
   toString() {
     return `${this.constructor.name}({x: ${this.x}, y: ${this.y}, ${this.damage}})`;
+  }
+
+  render(): Graphics {
+    return this.graphic;
   }
 }
 

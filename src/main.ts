@@ -13,6 +13,7 @@ import {
 
 import { assets } from "./assets.ts";
 import { CartoonTextFilter } from "./CartoonTextFilter.ts";
+import { colors, MAX_WAVE } from "./constants.ts";
 import type { Tower } from "./entities.ts";
 import {
   Projectile,
@@ -65,7 +66,6 @@ const render = new Renderer(gameSystem);
 const ui = new UI(gameSystem);
 
 const player = new Player({ x: -1, y: -1, money: 3000 });
-const MAX_WAVE = 3;
 
 let level = 1;
 let wave = 1;
@@ -100,61 +100,15 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
   }
   player.moneyValue -= t.cost;
   updateMoneyText(player.moneyValue);
-  const shapeContainer = new Container();
-  const shape = new Graphics()
-    .roundRect(-40, -40, 80, 80, 12)
-    .fill(colors.BLUE);
-  shapeContainer.x = x * 80;
-  shapeContainer.y = y * 80;
-  shapeContainer.addChild(shape);
-  container.addChild(shapeContainer);
-  shapes.push(shapeContainer);
+  container.addChild(t.render());
   towersPerRow[y] = towersPerRow[y] || {};
   if (towersPerRow[y][x] !== undefined) {
     // TODO: Show this error to our user
     throw new Error(`Tower already exists at position ${x}, ${y}`);
   }
   towersPerRow[y][x] = t;
-  t.graphic = shapeContainer;
-  t.graphicRaw = shape;
-  const healthBar = new Graphics()
-    .roundRect(
-      -shapeContainer.width / 2,
-      shape.height / 2 - 12,
-      shape.width,
-      8,
-      12,
-    )
-    .fill(colors.GREEN);
-  const healthBarBackground = new Graphics()
-    .roundRect(
-      -shapeContainer.width / 2,
-      shape.height / 2 - 12,
-      shape.width,
-      8,
-      12,
-    )
-    .fill(colors.RED);
-  shapeContainer.addChild(healthBar);
-  shapeContainer.addChild(healthBarBackground);
-  t.healthBar = healthBar;
-  t.healthBarBackground = healthBarBackground;
-  shape.zIndex = 0;
-  healthBarBackground.zIndex = 1;
-  healthBar.zIndex = 2;
 }
-// const grid: Grid = {};
 let projectiles: Projectile[] = [];
-const colors = {
-  RED: "#e78284",
-  MAROON: "#ea999c",
-  BLUE: "#8caaee",
-  GREEN: "#a6d189",
-  DARK_GREEN: "#7f9c6b",
-  YELLOW: "#e5c890",
-  PURPLE: "#9b59b6",
-  GREY: "#b5bfe2",
-};
 let hogsPerRow: { [k: number]: Hog[] } = {};
 app.ticker.add((_ticker) => {
   for (const [yRaw, row] of Object.entries(hogsPerRow)) {
@@ -167,23 +121,11 @@ app.ticker.add((_ticker) => {
       for (const [towerXRaw, _row2] of Object.entries(towersPerRow[y])) {
         const towerX = towerXRaw as unknown as number;
         const tower = towersPerRow[y][towerX];
-        // if (tower == undefined || !(tower instanceof Tower)) {
-        //   continue;
-        // }
-        // console.log(`  ${towerX},${y}: ${tower.constructor.name} (hogX: ${x})`);
         if (towerX <= x) {
-          // const now = Date.now();
-          // console.log(`towerX <= x: ${tower.canFire(now)}, now=${now}`);
           if (tower.fire()) {
-            // console.log(`tower can fire`);
-            const shape = new Graphics().circle(0, 0, 16).fill(colors.PURPLE);
-            shape.x = tower.x * 80;
-            // shape.y = Math.floor(y / 16) * 80;
-            shape.y = tower.y * 80;
-            shape.zIndex = 10;
-            container.addChild(shape);
-            projectiles.push(new Projectile(tower.x, tower.y, shape));
-            // console.log(`Firing projectile at ${towerX}, ${y}`);
+            const p = new Projectile({ x: tower.x, y: tower.y });
+            container.addChild(p.render());
+            projectiles.push(p);
           }
         }
       }
@@ -320,7 +262,6 @@ app.ticker.add((ticker) => {
   }
   projectiles = newProjectiles;
 });
-const shapes = [];
 
 for (let i = 0; i < 16 * 7; i++) {
   const [x, y] = [i % 16, Math.floor(i / 16)];
@@ -332,7 +273,6 @@ for (let i = 0; i < 16 * 7; i++) {
   shapeContainer.y = y * 80;
   shapeContainer.addChild(shape);
   container.addChild(shapeContainer);
-  shapes.push(shapeContainer);
 }
 
 const filter = new CartoonTextFilter({
@@ -501,11 +441,10 @@ function spawnHog(row: number) {
   const shape = new Graphics()
     .roundRect(-40, -40, 80, 80, 12)
     .fill(colors.MAROON);
-  shapeContainer.x = x * 80;
+  shapeContainer.x = x * 80 + Math.floor(Math.random() * 16);
   shapeContainer.y = y * 80;
   shapeContainer.addChild(shape);
   container.addChild(shapeContainer);
-  shapes.push(shapeContainer);
   hogsPerRow[y] = hogsPerRow[y] || [];
   // TODO: Randomise type of hog with probability
   const hog = new Hog({ x, y });
