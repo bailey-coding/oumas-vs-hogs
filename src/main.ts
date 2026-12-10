@@ -68,10 +68,27 @@ const ui = new UI(gameSystem);
 
 const player = new Player();
 const level = 1;
-const currentWave = 1;
 const enemiesPerWave = 3;
 const maxWave = 3;
 const enemiesDefeated = 0;
+
+let wave = 1;
+
+let hogsDefeatedInLevel = 0;
+let hogsDefeatedInWave = 0;
+let hogsLeftInLevel = 0;
+let hogsLeftInWave = 0;
+
+function updateHogsLeft() {
+  let totalHogsInLevel = Math.floor(30 * Math.pow(1.1, level - 1));
+  if (wave == 1) {
+    hogsLeftInWave = Math.floor(totalHogsInLevel * (0.4 / 2.2));
+  } else if (wave == 2) {
+    hogsLeftInWave = Math.floor(totalHogsInLevel * (0.7 / 2.2));
+  } else {
+    hogsLeftInWave = totalHogsInLevel - hogsDefeatedInLevel;
+  }
+}
 
 // Hogs / Health / Level / Wave Simulation
 // for (let x = 1; x<=15; x++) {
@@ -97,20 +114,20 @@ type GridRow = { [k: number]: Entity };
 type Grid = { [k: number]: GridRow };
 const t1 = new Tower1({ x: 0, y: 0 });
 const t2 = new Tower1({ x: 1, y: 0 });
-const h1 = new Hog({ x: 15, y: 0 });
 
 const t3 = new Tower1({ x: 0, y: 1 });
-const h2 = new Hog({ x: 15, y: 1 });
 
 const t4 = new Tower2({ x: 0, y: 2 });
-const h3 = new Hog({ x: 15, y: 2 });
 
 const t5 = new Tower3({ x: 0, y: 3 });
-const h4 = new Hog({ x: 15, y: 3 });
 
 const t6 = new Tower1({ x: 0, y: 4 });
 const t7 = new Tower1({ x: 12, y: 4 });
-const h5 = new Hog({ x: 15, y: 4 });
+
+const t8 = new Tower3({ x: 0, y: 5 });
+const t9 = new Tower3({ x: 0, y: 6 });
+const t10 = new Tower3({ x: 1, y: 5 });
+const t11 = new Tower3({ x: 1, y: 6 });
 const grid: Grid = {
   0: {
     0: t1,
@@ -118,19 +135,16 @@ const grid: Grid = {
     2: t4,
     3: t5,
     4: t6,
+    5: t8,
+    6: t9,
   },
   1: {
     0: t2,
+    5: t10,
+    6: t11,
   },
   12: {
     4: t7,
-  },
-  15: {
-    0: h1,
-    1: h2,
-    2: h3,
-    3: h4,
-    4: h5,
   },
 };
 let projectiles: Projectile[] = [];
@@ -143,18 +157,14 @@ const colors = {
   PURPLE: "#9b59b6",
   GREY: "#b5bfe2",
 };
+let hogsPerRow: { [k: number]: Hog[] } = {};
 app.ticker.add((_ticker) => {
-  for (const [x, row] of Object.entries(grid)) {
-    for (const [y, entity] of Object.entries(row)) {
-      // console.log(
-      //   `${x},${y}: ${entity.constructor.name} ${entity instanceof Enemy}`,
-      // );
-      if (!(entity instanceof Enemy)) {
-        continue;
-      }
-      for (const [towerX, _row2] of Object.entries(grid)) {
-        // }
-        // for (const [towerX, tower] of Object.entries(row)) {
+  for (const [yRaw, row] of Object.entries(hogsPerRow)) {
+    const y = yRaw as unknown as number;
+    for (const entity of row) {
+      const x = entity.x;
+      for (const [towerXRaw, _row2] of Object.entries(grid)) {
+        const towerX = towerXRaw as unknown as number;
         const tower = grid[towerX][y];
         if (tower == undefined || !(tower instanceof Tower)) {
           continue;
@@ -184,14 +194,15 @@ app.ticker.add((_ticker) => {
 
 // Animate shapes
 let time2 = 0;
-let hogsPerRow: { [k: number]: Hog[] } = {};
 let towersPerRow: { [k: number]: Tower[] } = {};
 app.ticker.add((ticker) => {
   // time += ticker.deltaTime * 0.02;
   // time = ticker.deltaTime * 0.02;
   time2 = ticker.deltaTime * 0.2;
+  time2 = ticker.deltaMS * 0.01;
 
-  for (const [y, hogs] of Object.entries(hogsPerRow)) {
+  for (const [yRaw, hogs] of Object.entries(hogsPerRow)) {
+    let y = yRaw as unknown as number;
     let newHogs = [];
     for (let i = 0; i < hogs.length; i++) {
       // projectiles[i].y = Math.sin(time + i * 0.8) * 40;
@@ -201,7 +212,7 @@ app.ticker.add((ticker) => {
       }
       const hog = hogs[i];
       const hogGraphic = hogs[i].graphic!;
-      let broke = false;
+      hogGraphic.x -= time2 * (2 + Math.floor(Math.random() * (6 - 1 + 1) + 1));
       for (const tower of towersPerRow[hogs[i].y] || []) {
         const towerGraphic = tower.graphic!;
         if (
@@ -210,7 +221,8 @@ app.ticker.add((ticker) => {
         ) {
           console.log(`${hogs[i]} hit ${tower}`);
           tower.healthValue -= hog.damage;
-          console.log(tower);
+          hogGraphic.x += 20;
+          // console.log(tower);
           tower.healthBar!.width =
             tower.healthBarBackground!.width *
             (tower.healthValue / tower.healthMax);
@@ -219,16 +231,8 @@ app.ticker.add((ticker) => {
             delete towersPerRow[hogs[i].y];
             delete grid[tower.x][tower.y];
           }
-          broke = true;
-          break;
         }
       }
-      if (broke) {
-        hogGraphic.x += 20;
-        newHogs.push(hogs[i]);
-        continue;
-      }
-      hogGraphic.x -= time2 * (2 + Math.floor(Math.random() * (6 - 1 + 1) + 1));
       // hogs[i].graphic!.rotation += 0.1 * ticker.deltaTime;
       if (hogs[i].graphic!.x < 0) {
         hogs[i].graphic!.removeFromParent();
@@ -255,7 +259,8 @@ app.ticker.add((ticker) => {
     graphic.rotation += 0.1 * ticker.deltaTime;
 
     let broke = false;
-    for (const hog of hogsPerRow[projectiles[i].y] || []) {
+    for (let index = 0; index < hogsPerRow[projectiles[i].y].length; index++) {
+      const hog = hogsPerRow[projectiles[i].y][index];
       const hogGraphic = hog.graphic!;
       if (
         projectiles[i].graphic.x >= hogGraphic.x &&
@@ -269,7 +274,21 @@ app.ticker.add((ticker) => {
         if (hog.healthValue <= 0) {
           console.log(`${projectiles[i]} killed ${hog}`);
           hog.graphic?.removeFromParent();
-          delete hogsPerRow[projectiles[i].y];
+          hogsPerRow[projectiles[i].y].splice(index, 1);
+          hogsDefeatedInLevel += 1;
+          hogsDefeatedInWave += 1;
+          hogsLeftInLevel -= 1;
+          hogsLeftInWave -= 1;
+          updateTotalText(enemiesDefeated);
+          updateLeftText(hogsLeftInLevel);
+          updateLeftInWaveText(hogsLeftInWave);
+          if (hogsLeftInWave <= 0) {
+            wave += 1;
+            updateWaveText(wave);
+            updateHogsLeft();
+            updateLeftText(hogsLeftInLevel);
+            updateLeftInWaveText(hogsLeftInWave);
+          }
         }
         broke = true;
         break;
@@ -383,14 +402,14 @@ for (let i = 0; i < 16 * 7; i++) {
 }
 
 const filter = new CartoonTextFilter({
-  thickness: 7,
+  thickness: 4,
 });
 
 const statusText = new Text({
   text: "Status: Unknown",
   style: {
     fontFamily: "Grandstander ExtraBold",
-    fontSize: 72,
+    fontSize: 36,
     fill: 0xffffff,
     padding: 0,
     filters: [filter],
@@ -412,13 +431,13 @@ const levelText = new Text({
   text: "Level: Unknown",
   style: {
     fontFamily: "Grandstander ExtraBold",
-    fontSize: 36,
+    fontSize: 18,
     fill: 0xffffff,
     padding: 0,
     filters: [filter],
     fontWeight: "800",
   },
-  x: container.width / 6,
+  x: container.width / 10,
   y: height,
   anchor: { x: 0.5, y: 0.5 },
 });
@@ -430,13 +449,13 @@ const waveText = new Text({
   text: "Wave: Unknown",
   style: {
     fontFamily: "Grandstander ExtraBold",
-    fontSize: 36,
+    fontSize: 18,
     fill: 0xffffff,
     padding: 0,
     filters: [filter],
     fontWeight: "800",
   },
-  x: (container.width / 6) * 3,
+  x: (container.width / 10) * 2,
   y: height,
   anchor: { x: 0.5, y: 0.5 },
 });
@@ -448,13 +467,13 @@ const totalText = new Text({
   text: "Total: Unknown",
   style: {
     fontFamily: "Grandstander ExtraBold",
-    fontSize: 36,
+    fontSize: 18,
     fill: 0xffffff,
     padding: 0,
     filters: [filter],
     fontWeight: "800",
   },
-  x: (container.width / 6) * 5,
+  x: (container.width / 10) * 5,
   y: height,
   anchor: { x: 0.5, y: 0.5 },
 });
@@ -463,9 +482,48 @@ function updateTotalText(text: number) {
 }
 container.addChild(totalText);
 updateLevelText(level);
-updateWaveText(currentWave);
+updateWaveText(wave);
 updateTotalText(enemiesDefeated);
 
+const leftText = new Text({
+  text: "Left (in Level): Unknown",
+  style: {
+    fontFamily: "Grandstander ExtraBold",
+    fontSize: 18,
+    fill: 0xffffff,
+    padding: 0,
+    filters: [filter],
+    fontWeight: "800",
+  },
+  x: (container.width / 10) * 6,
+  y: height,
+  anchor: { x: 0.5, y: 0.5 },
+});
+function updateLeftText(text: number) {
+  leftText.text = `Left (in Level): ${text}`;
+}
+container.addChild(leftText);
+updateLeftText(0);
+
+const leftInWaveText = new Text({
+  text: "Left (in Wave): Unknown",
+  style: {
+    fontFamily: "Grandstander ExtraBold",
+    fontSize: 18,
+    fill: 0xffffff,
+    padding: 0,
+    filters: [filter],
+    fontWeight: "800",
+  },
+  x: (container.width / 10) * 8,
+  y: height,
+  anchor: { x: 0.5, y: 0.5 },
+});
+function updateLeftInWaveText(text: number) {
+  leftInWaveText.text = `Left (in Wave): ${text}`;
+}
+container.addChild(leftInWaveText);
+updateLeftInWaveText(0);
 // Move the container to the center
 container.x = app.screen.width / 2;
 container.y = app.screen.height / 2;
@@ -473,6 +531,76 @@ container.y = app.screen.height / 2;
 // Center the bunny sprites in local container coordinates
 container.pivot.x = container.width / 2;
 container.pivot.y = container.height / 2;
+
+function spawnHog(row: number) {
+  const [x, y] = [16, row];
+  const shapeContainer = new Container();
+  const shape = new Graphics()
+    .roundRect(-40, -40, 80, 80, 12)
+    .fill(colors.MAROON);
+  shapeContainer.x = x * 80;
+  shapeContainer.y = y * 80;
+  shapeContainer.addChild(shape);
+  container.addChild(shapeContainer);
+  shapes.push(shapeContainer);
+  hogsPerRow[y] = hogsPerRow[y] || [];
+  // TODO: Randomise type of hog with probability
+  const hog = new Hog({ x, y });
+  hogsPerRow[y].push(hog);
+  hog.x = x;
+  hog.y = y;
+  hog.graphic = shapeContainer;
+  hog.graphicRaw = shape;
+  const healthBar = new Graphics()
+    .roundRect(-shape.width / 2, shape.height / 2 - 12, shape.width, 8, 12)
+    .fill(colors.GREEN);
+  const healthBarBackground = new Graphics()
+    .roundRect(-shape.width / 2, shape.height / 2 - 12, shape.width, 8, 12)
+    .fill(colors.RED);
+  shapeContainer.addChild(healthBar);
+  shapeContainer.addChild(healthBarBackground);
+  hog.healthBar = healthBar;
+  hog.healthBarBackground = healthBarBackground;
+  shape.zIndex = 0;
+  healthBarBackground.zIndex = 1;
+  healthBar.zIndex = 2;
+}
+
+function spawnHogs(n: number) {
+  for (let i = 0; i < n; i++) {
+    const row = Math.floor(Math.random() * 7);
+    spawnHog(row);
+  }
+}
+
+let timeToNextSpawn = 5_000;
+app.ticker.add((ticker) => {
+  timeToNextSpawn -= ticker.deltaMS;
+  if (timeToNextSpawn <= 0) {
+    const roll = Math.floor(Math.random() * 6 + 1);
+    switch (roll) {
+      case 6:
+        spawnHogs(3);
+        break;
+      case 5:
+        spawnHogs(2);
+        break;
+      case 4:
+      case 3:
+      case 2:
+      case 1:
+        spawnHogs(1);
+        break;
+      default:
+        throw new Error(`Unexpected number: ${roll}`);
+    }
+    timeToNextSpawn = 3_000;
+  }
+});
+
+updateHogsLeft();
+updateLeftText(hogsLeftInLevel);
+updateLeftInWaveText(hogsLeftInWave);
 
 ticker.add(gameSystem.update, physics, UPDATE_PRIORITY.HIGH); // runs first
 ticker.add(physics.update, physics, UPDATE_PRIORITY.HIGH); // runs first
