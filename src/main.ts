@@ -46,7 +46,37 @@ await app.init({
 document.getElementById("pixi-container")!.appendChild(app.canvas);
 
 const container = new Container();
-app.stage.addChild(container);
+const parentContainer = new Container();
+const shape = new Graphics()
+  .roundRect(TILE_WIDTH / 2, 0, 80 * 20, 80 * 10)
+  .fill(colors.GREY);
+parentContainer.addChild(shape);
+const toolShape = new Graphics()
+  .roundRect(TILE_WIDTH * 0.5, TILE_WIDTH * 8.5, 80 * 20, 80 * 2)
+  .fill("black");
+parentContainer.addChild(toolShape);
+const shopShape = new Graphics()
+  .roundRect(
+    TILE_WIDTH * 0.5,
+    TILE_WIDTH * 8.5,
+    toolShape.width / (3 / 2),
+    toolShape.height,
+    12,
+  )
+  .fill("grey");
+const wheelShape = new Graphics()
+  .roundRect(
+    TILE_WIDTH * 13.75,
+    TILE_WIDTH * 8.5,
+    toolShape.width / 3,
+    toolShape.height,
+    12,
+  )
+  .fill("grey");
+parentContainer.addChild(shopShape);
+parentContainer.addChild(wheelShape);
+parentContainer.addChild(container);
+app.stage.addChild(parentContainer);
 
 await Assets.load(assets, setLoadingProgress);
 await Assets.load(
@@ -256,6 +286,140 @@ app.ticker.add((ticker) => {
   projectiles = newProjectiles;
 });
 
+const filter = new CartoonTextFilter({
+  thickness: 4,
+});
+
+const statusText = new Text({
+  text: "Status: Unknown",
+  style: {
+    fontFamily: "Grandstander ExtraBold",
+    fontSize: 36,
+    fill: 0xffffff,
+    padding: 0,
+    filters: [filter],
+    fontWeight: "800",
+  },
+  x: parentContainer.width / 2,
+  y: TILE_WIDTH / 2,
+  anchor: { x: 0.5, y: 0.5 },
+});
+
+const moneyText = new Text({
+  text: "Money: R 0",
+  style: {
+    fontFamily: "Grandstander ExtraBold",
+    fontSize: 18,
+    fill: 0xffffff,
+    padding: 0,
+    filters: [filter],
+    fontWeight: "800",
+  },
+  x: (parentContainer.width / 12) * 2,
+  y: TILE_WIDTH,
+  anchor: { x: 0.5, y: 0.5 },
+});
+const levelText = new Text({
+  text: "Level: Unknown",
+  style: {
+    fontFamily: "Grandstander ExtraBold",
+    fontSize: 18,
+    fill: 0xffffff,
+    padding: 0,
+    filters: [filter],
+    fontWeight: "800",
+  },
+  x: (parentContainer.width / 12) * 3,
+  y: TILE_WIDTH,
+  anchor: { x: 0.5, y: 0.5 },
+});
+const waveText = new Text({
+  text: "Wave: Unknown",
+  style: {
+    fontFamily: "Grandstander ExtraBold",
+    fontSize: 18,
+    fill: 0xffffff,
+    padding: 0,
+    filters: [filter],
+    fontWeight: "800",
+  },
+  x: (parentContainer.width / 12) * 4,
+  y: TILE_WIDTH,
+  anchor: { x: 0.5, y: 0.5 },
+});
+const totalText = new Text({
+  text: "Total: Unknown",
+  style: {
+    fontFamily: "Grandstander ExtraBold",
+    fontSize: 18,
+    fill: 0xffffff,
+    padding: 0,
+    filters: [filter],
+    fontWeight: "800",
+  },
+  x: (parentContainer.width / 10) * 5,
+  y: TILE_WIDTH,
+  anchor: { x: 0.5, y: 0.5 },
+});
+
+const leftText = new Text({
+  text: "Left (in Level): Unknown",
+  style: {
+    fontFamily: "Grandstander ExtraBold",
+    fontSize: 18,
+    fill: 0xffffff,
+    padding: 0,
+    filters: [filter],
+    fontWeight: "800",
+  },
+  x: (parentContainer.width / 10) * 6,
+  y: TILE_WIDTH,
+  anchor: { x: 0.5, y: 0.5 },
+});
+
+const leftInWaveText = new Text({
+  text: "Left (in Wave): Unknown",
+  style: {
+    fontFamily: "Grandstander ExtraBold",
+    fontSize: 18,
+    fill: 0xffffff,
+    padding: 0,
+    filters: [filter],
+    fontWeight: "800",
+  },
+  x: (parentContainer.width / 10) * 8,
+  y: TILE_WIDTH,
+  anchor: { x: 0.5, y: 0.5 },
+});
+function updateLeftText(text: number) {
+  leftText.text = `Left (in Level): ${text}`;
+}
+function updateLeftInWaveText(text: number) {
+  leftInWaveText.text = `Left (in Wave): ${text}`;
+}
+function updateStatusText(text: string) {
+  statusText.text = text;
+}
+function updateMoneyText(text: number) {
+  moneyText!.text = `Money: R ${text}`;
+}
+function updateTotalText(text: number) {
+  totalText.text = `Total: ${text}`;
+}
+function updateWaveText(text: number) {
+  waveText.text = `Wave: ${text}`;
+}
+function updateLevelText(text: number) {
+  levelText.text = `Level: ${text}`;
+}
+parentContainer.addChild(moneyText);
+parentContainer.addChild(statusText);
+parentContainer.addChild(levelText);
+parentContainer.addChild(waveText);
+parentContainer.addChild(totalText);
+parentContainer.addChild(leftText);
+parentContainer.addChild(leftInWaveText);
+
 for (let i = 0; i < 16 * 7; i++) {
   const [x, y] = [i % 16, Math.floor(i / 16)];
   const shapeContainer = new Container();
@@ -277,50 +441,13 @@ for (let i = 0; i < 16 * 7; i++) {
   container.addChild(shapeContainer);
 }
 
-const filter = new CartoonTextFilter({
-  thickness: 4,
-});
+updateMoneyText(player.money);
+updateLevelText(level);
+updateWaveText(wave);
+updateTotalText(enemiesDefeated);
+updateLeftText(0);
+updateLeftInWaveText(0);
 
-const statusText = new Text({
-  text: "Status: Unknown",
-  style: {
-    fontFamily: "Grandstander ExtraBold",
-    fontSize: 36,
-    fill: 0xffffff,
-    padding: 0,
-    filters: [filter],
-    fontWeight: "800",
-  },
-  x: container.width / 2,
-  y: container.height,
-  anchor: { x: 0.5, y: 0.5 },
-});
-
-function updateStatusText(text: string) {
-  statusText.text = text;
-}
-
-container.addChild(statusText);
-
-const height = container.height;
-const moneyText = new Text({
-  text: "Money: R 0",
-  style: {
-    fontFamily: "Grandstander ExtraBold",
-    fontSize: 18,
-    fill: 0xffffff,
-    padding: 0,
-    filters: [filter],
-    fontWeight: "800",
-  },
-  x: container.width / 12,
-  y: height,
-  anchor: { x: 0.5, y: 0.5 },
-});
-function updateMoneyText(text: number) {
-  moneyText!.text = `Money: R ${text}`;
-}
-container.addChild(moneyText);
 buildTower(player, Tower1, 0, 0);
 buildTower(player, Tower1, 1, 0);
 buildTower(player, Tower1, 0, 1);
@@ -332,103 +459,7 @@ buildTower(player, Tower3, 0, 5);
 buildTower(player, Tower3, 1, 5);
 buildTower(player, Tower3, 0, 6);
 buildTower(player, Tower3, 1, 6);
-const levelText = new Text({
-  text: "Level: Unknown",
-  style: {
-    fontFamily: "Grandstander ExtraBold",
-    fontSize: 18,
-    fill: 0xffffff,
-    padding: 0,
-    filters: [filter],
-    fontWeight: "800",
-  },
-  x: (container.width / 12) * 3,
-  y: height,
-  anchor: { x: 0.5, y: 0.5 },
-});
-function updateLevelText(text: number) {
-  levelText.text = `Level: ${text}`;
-}
-container.addChild(levelText);
-const waveText = new Text({
-  text: "Wave: Unknown",
-  style: {
-    fontFamily: "Grandstander ExtraBold",
-    fontSize: 18,
-    fill: 0xffffff,
-    padding: 0,
-    filters: [filter],
-    fontWeight: "800",
-  },
-  x: (container.width / 12) * 4,
-  y: height,
-  anchor: { x: 0.5, y: 0.5 },
-});
-function updateWaveText(text: number) {
-  waveText.text = `Wave: ${text}`;
-}
-container.addChild(waveText);
-const totalText = new Text({
-  text: "Total: Unknown",
-  style: {
-    fontFamily: "Grandstander ExtraBold",
-    fontSize: 18,
-    fill: 0xffffff,
-    padding: 0,
-    filters: [filter],
-    fontWeight: "800",
-  },
-  x: (container.width / 10) * 5,
-  y: height,
-  anchor: { x: 0.5, y: 0.5 },
-});
-function updateTotalText(text: number) {
-  totalText.text = `Total: ${text}`;
-}
-container.addChild(totalText);
-updateLevelText(level);
-updateWaveText(wave);
-updateTotalText(enemiesDefeated);
 
-const leftText = new Text({
-  text: "Left (in Level): Unknown",
-  style: {
-    fontFamily: "Grandstander ExtraBold",
-    fontSize: 18,
-    fill: 0xffffff,
-    padding: 0,
-    filters: [filter],
-    fontWeight: "800",
-  },
-  x: (container.width / 10) * 6,
-  y: height,
-  anchor: { x: 0.5, y: 0.5 },
-});
-function updateLeftText(text: number) {
-  leftText.text = `Left (in Level): ${text}`;
-}
-container.addChild(leftText);
-updateLeftText(0);
-
-const leftInWaveText = new Text({
-  text: "Left (in Wave): Unknown",
-  style: {
-    fontFamily: "Grandstander ExtraBold",
-    fontSize: 18,
-    fill: 0xffffff,
-    padding: 0,
-    filters: [filter],
-    fontWeight: "800",
-  },
-  x: (container.width / 10) * 8,
-  y: height,
-  anchor: { x: 0.5, y: 0.5 },
-});
-function updateLeftInWaveText(text: number) {
-  leftInWaveText.text = `Left (in Wave): ${text}`;
-}
-container.addChild(leftInWaveText);
-updateLeftInWaveText(0);
 // Move the container to the center
 container.x = app.screen.width / 2;
 container.y = app.screen.height / 2;
