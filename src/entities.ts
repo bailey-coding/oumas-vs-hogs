@@ -1,4 +1,5 @@
-import { Container, Graphics } from "pixi.js";
+import type { Ticker } from "pixi.js";
+import { Container, Graphics, Text } from "pixi.js";
 
 import { colors, TILE_WIDTH } from "./constants";
 
@@ -55,6 +56,38 @@ export class Enemy extends Entity {
   health: number = 100;
   speedMax: number = 150;
   damage: number = 30;
+
+  takeDamage(n: number) {
+    this.health -= n;
+    this.healthBar!.width =
+      this.healthBarBackground!.width * (this.health / this.healthMax);
+  }
+
+  render() {
+    const shapeContainer = new Container();
+    const shape = new Graphics()
+      .roundRect(-40, -40, 80, 80, 12)
+      .fill(colors.MAROON);
+    shapeContainer.x = this.x * TILE_WIDTH + Math.floor(Math.random() * 16);
+    shapeContainer.y = this.y * TILE_WIDTH;
+    shapeContainer.addChild(shape);
+    this.graphic = shapeContainer;
+    this.graphicRaw = shape;
+    const healthBar = new Graphics()
+      .roundRect(-shape.width / 2, shape.height / 2 - 12, shape.width, 8, 12)
+      .fill(colors.GREEN);
+    const healthBarBackground = new Graphics()
+      .roundRect(-shape.width / 2, shape.height / 2 - 12, shape.width, 8, 12)
+      .fill(colors.RED);
+    shapeContainer.addChild(healthBar);
+    shapeContainer.addChild(healthBarBackground);
+    this.healthBar = healthBar;
+    this.healthBarBackground = healthBarBackground;
+    shape.zIndex = 0;
+    healthBarBackground.zIndex = 1;
+    healthBar.zIndex = 2;
+    return shapeContainer;
+  }
 }
 
 export class Hog extends Enemy {
@@ -109,6 +142,7 @@ export class Tower extends Entity {
   projectileCooldownMs: number;
   projectileLastFired: number = 0;
   cost: number = 100;
+  xText?: Text;
   constructor(opts: TowerOpts) {
     opts = opts || {};
     opts.health = opts.health || 100;
@@ -138,7 +172,7 @@ export class Tower extends Entity {
     }
     return false;
   }
-  damage(n: number) {
+  takeDamage(n: number) {
     this.health -= n;
     this.healthBar!.width =
       this.healthBarBackground!.width * (this.health / this.healthMax);
@@ -151,6 +185,34 @@ export class Tower extends Entity {
     shapeContainer.x = this.x * TILE_WIDTH;
     shapeContainer.y = this.y * TILE_WIDTH;
     shapeContainer.addChild(shape);
+    const text = new Text({
+      text: this.constructor.name,
+      style: {
+        fontFamily: "Arial",
+        fontSize: 12,
+        fill: 0xffffff,
+        padding: 0,
+        fontWeight: "800",
+      },
+      x: 0,
+      y: 0,
+      anchor: { x: 0.5, y: 0.5 },
+    });
+    shapeContainer.addChild(text);
+    const xText = new Text({
+      text: "X",
+      style: {
+        fontFamily: "Consolas",
+        fontSize: 12,
+        fill: colors.DARK_RED,
+        padding: 0,
+        fontWeight: "800",
+      },
+      x: TILE_WIDTH / 2 - 16,
+      y: -TILE_WIDTH / 2 + 8,
+    });
+    this.xText = xText;
+    shapeContainer.addChild(xText);
     this.graphic = shapeContainer;
     this.graphicRaw = shape;
     const healthBar = new Graphics()
@@ -240,8 +302,51 @@ export class Projectile {
 }
 
 export class GameSystem {
-  update() {
-    throw new Error("Method not implemented.");
+  timeToNextSpawn: number;
+  container: Container;
+  hogsPerRow: { [k: number]: Hog[] } = {};
+  constructor(container: Container) {
+    this.timeToNextSpawn = 5_000;
+    this.container = container;
+    this.hogsPerRow = {};
+  }
+  spawnHog(row: number) {
+    const [x, y] = [16, row];
+    // TODO: Randomise type of hog with probability
+    const hog = new Hog({ x, y });
+    this.container.addChild(hog.render());
+    this.hogsPerRow[y] = this.hogsPerRow[y] || [];
+    this.hogsPerRow[y].push(hog);
+  }
+
+  spawnHogs(n: number) {
+    for (let i = 0; i < n; i++) {
+      const row = Math.floor(Math.random() * 7);
+      this.spawnHog(row);
+    }
+  }
+  update(ticker: Ticker) {
+    this.timeToNextSpawn -= ticker.deltaMS;
+    if (this.timeToNextSpawn <= 0) {
+      const roll = Math.floor(Math.random() * 6 + 1);
+      switch (roll) {
+        case 6:
+          this.spawnHogs(3);
+          break;
+        case 5:
+          this.spawnHogs(2);
+          break;
+        case 4:
+        case 3:
+        case 2:
+        case 1:
+          this.spawnHogs(1);
+          break;
+        default:
+          throw new Error(`Unexpected number: ${roll}`);
+      }
+      this.timeToNextSpawn = 3_000;
+    }
   }
 }
 
@@ -250,9 +355,7 @@ export class Physics {
   constructor(gameSystem: GameSystem) {
     this.gameSystem = gameSystem;
   }
-  update() {
-    throw new Error("Method not implemented.");
-  }
+  update() {}
 }
 
 export class Renderer {
@@ -260,9 +363,7 @@ export class Renderer {
   constructor(gameSystem: GameSystem) {
     this.gameSystem = gameSystem;
   }
-  update() {
-    throw new Error("Method not implemented.");
-  }
+  update() {}
 }
 
 export class UI {
@@ -270,7 +371,5 @@ export class UI {
   constructor(gameSystem: GameSystem) {
     this.gameSystem = gameSystem;
   }
-  update() {
-    throw new Error("Method not implemented.");
-  }
+  update() {}
 }

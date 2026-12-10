@@ -12,12 +12,11 @@ import {
 
 import { assets } from "./assets.ts";
 import { CartoonTextFilter } from "./CartoonTextFilter.ts";
-import { colors, MAX_WAVE } from "./constants.ts";
+import { colors, MAX_WAVE, TILE_WIDTH } from "./constants.ts";
 import type { Tower } from "./entities.ts";
 import {
   Projectile,
   GameSystem,
-  Hog,
   Physics,
   Player,
   Renderer,
@@ -59,7 +58,7 @@ app.stage.addChild(createScene(app));
 const ticker = new Ticker();
 ticker.maxFPS = 30;
 
-const gameSystem = new GameSystem();
+const gameSystem = new GameSystem(container);
 const physics = new Physics(gameSystem);
 const render = new Renderer(gameSystem);
 const ui = new UI(gameSystem);
@@ -104,11 +103,17 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
     throw new Error(`Tower already exists at position ${x}, ${y}`);
   }
   towersPerRow[y][x] = t;
+  t.xText!.eventMode = "static";
+  t.xText!.on("pointerdown", (_event) => {
+    delete towersPerRow[y][x];
+    t.graphic?.removeFromParent();
+    // player.money += t.cost / 2;
+    // updateMoneyText(player.money);
+  });
 }
 let projectiles: Projectile[] = [];
-let hogsPerRow: { [k: number]: Hog[] } = {};
 app.ticker.add((_ticker) => {
-  for (const [yRaw, row] of Object.entries(hogsPerRow)) {
+  for (const [yRaw, row] of Object.entries(gameSystem.hogsPerRow)) {
     const y = yRaw as unknown as number;
     for (const hog of row) {
       const x = hog.x;
@@ -135,7 +140,7 @@ let towersPerRow: { [k: number]: { [k: number]: Tower } } = {};
 app.ticker.add((ticker) => {
   time2 = ticker.deltaMS * 0.005;
 
-  for (const [yRaw, hogs] of Object.entries(hogsPerRow)) {
+  for (const [yRaw, hogs] of Object.entries(gameSystem.hogsPerRow)) {
     let y = yRaw as unknown as number;
     let newHogs = [];
     for (let i = 0; i < hogs.length; i++) {
@@ -159,7 +164,7 @@ app.ticker.add((ticker) => {
           console.log(`${hogs[i]} hit ${tower}`);
           hogGraphic.x += 20;
           // console.log(tower);
-          tower.damage(hog.damage);
+          tower.takeDamage(hog.damage);
           if (tower.health <= 0) {
             tower.graphic?.removeFromParent();
             delete towersPerRow[hogs[i].y][towerX];
@@ -175,7 +180,7 @@ app.ticker.add((ticker) => {
         newHogs.push(hogs[i]);
       }
     }
-    hogsPerRow[y] = newHogs;
+    gameSystem.hogsPerRow[y] = newHogs;
   }
 });
 let time = 0;
@@ -195,26 +200,23 @@ app.ticker.add((ticker) => {
     let broke = false;
     for (
       let index = 0;
-      index < (hogsPerRow[projectiles[i].y] || []).length;
+      index < (gameSystem.hogsPerRow[projectiles[i].y] || []).length;
       index++
     ) {
-      const hog = hogsPerRow[projectiles[i].y][index];
+      const hog = gameSystem.hogsPerRow[projectiles[i].y][index];
       const hogGraphic = hog.graphic!;
       if (
         graphic.x >= hogGraphic.x - hogGraphic.width / 2 &&
         graphic.x <= hogGraphic.x + hogGraphic.width
       ) {
-        // console.log(`${projectiles[i]} hit ${hog}`);
-        hog.health -= projectiles[i].damage;
-        hog.healthBar!.width =
-          hog.healthBarBackground!.width * (hog.health / hog.healthMax);
+        hog.takeDamage(projectiles[i].damage);
         graphic.removeFromParent();
         if (hog.health <= 0) {
           player.money += hog.killReward;
           updateMoneyText(player.money);
           console.log(`${projectiles[i]} killed ${hog}`);
           hog.graphic?.removeFromParent();
-          hogsPerRow[projectiles[i].y].splice(index, 1);
+          gameSystem.hogsPerRow[projectiles[i].y].splice(index, 1);
           enemiesDefeated += 1;
           hogsDefeatedInLevel += 1;
           hogsDefeatedInWave += 1;
@@ -225,11 +227,12 @@ app.ticker.add((ticker) => {
           updateLeftInWaveText(hogsLeftInWave);
           if (hogsLeftInWave <= 0) {
             wave += 1;
-            if (wave >= MAX_WAVE) {
+            if (wave > MAX_WAVE) {
               wave = 1;
               level += 1;
+              updateLevelText(level);
             }
-            timeToNextSpawn = 10_000;
+            gameSystem.timeToNextSpawn = 10_000;
             updateWaveText(wave);
             updateHogsLeft();
             updateLeftText(hogsLeftInLevel);
@@ -257,11 +260,20 @@ for (let i = 0; i < 16 * 7; i++) {
   const [x, y] = [i % 16, Math.floor(i / 16)];
   const shapeContainer = new Container();
   const shape = new Graphics()
-    .roundRect(-40, -40, 80, 80, 8)
+    .roundRect(-TILE_WIDTH / 2, -TILE_WIDTH / 2, TILE_WIDTH, TILE_WIDTH, 8)
     .fill(colors.DARK_GREEN);
-  shapeContainer.x = x * 80;
-  shapeContainer.y = y * 80;
+  shapeContainer.x = x * TILE_WIDTH;
+  shapeContainer.y = y * TILE_WIDTH;
   shapeContainer.addChild(shape);
+  shapeContainer.eventMode = "static";
+  shapeContainer.on("pointerdown", (event) => {
+    console.log(
+      `Clicked at (${x}, ${y}):`,
+      Math.floor(event.global.x / TILE_WIDTH),
+      Math.floor(event.global.y / TILE_WIDTH),
+    );
+    buildTower(player, Tower3, x, y);
+  });
   container.addChild(shapeContainer);
 }
 
@@ -425,78 +437,14 @@ container.y = app.screen.height / 2;
 container.pivot.x = container.width / 2;
 container.pivot.y = container.height / 2;
 
-function spawnHog(row: number) {
-  const [x, y] = [16, row];
-  const shapeContainer = new Container();
-  const shape = new Graphics()
-    .roundRect(-40, -40, 80, 80, 12)
-    .fill(colors.MAROON);
-  shapeContainer.x = x * 80 + Math.floor(Math.random() * 16);
-  shapeContainer.y = y * 80;
-  shapeContainer.addChild(shape);
-  container.addChild(shapeContainer);
-  hogsPerRow[y] = hogsPerRow[y] || [];
-  // TODO: Randomise type of hog with probability
-  const hog = new Hog({ x, y });
-  hogsPerRow[y].push(hog);
-  hog.x = x;
-  hog.y = y;
-  hog.graphic = shapeContainer;
-  hog.graphicRaw = shape;
-  const healthBar = new Graphics()
-    .roundRect(-shape.width / 2, shape.height / 2 - 12, shape.width, 8, 12)
-    .fill(colors.GREEN);
-  const healthBarBackground = new Graphics()
-    .roundRect(-shape.width / 2, shape.height / 2 - 12, shape.width, 8, 12)
-    .fill(colors.RED);
-  shapeContainer.addChild(healthBar);
-  shapeContainer.addChild(healthBarBackground);
-  hog.healthBar = healthBar;
-  hog.healthBarBackground = healthBarBackground;
-  shape.zIndex = 0;
-  healthBarBackground.zIndex = 1;
-  healthBar.zIndex = 2;
-}
-
-function spawnHogs(n: number) {
-  for (let i = 0; i < n; i++) {
-    const row = Math.floor(Math.random() * 7);
-    spawnHog(row);
-  }
-}
-
-let timeToNextSpawn = 5_000;
-app.ticker.add((ticker) => {
-  timeToNextSpawn -= ticker.deltaMS;
-  if (timeToNextSpawn <= 0) {
-    const roll = Math.floor(Math.random() * 6 + 1);
-    switch (roll) {
-      case 6:
-        spawnHogs(3);
-        break;
-      case 5:
-        spawnHogs(2);
-        break;
-      case 4:
-      case 3:
-      case 2:
-      case 1:
-        spawnHogs(1);
-        break;
-      default:
-        throw new Error(`Unexpected number: ${roll}`);
-    }
-    timeToNextSpawn = 3_000;
-  }
-});
-
 updateHogsLeft();
 updateLeftText(hogsLeftInLevel);
 updateLeftInWaveText(hogsLeftInWave);
 
-ticker.add(gameSystem.update, physics, UPDATE_PRIORITY.HIGH); // runs first
+ticker.add(gameSystem.update, gameSystem, UPDATE_PRIORITY.HIGH); // runs first
 ticker.add(physics.update, physics, UPDATE_PRIORITY.HIGH); // runs first
 ticker.add(render.update, render, UPDATE_PRIORITY.NORMAL); // runs second
 ticker.add(ui.update, ui, UPDATE_PRIORITY.LOW); // runs last
+ticker.start();
 
 gameReady(app);

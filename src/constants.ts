@@ -1,5 +1,6 @@
 export const colors = {
   RED: "#e78284",
+  DARK_RED: "#953739",
   MAROON: "#ea999c",
   BLUE: "#8caaee",
   GREEN: "#a6d189",
