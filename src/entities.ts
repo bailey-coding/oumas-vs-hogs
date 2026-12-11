@@ -75,10 +75,10 @@ export class Enemy extends Entity {
     this.graphic = shapeContainer;
     this.graphicRaw = shape;
     const healthBar = new Graphics()
-      .roundRect(0, shape.height / 2 - 12, shape.width, 8, 12)
+      .roundRect(0, shape.height - 12, shape.width, 8, 12)
       .fill(colors.GREEN);
     const healthBarBackground = new Graphics()
-      .roundRect(0, shape.height / 2 - 12, shape.width, 8, 12)
+      .roundRect(0, shape.height - 12, shape.width, 8, 12)
       .fill(colors.RED);
     shapeContainer.addChild(healthBar);
     shapeContainer.addChild(healthBarBackground);
@@ -276,7 +276,7 @@ export class Projectile {
     const shape = new Graphics().circle(0, 0, 16).fill(colors.PURPLE);
     shape.x = X_OFFSET + this.x * TILE_WIDTH;
     // shape.y = Math.floor(y / 16) * 80;
-    shape.y = Y_OFFSET + this.y * TILE_WIDTH;
+    shape.y = Y_OFFSET + this.y * TILE_WIDTH + TILE_WIDTH / 2;
     shape.zIndex = 10;
     this.graphic = shape;
   }
