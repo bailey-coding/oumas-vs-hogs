@@ -305,11 +305,20 @@ export class GameSystem {
   timeToNextSpawn: number;
   container: Container;
   hogsPerRow: { [k: number]: Hog[] } = {};
+  level = 1;
+  wave = 1;
+  enemiesDefeated = 0;
+  hogsDefeatedInLevel = 0;
+  hogsDefeatedInWave = 0;
+  hogsLeftInLevel = 0;
+  hogsLeftInWave = 0;
+
   constructor(container: Container) {
     this.timeToNextSpawn = 5_000;
     this.container = container;
     this.hogsPerRow = {};
   }
+
   spawnHog(row: number) {
     const [x, y] = [16, row];
     // TODO: Randomise type of hog with probability
@@ -325,27 +334,45 @@ export class GameSystem {
       this.spawnHog(row);
     }
   }
+
   update(ticker: Ticker) {
     this.timeToNextSpawn -= ticker.deltaMS;
-    if (this.timeToNextSpawn <= 0) {
+    if (this.timeToNextSpawn <= 0 && this.hogsLeftInWave > 0) {
       const roll = Math.floor(Math.random() * 6 + 1);
+      let n = 1;
       switch (roll) {
         case 6:
-          this.spawnHogs(3);
+          n = 3;
           break;
         case 5:
-          this.spawnHogs(2);
+          n = 2;
           break;
         case 4:
         case 3:
         case 2:
         case 1:
-          this.spawnHogs(1);
+          n = 1;
           break;
         default:
           throw new Error(`Unexpected number: ${roll}`);
       }
+      n = Math.min(n, this.hogsLeftInWave);
+      this.spawnHogs(n);
+      this.hogsLeftInLevel -= n;
+      this.hogsLeftInWave -= n;
       this.timeToNextSpawn = 3_000;
+    }
+  }
+
+  updateHogsLeft() {
+    let totalHogsInLevel = Math.floor(30 * Math.pow(1.1, this.level - 1));
+    if (this.wave == 1) {
+      this.hogsLeftInLevel = totalHogsInLevel;
+      this.hogsLeftInWave = Math.floor(totalHogsInLevel * (0.4 / 2.2));
+    } else if (this.wave == 2) {
+      this.hogsLeftInWave = Math.floor(totalHogsInLevel * (0.7 / 2.2));
+    } else {
+      this.hogsLeftInWave = totalHogsInLevel - this.hogsDefeatedInLevel;
     }
   }
 }

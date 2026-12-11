@@ -121,27 +121,10 @@ const ui = new UI(gameSystem);
 
 const player = new Player({ x: -1, y: -1, money: 3000 });
 
-let level = 1;
-let wave = 1;
-
-let enemiesDefeated = 0;
-let hogsDefeatedInLevel = 0;
-let hogsDefeatedInWave = 0;
-let hogsLeftInLevel = 0;
-let hogsLeftInWave = 0;
-
 function updateHogsLeft() {
-  let totalHogsInLevel = Math.floor(30 * Math.pow(1.1, level - 1));
-  if (wave == 1) {
-    hogsLeftInLevel = totalHogsInLevel;
-    hogsLeftInWave = Math.floor(totalHogsInLevel * (0.4 / 2.2));
-  } else if (wave == 2) {
-    hogsLeftInWave = Math.floor(totalHogsInLevel * (0.7 / 2.2));
-  } else {
-    hogsLeftInWave = totalHogsInLevel - hogsDefeatedInLevel;
-  }
-  updateLeftText(hogsLeftInLevel);
-  updateLeftInWaveText(hogsLeftInWave);
+  gameSystem.updateHogsLeft();
+  updateLeftText(gameSystem.hogsLeftInLevel);
+  updateLeftInWaveText(gameSystem.hogsLeftInWave);
 }
 
 function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
@@ -273,26 +256,26 @@ app.ticker.add((ticker) => {
           console.log(`${projectiles[i]} killed ${hog}`);
           hog.graphic?.removeFromParent();
           gameSystem.hogsPerRow[projectiles[i].y].splice(index, 1);
-          enemiesDefeated += 1;
-          hogsDefeatedInLevel += 1;
-          hogsDefeatedInWave += 1;
-          hogsLeftInLevel -= 1;
-          hogsLeftInWave -= 1;
-          updateTotalText(enemiesDefeated);
-          updateLeftText(hogsLeftInLevel);
-          updateLeftInWaveText(hogsLeftInWave);
-          if (hogsLeftInWave <= 0) {
-            wave += 1;
-            if (wave > MAX_WAVE) {
-              wave = 1;
-              level += 1;
-              updateLevelText(level);
+          gameSystem.enemiesDefeated += 1;
+          gameSystem.hogsDefeatedInLevel += 1;
+          gameSystem.hogsDefeatedInWave += 1;
+          // hogsLeftInLevel -= 1;
+          // hogsLeftInWave -= 1;
+          updateTotalText(gameSystem.enemiesDefeated);
+          updateLeftText(gameSystem.hogsLeftInLevel);
+          updateLeftInWaveText(gameSystem.hogsLeftInWave);
+          if (gameSystem.hogsLeftInWave <= 0) {
+            gameSystem.wave += 1;
+            if (gameSystem.wave > MAX_WAVE) {
+              gameSystem.wave = 1;
+              gameSystem.level += 1;
+              updateLevelText(gameSystem.level);
             }
             gameSystem.timeToNextSpawn = 10_000;
-            updateWaveText(wave);
+            updateWaveText(gameSystem.wave);
             updateHogsLeft();
-            updateLeftText(hogsLeftInLevel);
-            updateLeftInWaveText(hogsLeftInWave);
+            updateLeftText(gameSystem.hogsLeftInLevel);
+            updateLeftInWaveText(gameSystem.hogsLeftInWave);
           }
         }
         broke = true;
@@ -468,9 +451,9 @@ for (let i = 0; i < 16 * 7; i++) {
 }
 
 updateMoneyText(player.money);
-updateLevelText(level);
-updateWaveText(wave);
-updateTotalText(enemiesDefeated);
+updateLevelText(gameSystem.level);
+updateWaveText(gameSystem.wave);
+updateTotalText(gameSystem.enemiesDefeated);
 updateLeftText(0);
 updateLeftInWaveText(0);
 
@@ -495,8 +478,8 @@ container.pivot.x = container.width / 2;
 container.pivot.y = container.height / 2;
 
 updateHogsLeft();
-updateLeftText(hogsLeftInLevel);
-updateLeftInWaveText(hogsLeftInWave);
+updateLeftText(gameSystem.hogsLeftInLevel);
+updateLeftInWaveText(gameSystem.hogsLeftInWave);
 
 ticker.add(gameSystem.update, gameSystem, UPDATE_PRIORITY.HIGH); // runs first
 ticker.add(physics.update, physics, UPDATE_PRIORITY.HIGH); // runs first
