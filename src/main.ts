@@ -6,9 +6,7 @@ import {
   Application,
   Assets,
   Container,
-  FillGradient,
   Graphics,
-  Text,
   Ticker,
   UPDATE_PRIORITY,
 } from "pixi.js";
