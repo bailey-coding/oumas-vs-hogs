@@ -1,4 +1,4 @@
-import type { Ticker } from "pixi.js";
+import type { Ticker, Filter } from "pixi.js";
 import { Container, Graphics, Text } from "pixi.js";
 
 import { colors, TILE_WIDTH } from "./constants";
@@ -302,8 +302,11 @@ export class Projectile {
 }
 
 export class GameSystem {
+  player: Player;
   timeToNextSpawn: number;
   container: Container;
+  parentContainer: Container;
+  filter: Filter;
   hogsPerRow: { [k: number]: Hog[] } = {};
   level = 1;
   wave = 1;
@@ -312,11 +315,126 @@ export class GameSystem {
   hogsDefeatedInWave = 0;
   hogsLeftInLevel = 0;
   hogsLeftInWave = 0;
+  statusText: Text;
+  moneyText: Text;
+  levelText: Text;
+  waveText: Text;
+  totalText: Text;
+  leftText: Text;
+  leftInWaveText: Text;
 
-  constructor(container: Container) {
+  constructor(
+    container: Container,
+    parentContainer: Container,
+    filter: Filter,
+    player: Player,
+  ) {
     this.timeToNextSpawn = 5_000;
     this.container = container;
     this.hogsPerRow = {};
+    this.parentContainer = parentContainer;
+    this.filter = filter;
+    this.player = player;
+    this.statusText = new Text({
+      text: "Status: Unknown",
+      style: {
+        fontFamily: "Grandstander ExtraBold",
+        fontSize: 36,
+        fill: 0xffffff,
+        padding: 0,
+        filters: [filter],
+        fontWeight: "800",
+      },
+      x: parentContainer.width / 2,
+      y: TILE_WIDTH / 2,
+      anchor: { x: 0.5, y: 0.5 },
+    });
+
+    this.moneyText = new Text({
+      text: "Money: R 0",
+      style: {
+        fontFamily: "Grandstander ExtraBold",
+        fontSize: 18,
+        fill: 0xffffff,
+        padding: 0,
+        filters: [filter],
+        fontWeight: "800",
+      },
+      x: (parentContainer.width / 12) * 2,
+      y: TILE_WIDTH,
+      anchor: { x: 0.5, y: 0.5 },
+    });
+    this.levelText = new Text({
+      text: "Level: Unknown",
+      style: {
+        fontFamily: "Grandstander ExtraBold",
+        fontSize: 18,
+        fill: 0xffffff,
+        padding: 0,
+        filters: [filter],
+        fontWeight: "800",
+      },
+      x: (parentContainer.width / 12) * 3,
+      y: TILE_WIDTH,
+      anchor: { x: 0.5, y: 0.5 },
+    });
+    this.waveText = new Text({
+      text: "Wave: Unknown",
+      style: {
+        fontFamily: "Grandstander ExtraBold",
+        fontSize: 18,
+        fill: 0xffffff,
+        padding: 0,
+        filters: [filter],
+        fontWeight: "800",
+      },
+      x: (parentContainer.width / 12) * 4,
+      y: TILE_WIDTH,
+      anchor: { x: 0.5, y: 0.5 },
+    });
+    this.totalText = new Text({
+      text: "Total: Unknown",
+      style: {
+        fontFamily: "Grandstander ExtraBold",
+        fontSize: 18,
+        fill: 0xffffff,
+        padding: 0,
+        filters: [filter],
+        fontWeight: "800",
+      },
+      x: (parentContainer.width / 10) * 5,
+      y: TILE_WIDTH,
+      anchor: { x: 0.5, y: 0.5 },
+    });
+    this.leftText = new Text({
+      text: "Left (in Level): Unknown",
+      style: {
+        fontFamily: "Grandstander ExtraBold",
+        fontSize: 18,
+        fill: 0xffffff,
+        padding: 0,
+        filters: [this.filter],
+        fontWeight: "800",
+      },
+      x: (this.parentContainer.width / 10) * 6,
+      y: TILE_WIDTH,
+      anchor: { x: 0.5, y: 0.5 },
+    });
+
+    this.leftInWaveText = new Text({
+      text: "Left (in Wave): Unknown",
+      style: {
+        fontFamily: "Grandstander ExtraBold",
+        fontSize: 18,
+        fill: 0xffffff,
+        padding: 0,
+        filters: [this.filter],
+        fontWeight: "800",
+      },
+      x: (this.parentContainer.width / 10) * 8,
+      y: TILE_WIDTH,
+      anchor: { x: 0.5, y: 0.5 },
+    });
   }
 
   spawnHog(row: number) {
@@ -361,6 +479,8 @@ export class GameSystem {
       this.hogsLeftInLevel -= n;
       this.hogsLeftInWave -= n;
       this.timeToNextSpawn = 3_000;
+      this.updateLeftText();
+      this.updateLeftInWaveText();
     }
   }
 
@@ -372,8 +492,30 @@ export class GameSystem {
     } else if (this.wave == 2) {
       this.hogsLeftInWave = Math.floor(totalHogsInLevel * (0.7 / 2.2));
     } else {
-      this.hogsLeftInWave = totalHogsInLevel - this.hogsDefeatedInLevel;
+      this.hogsLeftInWave = this.hogsLeftInLevel;
     }
+  }
+
+  updateStatusText(text: string) {
+    this.statusText.text = text;
+  }
+  updateMoneyText() {
+    this.moneyText.text = `Money: R ${this.player.money}`;
+  }
+  updateTotalText() {
+    this.totalText.text = `Total: ${this.enemiesDefeated}`;
+  }
+  updateWaveText() {
+    this.waveText.text = `Wave: ${this.wave}`;
+  }
+  updateLevelText() {
+    this.levelText.text = `Level: ${this.level}`;
+  }
+  updateLeftText() {
+    this.leftText.text = `Left (in Level): ${this.hogsLeftInLevel}`;
+  }
+  updateLeftInWaveText() {
+    this.leftInWaveText.text = `Left (in Wave): ${this.hogsLeftInWave}`;
   }
 }
 

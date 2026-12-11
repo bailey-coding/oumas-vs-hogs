@@ -114,17 +114,19 @@ app.stage.addChild(createScene(app));
 const ticker = new Ticker();
 ticker.maxFPS = 30;
 
-const gameSystem = new GameSystem(container);
+const filter = new CartoonTextFilter({
+  thickness: 4,
+});
+const player = new Player({ x: -1, y: -1, money: 3000 });
+const gameSystem = new GameSystem(container, parentContainer, filter, player);
 const physics = new Physics(gameSystem);
 const render = new Renderer(gameSystem);
 const ui = new UI(gameSystem);
 
-const player = new Player({ x: -1, y: -1, money: 3000 });
-
 function updateHogsLeft() {
   gameSystem.updateHogsLeft();
-  updateLeftText(gameSystem.hogsLeftInLevel);
-  updateLeftInWaveText(gameSystem.hogsLeftInWave);
+  gameSystem.updateLeftText();
+  gameSystem.updateLeftInWaveText();
 }
 
 function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
@@ -134,7 +136,7 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
     throw new Error(`Player can't afford tower`);
   }
   player.money -= t.cost;
-  updateMoneyText(player.money);
+  gameSystem.updateMoneyText();
   container.addChild(t.render());
   towersPerRow[y] = towersPerRow[y] || {};
   if (towersPerRow[y][x] !== undefined) {
@@ -151,7 +153,7 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
   });
 }
 let projectiles: Projectile[] = [];
-app.ticker.add((_ticker) => {
+ticker.add((_ticker) => {
   for (const [yRaw, row] of Object.entries(gameSystem.hogsPerRow)) {
     const y = yRaw as unknown as number;
     for (const hog of row) {
@@ -176,7 +178,7 @@ app.ticker.add((_ticker) => {
 
 let time2 = 0;
 let towersPerRow: { [k: number]: { [k: number]: Tower } } = {};
-app.ticker.add((ticker) => {
+ticker.add((ticker) => {
   time2 = ticker.deltaMS * 0.005;
 
   for (const [yRaw, hogs] of Object.entries(gameSystem.hogsPerRow)) {
@@ -213,8 +215,8 @@ app.ticker.add((ticker) => {
       // hogs[i].graphic!.rotation += 0.1 * ticker.deltaTime;
       if (hogs[i].graphic!.x < 0) {
         hogs[i].graphic!.removeFromParent();
-        updateStatusText("Game over!");
-        app.ticker.stop();
+        gameSystem.updateStatusText("Game over!");
+        ticker.stop();
       } else {
         newHogs.push(hogs[i]);
       }
@@ -252,7 +254,7 @@ app.ticker.add((ticker) => {
         graphic.removeFromParent();
         if (hog.health <= 0) {
           player.money += hog.killReward;
-          updateMoneyText(player.money);
+          gameSystem.updateMoneyText();
           console.log(`${projectiles[i]} killed ${hog}`);
           hog.graphic?.removeFromParent();
           gameSystem.hogsPerRow[projectiles[i].y].splice(index, 1);
@@ -261,21 +263,30 @@ app.ticker.add((ticker) => {
           gameSystem.hogsDefeatedInWave += 1;
           // hogsLeftInLevel -= 1;
           // hogsLeftInWave -= 1;
-          updateTotalText(gameSystem.enemiesDefeated);
-          updateLeftText(gameSystem.hogsLeftInLevel);
-          updateLeftInWaveText(gameSystem.hogsLeftInWave);
+          gameSystem.updateTotalText();
+          gameSystem.updateLeftText();
+          gameSystem.updateLeftInWaveText();
           if (gameSystem.hogsLeftInWave <= 0) {
-            gameSystem.wave += 1;
-            if (gameSystem.wave > MAX_WAVE) {
-              gameSystem.wave = 1;
-              gameSystem.level += 1;
-              updateLevelText(gameSystem.level);
+            let hogsAlive = false;
+            for (const [_y, _hogs] of Object.entries(gameSystem.hogsPerRow)) {
+              if (_hogs.length !== 0) {
+                hogsAlive = true;
+                break;
+              }
             }
-            gameSystem.timeToNextSpawn = 10_000;
-            updateWaveText(gameSystem.wave);
-            updateHogsLeft();
-            updateLeftText(gameSystem.hogsLeftInLevel);
-            updateLeftInWaveText(gameSystem.hogsLeftInWave);
+            if (!hogsAlive) {
+              gameSystem.wave += 1;
+              if (gameSystem.wave > MAX_WAVE) {
+                gameSystem.wave = 1;
+                gameSystem.level += 1;
+                gameSystem.updateLevelText();
+              }
+              gameSystem.timeToNextSpawn = 10_000;
+              gameSystem.updateWaveText();
+              gameSystem.updateHogsLeft();
+              gameSystem.updateLeftText();
+              gameSystem.updateLeftInWaveText();
+            }
           }
         }
         broke = true;
@@ -295,139 +306,13 @@ app.ticker.add((ticker) => {
   projectiles = newProjectiles;
 });
 
-const filter = new CartoonTextFilter({
-  thickness: 4,
-});
-
-const statusText = new Text({
-  text: "Status: Unknown",
-  style: {
-    fontFamily: "Grandstander ExtraBold",
-    fontSize: 36,
-    fill: 0xffffff,
-    padding: 0,
-    filters: [filter],
-    fontWeight: "800",
-  },
-  x: parentContainer.width / 2,
-  y: TILE_WIDTH / 2,
-  anchor: { x: 0.5, y: 0.5 },
-});
-
-const moneyText = new Text({
-  text: "Money: R 0",
-  style: {
-    fontFamily: "Grandstander ExtraBold",
-    fontSize: 18,
-    fill: 0xffffff,
-    padding: 0,
-    filters: [filter],
-    fontWeight: "800",
-  },
-  x: (parentContainer.width / 12) * 2,
-  y: TILE_WIDTH,
-  anchor: { x: 0.5, y: 0.5 },
-});
-const levelText = new Text({
-  text: "Level: Unknown",
-  style: {
-    fontFamily: "Grandstander ExtraBold",
-    fontSize: 18,
-    fill: 0xffffff,
-    padding: 0,
-    filters: [filter],
-    fontWeight: "800",
-  },
-  x: (parentContainer.width / 12) * 3,
-  y: TILE_WIDTH,
-  anchor: { x: 0.5, y: 0.5 },
-});
-const waveText = new Text({
-  text: "Wave: Unknown",
-  style: {
-    fontFamily: "Grandstander ExtraBold",
-    fontSize: 18,
-    fill: 0xffffff,
-    padding: 0,
-    filters: [filter],
-    fontWeight: "800",
-  },
-  x: (parentContainer.width / 12) * 4,
-  y: TILE_WIDTH,
-  anchor: { x: 0.5, y: 0.5 },
-});
-const totalText = new Text({
-  text: "Total: Unknown",
-  style: {
-    fontFamily: "Grandstander ExtraBold",
-    fontSize: 18,
-    fill: 0xffffff,
-    padding: 0,
-    filters: [filter],
-    fontWeight: "800",
-  },
-  x: (parentContainer.width / 10) * 5,
-  y: TILE_WIDTH,
-  anchor: { x: 0.5, y: 0.5 },
-});
-
-const leftText = new Text({
-  text: "Left (in Level): Unknown",
-  style: {
-    fontFamily: "Grandstander ExtraBold",
-    fontSize: 18,
-    fill: 0xffffff,
-    padding: 0,
-    filters: [filter],
-    fontWeight: "800",
-  },
-  x: (parentContainer.width / 10) * 6,
-  y: TILE_WIDTH,
-  anchor: { x: 0.5, y: 0.5 },
-});
-
-const leftInWaveText = new Text({
-  text: "Left (in Wave): Unknown",
-  style: {
-    fontFamily: "Grandstander ExtraBold",
-    fontSize: 18,
-    fill: 0xffffff,
-    padding: 0,
-    filters: [filter],
-    fontWeight: "800",
-  },
-  x: (parentContainer.width / 10) * 8,
-  y: TILE_WIDTH,
-  anchor: { x: 0.5, y: 0.5 },
-});
-function updateLeftText(text: number) {
-  leftText.text = `Left (in Level): ${text}`;
-}
-function updateLeftInWaveText(text: number) {
-  leftInWaveText.text = `Left (in Wave): ${text}`;
-}
-function updateStatusText(text: string) {
-  statusText.text = text;
-}
-function updateMoneyText(text: number) {
-  moneyText!.text = `Money: R ${text}`;
-}
-function updateTotalText(text: number) {
-  totalText.text = `Total: ${text}`;
-}
-function updateWaveText(text: number) {
-  waveText.text = `Wave: ${text}`;
-}
-function updateLevelText(text: number) {
-  levelText.text = `Level: ${text}`;
-}
-parentContainer.addChild(moneyText);
-parentContainer.addChild(statusText);
-parentContainer.addChild(levelText);
-parentContainer.addChild(waveText);
-parentContainer.addChild(totalText);
-parentContainer.addChild(leftText);
-parentContainer.addChild(leftInWaveText);
+parentContainer.addChild(gameSystem.moneyText);
+parentContainer.addChild(gameSystem.statusText);
+parentContainer.addChild(gameSystem.levelText);
+parentContainer.addChild(gameSystem.waveText);
+parentContainer.addChild(gameSystem.totalText);
+parentContainer.addChild(gameSystem.leftText);
+parentContainer.addChild(gameSystem.leftInWaveText);
 
 for (let i = 0; i < 16 * 7; i++) {
   const [x, y] = [i % 16, Math.floor(i / 16)];
@@ -450,12 +335,12 @@ for (let i = 0; i < 16 * 7; i++) {
   container.addChild(shapeContainer);
 }
 
-updateMoneyText(player.money);
-updateLevelText(gameSystem.level);
-updateWaveText(gameSystem.wave);
-updateTotalText(gameSystem.enemiesDefeated);
-updateLeftText(0);
-updateLeftInWaveText(0);
+gameSystem.updateMoneyText();
+gameSystem.updateLevelText();
+gameSystem.updateWaveText();
+gameSystem.updateTotalText();
+gameSystem.updateLeftText();
+gameSystem.updateLeftInWaveText();
 
 buildTower(player, Tower1, 0, 0);
 buildTower(player, Tower1, 1, 0);
@@ -478,8 +363,8 @@ container.pivot.x = container.width / 2;
 container.pivot.y = container.height / 2;
 
 updateHogsLeft();
-updateLeftText(gameSystem.hogsLeftInLevel);
-updateLeftInWaveText(gameSystem.hogsLeftInWave);
+gameSystem.updateLeftText();
+gameSystem.updateLeftInWaveText();
 
 ticker.add(gameSystem.update, gameSystem, UPDATE_PRIORITY.HIGH); // runs first
 ticker.add(physics.update, physics, UPDATE_PRIORITY.HIGH); // runs first
