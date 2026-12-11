@@ -6,6 +6,9 @@ import {
   Assets,
   Container,
   Graphics,
+  Matrix,
+  Rectangle,
+  TextureSource,
   Ticker,
   UPDATE_PRIORITY,
 } from "pixi.js";
@@ -37,15 +40,15 @@ import { createScene } from "./scene.ts";
 await initPlatform();
 
 const app = new Application();
-
+TextureSource.defaultOptions.scaleMode = "nearest";
 await app.init({
   background: "#1099bb",
   resizeTo: window,
   // Capped at 2: a 3x phone screen looks almost the same at 2, and the canvas
   // needs less than half the memory
   // resolution: Math.min(window.devicePixelRatio, 2),
-  resolution: 1,
-  autoDensity: true,
+  // resolution: 2,
+  // autoDensity: true,
   antialias: true,
 });
 
@@ -54,15 +57,20 @@ document.getElementById("pixi-container")!.appendChild(app.canvas);
 app.stage.layout = {
   width: app.screen.width,
   height: app.screen.height,
+  justifyContent: "center",
 };
-const container = new Container();
+const container = new Container({
+  x: TILE_WIDTH * 1,
+  y: TILE_WIDTH * 3.5,
+});
 const parentContainer = new Container({
+  x: TILE_WIDTH,
   layout: {
     width: "100%",
     height: "100%",
-    // justifyContent: "center",
+    justifyContent: "center",
     flexDirection: "row",
-    // alignContent: "center",
+    alignContent: "center",
     flexWrap: "wrap",
     gap: 4,
   },
@@ -168,7 +176,7 @@ ticker.add((_ticker) => {
         const towerX = towerXRaw as unknown as number;
         const tower = towersPerRow[y][towerX];
         if (towerX <= x) {
-          if (tower.fire()) {
+          if (tower.fire(ticker.speed)) {
             const p = new Projectile({ x: tower.x, y: tower.y });
             container.addChild(p.render());
             projectiles.push(p);
@@ -216,7 +224,7 @@ ticker.add((t) => {
         }
       }
       // hogs[i].graphic!.rotation += 0.1 * ticker.deltaTime;
-      if (hogs[i].graphic!.x < 0) {
+      if (hogs[i].graphic!.x < X_OFFSET) {
         hogs[i].graphic!.removeFromParent();
         gameSystem.updateStatusText("Game over!");
         ticker.stop();
@@ -228,10 +236,10 @@ ticker.add((t) => {
   }
 });
 let time = 0;
-ticker.add((ticker) => {
+ticker.add((t) => {
   // time += ticker.deltaTime * 0.02;
   // time = ticker.deltaTime * 0.02;
-  time = ticker.deltaMS * 0.01;
+  time = t.deltaMS * 0.01;
 
   let newProjectiles = [];
   for (let i = 0; i < projectiles.length; i++) {
@@ -333,8 +341,8 @@ container.addChild(rightBGShapeContainer);
 for (let i = 0; i < 16 * 7; i++) {
   const [x, y] = [i % 16, Math.floor(i / 16)];
   const shapeContainer = new Container();
-  // const texture = await Assets.load("basic_tiles");
-  // const { frame, source } = texture; // a spritesheet frame
+  const texture = await Assets.load("basic_tiles");
+  const { frame, source } = texture; // a spritesheet frame
   // const matrix = new Matrix(
   //   frame.width / source.width,
   //   0,
@@ -342,13 +350,19 @@ for (let i = 0; i < 16 * 7; i++) {
   //   frame.height / source.height,
   //   frame.x / source.width,
   //   frame.y / source.height,
-  // )
-  //   .translate(320, 0)
-  //   .scale(10, 10);
+  // ).scale(20, 20);
+  const matrix = new Matrix(
+    frame.width / source.width,
+    0,
+    0,
+    frame.height / source.height,
+    frame.x / source.width,
+    frame.y / source.height,
+  ).scale(20, 20);
   const shape = new Graphics()
     .roundRect(0, 0, TILE_WIDTH, TILE_WIDTH, 8)
-    .fill(colors.DARK_GREEN);
-  // .fill({ texture, matrix });
+    // .fill(colors.DARK_GREEN);
+    .fill({ texture, matrix, frame: new Rectangle(8 * 16, 8 * 16, 16, 16) });
   shapeContainer.x = X_OFFSET + x * TILE_WIDTH;
   shapeContainer.y = Y_OFFSET + y * TILE_WIDTH;
   shapeContainer.addChild(shape);
@@ -370,6 +384,7 @@ gameSystem.updateWaveText();
 gameSystem.updateTotalText();
 gameSystem.updateLeftText();
 gameSystem.updateLeftInWaveText();
+updateHogsLeft();
 
 buildTower(player, Tower1, 0, 0);
 buildTower(player, Tower1, 1, 0);
@@ -383,32 +398,11 @@ buildTower(player, Tower3, 1, 5);
 buildTower(player, Tower3, 0, 6);
 buildTower(player, Tower3, 1, 6);
 
-// Move the container to the center
-// parentContainer.x = app.screen.width / 2;
-// parentContainer.y = app.screen.height / 2;
-parentShape.x = app.screen.width / 2;
-parentShape.y = app.screen.height / 2;
-parentShape.pivot.x = parentShape.width / 2;
-parentShape.pivot.y = parentShape.height / 2;
-
-// // Center the bunny sprites in local container coordinates
-// parentContainer.pivot.x = parentContainer.width / 2;
-// parentContainer.pivot.y = parentContainer.height / 2;
-
-// Move the container to the center
-container.x = app.screen.width / 2;
-container.y = app.screen.height / 2;
-
-// Center the bunny sprites in local container coordinates
-container.pivot.x = container.width / 2;
-container.pivot.y = container.height / 2;
-
-updateHogsLeft();
-
 ticker.add(gameSystem.update, gameSystem, UPDATE_PRIORITY.HIGH); // runs first
 ticker.add(physics.update, physics, UPDATE_PRIORITY.HIGH); // runs first
 ticker.add(render.update, render, UPDATE_PRIORITY.NORMAL); // runs second
 ticker.add(ui.update, ui, UPDATE_PRIORITY.LOW); // runs last
 ticker.start();
+ticker.speed = 4;
 
 gameReady(app);

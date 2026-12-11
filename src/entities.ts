@@ -156,18 +156,18 @@ export class Tower extends Entity {
     //   `${this.constructor.name}: ${this.projectileCooldownMs} ${this.projectilesPerSecond} ${this.cost}`,
     // );
   }
-  canFire(now: number) {
-    if (now > this.projectileLastFired + this.projectileCooldownMs) {
+  canFire(now: number, speed: number = 1) {
+    if (now > this.projectileLastFired + this.projectileCooldownMs / speed) {
       return true;
     }
     return false;
   }
-  fire() {
+  fire(speed: number = 1) {
     const now = Date.now();
     // console.log(
     //   `${now}, ${this.projectileLastFired}, ${this.projectileCooldownMs}`,
     // );
-    if (this.canFire(now)) {
+    if (this.canFire(now, speed)) {
       this.projectileLastFired = now;
       return true;
     }
