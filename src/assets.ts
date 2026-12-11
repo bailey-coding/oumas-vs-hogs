@@ -7,4 +7,7 @@ export const assets = [
   { alias: "button", src: "assets/button.png" },
   { alias: "sfx-press", src: "assets/sounds/sfx-press.wav" },
   { alias: "basic_tiles", src: "assets/basic_tiles.png" },
+  { alias: "basic_tiles2", src: "assets/basic_tiles2.png" },
+  { alias: "cat", src: "assets/cat.png" },
+  { alias: "hog", src: "assets/Warhog_Idle.png" },
 ];

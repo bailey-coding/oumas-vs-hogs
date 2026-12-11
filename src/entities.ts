@@ -1,5 +1,13 @@
 import type { Ticker, Filter } from "pixi.js";
-import { Container, Graphics, Text } from "pixi.js";
+import {
+  Assets,
+  Container,
+  Graphics,
+  Rectangle,
+  Sprite,
+  Text,
+  Texture,
+} from "pixi.js";
 
 import { colors, TILE_WIDTH, X_OFFSET, Y_OFFSET } from "./constants";
 
@@ -26,6 +34,7 @@ export class Entity {
   healthMax: number = 0;
   readonly speed: number = 0;
   speedMax: number = 0;
+  shapeContainer: Container;
   graphic?: Container = undefined;
   graphicRaw?: Graphics = undefined;
   healthBar?: Graphics = undefined;
@@ -40,6 +49,7 @@ export class Entity {
     this.speedMax = this.speed;
     this.x = opts.x;
     this.y = opts.y;
+    this.shapeContainer = new Container();
   }
 
   toString() {
@@ -65,9 +75,26 @@ export class Enemy extends Entity {
 
   render() {
     const shapeContainer = new Container();
-    const shape = new Graphics()
-      .roundRect(0, 0, TILE_WIDTH, TILE_WIDTH, 12)
-      .fill(colors.MAROON);
+    const texture = Texture.from("hog");
+    texture.frame = new Rectangle(0, 64, 64, 64);
+    texture.trim = new Rectangle(0, 64, 64, 64);
+    texture.updateUvs();
+    const shape = new Sprite({
+      texture,
+      pivot: {
+        x: 0,
+        y: 64,
+      },
+      position: {
+        x: 0,
+        y: 0,
+      },
+      scale: 1.25,
+      anchor: 0,
+    });
+    // const shape = new Graphics()
+    //   .roundRect(0, 0, TILE_WIDTH, TILE_WIDTH, 12)
+    //   .fill(colors.MAROON);
     shapeContainer.x =
       X_OFFSET + (this.x * TILE_WIDTH + Math.floor(Math.random() * 16));
     shapeContainer.y = Y_OFFSET + this.y * TILE_WIDTH;
@@ -75,10 +102,10 @@ export class Enemy extends Entity {
     this.graphic = shapeContainer;
     this.graphicRaw = shape;
     const healthBar = new Graphics()
-      .roundRect(0, shape.height - 12, shape.width, 8, 12)
+      .roundRect(0, TILE_WIDTH - 12, TILE_WIDTH, 8, 12)
       .fill(colors.GREEN);
     const healthBarBackground = new Graphics()
-      .roundRect(0, shape.height - 12, shape.width, 8, 12)
+      .roundRect(0, TILE_WIDTH - 12, TILE_WIDTH, 8, 12)
       .fill(colors.RED);
     shapeContainer.addChild(healthBar);
     shapeContainer.addChild(healthBarBackground);
@@ -178,11 +205,26 @@ export class Tower extends Entity {
     this.healthBar!.width =
       this.healthBarBackground!.width * (this.health / this.healthMax);
   }
-  render() {
-    const shapeContainer = new Container();
-    const shape = new Graphics()
-      .roundRect(0, 0, TILE_WIDTH, TILE_WIDTH, 12)
-      .fill(colors.BLUE);
+  async render() {
+    let shapeContainer = this.shapeContainer;
+    const texture = Texture.from("cat");
+    // 7 == idle, 15 == attack
+    texture.frame = new Rectangle(0, 32 * 15, 32, 32);
+    texture.trim = new Rectangle(0, 32 * 15, 32, 32);
+    texture.updateUvs();
+    const shape = new Sprite({
+      texture,
+      pivot: {
+        x: 0,
+        y: 32 * 15,
+      },
+      position: {
+        x: 0,
+        y: 0,
+      },
+      scale: 2.5,
+      anchor: 0,
+    });
     shapeContainer.x = X_OFFSET + this.x * TILE_WIDTH;
     shapeContainer.y = Y_OFFSET + this.y * TILE_WIDTH;
     shapeContainer.addChild(shape);
@@ -195,32 +237,33 @@ export class Tower extends Entity {
         padding: 0,
         fontWeight: "800",
       },
-      x: shape.width / 2,
-      y: shape.height / 2,
+      x: TILE_WIDTH / 2,
+      y: TILE_WIDTH / 2,
       anchor: { x: 0.5, y: 0.5 },
     });
     shapeContainer.addChild(text);
     const xText = new Text({
       text: "X",
       style: {
-        fontFamily: "Consolas",
-        fontSize: 12,
-        fill: colors.DARK_RED,
+        fontFamily: "Arial",
+        fontSize: 16,
+        fontWeight: "bold",
+        dropShadow: true,
+        fill: 0xff0000,
         padding: 0,
-        fontWeight: "800",
       },
-      x: shape.width - 16,
-      y: 8,
+      x: TILE_WIDTH - 16,
+      y: 4,
     });
     this.xText = xText;
     shapeContainer.addChild(xText);
     this.graphic = shapeContainer;
     this.graphicRaw = shape;
     const healthBar = new Graphics()
-      .roundRect(0, shape.height - 12, shape.width, 8, 12)
+      .roundRect(0, TILE_WIDTH - 12, TILE_WIDTH, 8, 12)
       .fill(colors.GREEN);
     const healthBarBackground = new Graphics()
-      .roundRect(0, shape.height - 12, shape.width, 8, 12)
+      .roundRect(0, TILE_WIDTH - 12, TILE_WIDTH, 8, 12)
       .fill(colors.RED);
     shapeContainer.addChild(healthBar);
     shapeContainer.addChild(healthBarBackground);
@@ -465,7 +508,7 @@ export class GameSystem {
       this.spawnHogs(n);
       this.hogsLeftInLevel -= n;
       this.hogsLeftInWave -= n;
-      this.timeToNextSpawn = 3_000;
+      this.timeToNextSpawn = 3_000 / ticker.speed;
       this.updateLeftText();
       this.updateLeftInWaveText();
     }

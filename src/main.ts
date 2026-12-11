@@ -8,6 +8,8 @@ import {
   Graphics,
   Matrix,
   Rectangle,
+  Sprite,
+  Texture,
   TextureSource,
   Ticker,
   UPDATE_PRIORITY,
@@ -119,6 +121,7 @@ await Assets.load(assets, setLoadingProgress);
 await Assets.load(
   "https://pixijs.com/assets/webfont-loader/Grandstander-ExtraBold.ttf",
 );
+await Assets.load("basic_tiles");
 
 app.stage.addChild(createScene(app));
 
@@ -140,7 +143,12 @@ function updateHogsLeft() {
   gameSystem.updateLeftInWaveText();
 }
 
-function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
+async function buildTower(
+  player: Player,
+  tower: typeof Tower,
+  x: number,
+  y: number,
+) {
   const t = new tower({ x, y });
   if (player.money - t.cost < 0) {
     // TODO: Show this error to our user
@@ -148,7 +156,7 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
   }
   player.money -= t.cost;
   gameSystem.updateMoneyText();
-  container.addChild(t.render());
+  container.addChild(await t.render());
   towersPerRow[y] = towersPerRow[y] || {};
   if (towersPerRow[y][x] !== undefined) {
     // TODO: Show this error to our user
@@ -202,19 +210,16 @@ ticker.add((t) => {
         continue;
       }
       const hog = hogs[i];
-      const hogGraphic = hogs[i].graphic!;
-      hogGraphic.x -= time2 * (2 + Math.floor(Math.random() * (6 - 1 + 1) + 1));
+      hogs[i].graphic!.x -=
+        time2 * (2 + Math.floor(Math.random() * (6 - 1 + 1) + 1));
+      hogs[i].x = hogs[i].graphic!.x / TILE_WIDTH;
       for (const [towerXRaw, tower] of Object.entries(
         towersPerRow[hogs[i].y] || {},
       )) {
         const towerX = towerXRaw as unknown as number;
-        const towerGraphic = tower.graphic!;
-        if (
-          hogGraphic.x >= towerGraphic.x &&
-          hogGraphic.x <= towerGraphic.x + towerGraphic.width
-        ) {
+        if (hog.x >= tower.x + 1 && hog.x <= tower.x + 2) {
           console.log(`${hogs[i]} hit ${tower}`);
-          hogGraphic.x += 20;
+          hogs[i].graphic!.x += 20;
           // console.log(tower);
           tower.takeDamage(hog.damage);
           if (tower.health <= 0) {
@@ -288,7 +293,7 @@ ticker.add((t) => {
                 gameSystem.level += 1;
                 gameSystem.updateLevelText();
               }
-              gameSystem.timeToNextSpawn = 10_000;
+              gameSystem.timeToNextSpawn = 10_000 / ticker.speed;
               gameSystem.updateWaveText();
               gameSystem.updateHogsLeft();
               gameSystem.updateLeftText();
@@ -341,39 +346,35 @@ container.addChild(rightBGShapeContainer);
 for (let i = 0; i < 16 * 7; i++) {
   const [x, y] = [i % 16, Math.floor(i / 16)];
   const shapeContainer = new Container();
-  const texture = await Assets.load("basic_tiles");
-  const { frame, source } = texture; // a spritesheet frame
-  // const matrix = new Matrix(
-  //   frame.width / source.width,
-  //   0,
-  //   0,
-  //   frame.height / source.height,
-  //   frame.x / source.width,
-  //   frame.y / source.height,
-  // ).scale(20, 20);
-  const matrix = new Matrix(
-    frame.width / source.width,
-    0,
-    0,
-    frame.height / source.height,
-    frame.x / source.width,
-    frame.y / source.height,
-  ).scale(20, 20);
-  const shape = new Graphics()
-    .roundRect(0, 0, TILE_WIDTH, TILE_WIDTH, 8)
-    // .fill(colors.DARK_GREEN);
-    .fill({ texture, matrix, frame: new Rectangle(8 * 16, 8 * 16, 16, 16) });
+  let texture = await Assets.load("basic_tiles");
+  texture.frame = new Rectangle(16, 16, 16, 16);
+  texture.trim = new Rectangle(16, 16, 16, 16);
+  texture.updateUvs();
+  const shape = new Sprite({
+    texture,
+    pivot: {
+      x: 16,
+      y: 16,
+    },
+    position: {
+      x: 0,
+      y: 0,
+    },
+    scale: 5,
+    anchor: 0,
+  });
   shapeContainer.x = X_OFFSET + x * TILE_WIDTH;
   shapeContainer.y = Y_OFFSET + y * TILE_WIDTH;
   shapeContainer.addChild(shape);
   shapeContainer.eventMode = "static";
-  shapeContainer.on("pointerdown", (event) => {
+  shapeContainer.on("pointerdown", async (event) => {
     console.log(
       `Clicked at (${x}, ${y}):`,
       Math.floor(event.global.x / TILE_WIDTH),
       Math.floor(event.global.y / TILE_WIDTH),
     );
-    buildTower(player, Tower3, x, y);
+    // Why -1, -1, good question?
+    await buildTower(player, Tower3, x - 1, y - 1);
   });
   container.addChild(shapeContainer);
 }
@@ -386,17 +387,17 @@ gameSystem.updateLeftText();
 gameSystem.updateLeftInWaveText();
 updateHogsLeft();
 
-buildTower(player, Tower1, 0, 0);
-buildTower(player, Tower1, 1, 0);
-buildTower(player, Tower1, 0, 1);
-buildTower(player, Tower2, 0, 2);
-buildTower(player, Tower3, 0, 3);
-buildTower(player, Tower1, 0, 4);
-buildTower(player, Tower1, 12, 4);
-buildTower(player, Tower3, 0, 5);
-buildTower(player, Tower3, 1, 5);
-buildTower(player, Tower3, 0, 6);
-buildTower(player, Tower3, 1, 6);
+await buildTower(player, Tower1, 0, 0);
+await buildTower(player, Tower1, 1, 0);
+await buildTower(player, Tower1, 0, 1);
+await buildTower(player, Tower2, 0, 2);
+await buildTower(player, Tower3, 0, 3);
+await buildTower(player, Tower1, 0, 4);
+await buildTower(player, Tower1, 12, 4);
+await buildTower(player, Tower3, 0, 5);
+await buildTower(player, Tower3, 1, 5);
+await buildTower(player, Tower3, 0, 6);
+await buildTower(player, Tower3, 1, 6);
 
 ticker.add(gameSystem.update, gameSystem, UPDATE_PRIORITY.HIGH); // runs first
 ticker.add(physics.update, physics, UPDATE_PRIORITY.HIGH); // runs first
