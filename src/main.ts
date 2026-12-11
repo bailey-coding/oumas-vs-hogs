@@ -1,19 +1,23 @@
 import "@pixi/3d";
 import "@pixi/layout";
 import "@pixi/sound";
-import { LayoutContainer } from "@pixi/layout/components";
 import {
   Application,
   Assets,
   Container,
+  FillPattern,
   Graphics,
+  Matrix,
+  ObservablePoint,
+  Sprite,
   Ticker,
+  TilingSprite,
   UPDATE_PRIORITY,
 } from "pixi.js";
 
 import { assets } from "./assets.ts";
 import { CartoonTextFilter } from "./CartoonTextFilter.ts";
-import { colors, MAX_WAVE, TILE_WIDTH } from "./constants.ts";
+import { colors, MAX_WAVE, TILE_WIDTH, Y_OFFSET } from "./constants.ts";
 import type { Tower } from "./entities.ts";
 import {
   Projectile,
@@ -53,8 +57,8 @@ app.stage.layout = {
 const container = new Container();
 const parentContainer = new Container({
   layout: {
-    width: "80%",
-    height: "80%",
+    width: "100%",
+    height: "100%",
     // justifyContent: "center",
     flexDirection: "row",
     // alignContent: "center",
@@ -62,43 +66,43 @@ const parentContainer = new Container({
     gap: 4,
   },
 });
-const shape = new Graphics()
-  .roundRect(TILE_WIDTH / 2, 0, 80 * 20, 80 * 10)
+const parentShape = new Graphics()
+  .roundRect(-TILE_WIDTH * 2, -TILE_WIDTH * 2, 80 * 20, 80 * 12)
   .fill(colors.GREY);
-parentContainer.addChild(shape);
-const toolShape = new Graphics()
-  .roundRect(TILE_WIDTH * 0.5, TILE_WIDTH * 8.5, 80 * 20, 80 * 2)
-  .fill("black");
-parentContainer.addChild(toolShape);
-const shopShapeContainer = new LayoutContainer({
-  x: TILE_WIDTH * 0.5,
-  y: TILE_WIDTH * 8.5,
-});
-const shopShape = new Graphics()
-  .roundRect(0, 0, toolShape.width / (3 / 2), toolShape.height, 12)
-  .fill("grey");
-let t1BuyShape = new Graphics()
-  .roundRect(0, 0, TILE_WIDTH, TILE_WIDTH, 16)
-  .fill({ color: "white", alpha: 200 });
-let t1BuyShapeContainer = new Container({});
-t1BuyShapeContainer.layout = {
-  borderWidth: 4,
-  borderColor: 0x000000,
-};
-t1BuyShapeContainer.addChild(t1BuyShape);
-shopShapeContainer.addChild(t1BuyShapeContainer);
-shopShapeContainer.addChild(shopShape);
-const wheelShape = new Graphics()
-  .roundRect(
-    TILE_WIDTH * 13.75,
-    TILE_WIDTH * 8.5,
-    toolShape.width / 3,
-    toolShape.height,
-    12,
-  )
-  .fill("grey");
-parentContainer.addChild(shopShapeContainer);
-parentContainer.addChild(wheelShape);
+parentContainer.addChild(parentShape);
+// const toolShape = new Graphics()
+//   .roundRect(TILE_WIDTH * 0.5, TILE_WIDTH * 8.5, 80 * 20, 80 * 2)
+//   .fill("black");
+// parentContainer.addChild(toolShape);
+// const shopShapeContainer = new LayoutContainer({
+//   x: TILE_WIDTH * 0.5,
+//   y: TILE_WIDTH * 8.5,
+// });
+// const shopShape = new Graphics()
+//   .roundRect(0, 0, toolShape.width / (3 / 2), toolShape.height, 12)
+//   .fill("grey");
+// let t1BuyShape = new Graphics()
+//   .roundRect(0, 0, TILE_WIDTH, TILE_WIDTH, 16)
+//   .fill({ color: "white", alpha: 200 });
+// let t1BuyShapeContainer = new Container({});
+// t1BuyShapeContainer.layout = {
+//   borderWidth: 4,
+//   borderColor: 0x000000,
+// };
+// t1BuyShapeContainer.addChild(t1BuyShape);
+// shopShapeContainer.addChild(t1BuyShapeContainer);
+// shopShapeContainer.addChild(shopShape);
+// const wheelShape = new Graphics()
+//   .roundRect(
+//     TILE_WIDTH * 13.75,
+//     TILE_WIDTH * 8.5,
+//     toolShape.width / 3,
+//     toolShape.height,
+//     12,
+//   )
+//   .fill("grey");
+// parentContainer.addChild(shopShapeContainer);
+// parentContainer.addChild(wheelShape);
 parentContainer.addChild(container);
 app.stage.addChild(parentContainer);
 
@@ -308,14 +312,50 @@ parentContainer.addChild(gameSystem.totalText);
 parentContainer.addChild(gameSystem.leftText);
 parentContainer.addChild(gameSystem.leftInWaveText);
 
+const leftBGShapeContainer = new Container();
+const leftBGShape = new Graphics()
+  .roundRect(-TILE_WIDTH / 2, -TILE_WIDTH / 2, TILE_WIDTH, TILE_WIDTH * 7, 8)
+  .fill("red");
+leftBGShapeContainer.x = -1 * TILE_WIDTH;
+leftBGShapeContainer.y = Y_OFFSET;
+leftBGShapeContainer.addChild(leftBGShape);
+container.addChild(leftBGShapeContainer);
+const rightBGShapeContainer = new Container();
+const rightBGShape = new Graphics()
+  .roundRect(
+    -TILE_WIDTH / 2,
+    -TILE_WIDTH / 2,
+    TILE_WIDTH * 1,
+    TILE_WIDTH * 7,
+    8,
+  )
+  .fill("red");
+rightBGShapeContainer.x = 16 * TILE_WIDTH;
+rightBGShapeContainer.y = Y_OFFSET;
+rightBGShapeContainer.addChild(rightBGShape);
+rightBGShapeContainer.zIndex = 9;
+container.addChild(rightBGShapeContainer);
 for (let i = 0; i < 16 * 7; i++) {
   const [x, y] = [i % 16, Math.floor(i / 16)];
   const shapeContainer = new Container();
+  // const texture = await Assets.load("basic_tiles");
+  // const { frame, source } = texture; // a spritesheet frame
+  // const matrix = new Matrix(
+  //   frame.width / source.width,
+  //   0,
+  //   0,
+  //   frame.height / source.height,
+  //   frame.x / source.width,
+  //   frame.y / source.height,
+  // )
+  //   .translate(320, 0)
+  //   .scale(10, 10);
   const shape = new Graphics()
     .roundRect(-TILE_WIDTH / 2, -TILE_WIDTH / 2, TILE_WIDTH, TILE_WIDTH, 8)
     .fill(colors.DARK_GREEN);
+  // .fill({ texture, matrix });
   shapeContainer.x = x * TILE_WIDTH;
-  shapeContainer.y = y * TILE_WIDTH;
+  shapeContainer.y = Y_OFFSET + y * TILE_WIDTH;
   shapeContainer.addChild(shape);
   shapeContainer.eventMode = "static";
   shapeContainer.on("pointerdown", (event) => {
@@ -347,6 +387,18 @@ buildTower(player, Tower3, 0, 5);
 buildTower(player, Tower3, 1, 5);
 buildTower(player, Tower3, 0, 6);
 buildTower(player, Tower3, 1, 6);
+
+// Move the container to the center
+// parentContainer.x = app.screen.width / 2;
+// parentContainer.y = app.screen.height / 2;
+parentShape.x = app.screen.width / 2;
+parentShape.y = app.screen.height / 2;
+parentShape.pivot.x = parentShape.width / 2;
+parentShape.pivot.y = parentShape.height / 2;
+
+// // Center the bunny sprites in local container coordinates
+// parentContainer.pivot.x = parentContainer.width / 2;
+// parentContainer.pivot.y = parentContainer.height / 2;
 
 // Move the container to the center
 container.x = app.screen.width / 2;

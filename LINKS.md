@@ -1,5 +1,11 @@
 # links
 
+# used assets
+
+<https://aichan-owo.itch.io/little-black-cat-pixel-art-asset-pack>
+<https://mando37.itch.io/top-down-grass-and-path-pixel-art>
+<https://admurin.itch.io/top-down-mobs-warhog>
+
 # general
 
 <https://scrabling.itch.io/pixel-isometric-tiles>
@@ -21,6 +27,16 @@ match making
 
 <https://css-tricks.com/almanac/properties/f/flex-grow/>
 <https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/flex-grow>
+<https://css-tricks.com/snippets/css/a-guide-to-flexbox/>
+
+<https://tailwindcss.com/docs/colors>
+
+<https://codefronts.com/design-styles/tailwind-retro-ui/tailwind-one-bit-bevel-borders-with-box-shadow/>
+
+# github pages
+
+<https://github.com/actions/upload-pages-artifact>
+<https://github.com/marketplace/actions/deploy-github-pages-site>
 
 # lua / love2d
 

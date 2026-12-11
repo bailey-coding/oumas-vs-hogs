@@ -1,7 +1,7 @@
 import type { Ticker, Filter } from "pixi.js";
 import { Container, Graphics, Text } from "pixi.js";
 
-import { colors, TILE_WIDTH } from "./constants";
+import { colors, TILE_WIDTH, Y_OFFSET } from "./constants";
 
 enum Species {
   Unknown,
@@ -69,7 +69,7 @@ export class Enemy extends Entity {
       .roundRect(-40, -40, 80, 80, 12)
       .fill(colors.MAROON);
     shapeContainer.x = this.x * TILE_WIDTH + Math.floor(Math.random() * 16);
-    shapeContainer.y = this.y * TILE_WIDTH;
+    shapeContainer.y = Y_OFFSET + this.y * TILE_WIDTH;
     shapeContainer.addChild(shape);
     this.graphic = shapeContainer;
     this.graphicRaw = shape;
@@ -183,7 +183,7 @@ export class Tower extends Entity {
       .roundRect(-TILE_WIDTH / 2, -TILE_WIDTH / 2, TILE_WIDTH, TILE_WIDTH, 12)
       .fill(colors.BLUE);
     shapeContainer.x = this.x * TILE_WIDTH;
-    shapeContainer.y = this.y * TILE_WIDTH;
+    shapeContainer.y = Y_OFFSET + this.y * TILE_WIDTH;
     shapeContainer.addChild(shape);
     const text = new Text({
       text: this.constructor.name,
@@ -287,7 +287,7 @@ export class Projectile {
     const shape = new Graphics().circle(0, 0, 16).fill(colors.PURPLE);
     shape.x = this.x * TILE_WIDTH;
     // shape.y = Math.floor(y / 16) * 80;
-    shape.y = this.y * TILE_WIDTH;
+    shape.y = Y_OFFSET + this.y * TILE_WIDTH;
     shape.zIndex = 10;
     this.graphic = shape;
   }
