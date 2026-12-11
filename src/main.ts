@@ -12,7 +12,13 @@ import {
 
 import { assets } from "./assets.ts";
 import { CartoonTextFilter } from "./CartoonTextFilter.ts";
-import { colors, MAX_WAVE, TILE_WIDTH, Y_OFFSET } from "./constants.ts";
+import {
+  colors,
+  MAX_WAVE,
+  TILE_WIDTH,
+  X_OFFSET,
+  Y_OFFSET,
+} from "./constants.ts";
 import type { Tower } from "./entities.ts";
 import {
   Projectile,
@@ -62,7 +68,7 @@ const parentContainer = new Container({
   },
 });
 const parentShape = new Graphics()
-  .roundRect(-TILE_WIDTH * 2, -TILE_WIDTH * 2, TILE_WIDTH * 20, TILE_WIDTH * 12)
+  .roundRect(0, 0, TILE_WIDTH * 20, TILE_WIDTH * 12)
   .fill(colors.GREY);
 parentContainer.addChild(parentShape);
 // const toolShape = new Graphics()
@@ -309,23 +315,17 @@ parentContainer.addChild(gameSystem.leftInWaveText);
 
 const leftBGShapeContainer = new Container();
 const leftBGShape = new Graphics()
-  .roundRect(-TILE_WIDTH / 2, -TILE_WIDTH / 2, TILE_WIDTH, TILE_WIDTH * 7, 8)
+  .roundRect(0, 0, TILE_WIDTH * 1, TILE_WIDTH * 7, 8)
   .fill("red");
-leftBGShapeContainer.x = -1 * TILE_WIDTH;
+leftBGShapeContainer.x = 0;
 leftBGShapeContainer.y = Y_OFFSET;
 leftBGShapeContainer.addChild(leftBGShape);
 container.addChild(leftBGShapeContainer);
 const rightBGShapeContainer = new Container();
 const rightBGShape = new Graphics()
-  .roundRect(
-    -TILE_WIDTH / 2,
-    -TILE_WIDTH / 2,
-    TILE_WIDTH * 1,
-    TILE_WIDTH * 7,
-    8,
-  )
-  .fill("red");
-rightBGShapeContainer.x = 16 * TILE_WIDTH;
+  .roundRect(0, 0, TILE_WIDTH * 1, TILE_WIDTH * 7, 8)
+  .fill("black");
+rightBGShapeContainer.x = X_OFFSET + 16 * TILE_WIDTH;
 rightBGShapeContainer.y = Y_OFFSET;
 rightBGShapeContainer.addChild(rightBGShape);
 rightBGShapeContainer.zIndex = 9;
@@ -346,10 +346,10 @@ for (let i = 0; i < 16 * 7; i++) {
   //   .translate(320, 0)
   //   .scale(10, 10);
   const shape = new Graphics()
-    .roundRect(-TILE_WIDTH / 2, -TILE_WIDTH / 2, TILE_WIDTH, TILE_WIDTH, 8)
+    .roundRect(0, 0, TILE_WIDTH, TILE_WIDTH, 8)
     .fill(colors.DARK_GREEN);
   // .fill({ texture, matrix });
-  shapeContainer.x = x * TILE_WIDTH;
+  shapeContainer.x = X_OFFSET + x * TILE_WIDTH;
   shapeContainer.y = Y_OFFSET + y * TILE_WIDTH;
   shapeContainer.addChild(shape);
   shapeContainer.eventMode = "static";

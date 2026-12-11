@@ -1,7 +1,7 @@
 import type { Ticker, Filter } from "pixi.js";
 import { Container, Graphics, Text } from "pixi.js";
 
-import { colors, TILE_WIDTH, Y_OFFSET } from "./constants";
+import { colors, TILE_WIDTH, X_OFFSET, Y_OFFSET } from "./constants";
 
 enum Species {
   Unknown,
@@ -66,18 +66,19 @@ export class Enemy extends Entity {
   render() {
     const shapeContainer = new Container();
     const shape = new Graphics()
-      .roundRect(-TILE_WIDTH / 2, -TILE_WIDTH / 2, TILE_WIDTH, TILE_WIDTH, 12)
+      .roundRect(0, 0, TILE_WIDTH, TILE_WIDTH, 12)
       .fill(colors.MAROON);
-    shapeContainer.x = this.x * TILE_WIDTH + Math.floor(Math.random() * 16);
+    shapeContainer.x =
+      X_OFFSET + (this.x * TILE_WIDTH + Math.floor(Math.random() * 16));
     shapeContainer.y = Y_OFFSET + this.y * TILE_WIDTH;
     shapeContainer.addChild(shape);
     this.graphic = shapeContainer;
     this.graphicRaw = shape;
     const healthBar = new Graphics()
-      .roundRect(-shape.width / 2, shape.height / 2 - 12, shape.width, 8, 12)
+      .roundRect(0, shape.height / 2 - 12, shape.width, 8, 12)
       .fill(colors.GREEN);
     const healthBarBackground = new Graphics()
-      .roundRect(-shape.width / 2, shape.height / 2 - 12, shape.width, 8, 12)
+      .roundRect(0, shape.height / 2 - 12, shape.width, 8, 12)
       .fill(colors.RED);
     shapeContainer.addChild(healthBar);
     shapeContainer.addChild(healthBarBackground);
@@ -180,9 +181,9 @@ export class Tower extends Entity {
   render() {
     const shapeContainer = new Container();
     const shape = new Graphics()
-      .roundRect(-TILE_WIDTH / 2, -TILE_WIDTH / 2, TILE_WIDTH, TILE_WIDTH, 12)
+      .roundRect(0, 0, TILE_WIDTH, TILE_WIDTH, 12)
       .fill(colors.BLUE);
-    shapeContainer.x = this.x * TILE_WIDTH;
+    shapeContainer.x = X_OFFSET + this.x * TILE_WIDTH;
     shapeContainer.y = Y_OFFSET + this.y * TILE_WIDTH;
     shapeContainer.addChild(shape);
     const text = new Text({
@@ -194,8 +195,8 @@ export class Tower extends Entity {
         padding: 0,
         fontWeight: "800",
       },
-      x: 0,
-      y: 0,
+      x: shape.width / 2,
+      y: shape.height / 2,
       anchor: { x: 0.5, y: 0.5 },
     });
     shapeContainer.addChild(text);
@@ -208,30 +209,18 @@ export class Tower extends Entity {
         padding: 0,
         fontWeight: "800",
       },
-      x: TILE_WIDTH / 2 - 16,
-      y: -TILE_WIDTH / 2 + 8,
+      x: shape.width - 16,
+      y: 8,
     });
     this.xText = xText;
     shapeContainer.addChild(xText);
     this.graphic = shapeContainer;
     this.graphicRaw = shape;
     const healthBar = new Graphics()
-      .roundRect(
-        -shapeContainer.width / 2,
-        shape.height / 2 - 12,
-        shape.width,
-        8,
-        12,
-      )
+      .roundRect(0, shape.height - 12, shape.width, 8, 12)
       .fill(colors.GREEN);
     const healthBarBackground = new Graphics()
-      .roundRect(
-        -shapeContainer.width / 2,
-        shape.height / 2 - 12,
-        shape.width,
-        8,
-        12,
-      )
+      .roundRect(0, shape.height - 12, shape.width, 8, 12)
       .fill(colors.RED);
     shapeContainer.addChild(healthBar);
     shapeContainer.addChild(healthBarBackground);
@@ -285,7 +274,7 @@ export class Projectile {
     this.y = opts.y;
     this.damage = opts.damage || 10;
     const shape = new Graphics().circle(0, 0, 16).fill(colors.PURPLE);
-    shape.x = this.x * TILE_WIDTH;
+    shape.x = X_OFFSET + this.x * TILE_WIDTH;
     // shape.y = Math.floor(y / 16) * 80;
     shape.y = Y_OFFSET + this.y * TILE_WIDTH;
     shape.zIndex = 10;
