@@ -66,7 +66,7 @@ export class Enemy extends Entity {
   render() {
     const shapeContainer = new Container();
     const shape = new Graphics()
-      .roundRect(-40, -40, 80, 80, 12)
+      .roundRect(-TILE_WIDTH / 2, -TILE_WIDTH / 2, TILE_WIDTH, TILE_WIDTH, 12)
       .fill(colors.MAROON);
     shapeContainer.x = this.x * TILE_WIDTH + Math.floor(Math.random() * 16);
     shapeContainer.y = Y_OFFSET + this.y * TILE_WIDTH;

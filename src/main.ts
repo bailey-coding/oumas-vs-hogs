@@ -5,13 +5,8 @@ import {
   Application,
   Assets,
   Container,
-  FillPattern,
   Graphics,
-  Matrix,
-  ObservablePoint,
-  Sprite,
   Ticker,
-  TilingSprite,
   UPDATE_PRIORITY,
 } from "pixi.js";
 
@@ -67,11 +62,11 @@ const parentContainer = new Container({
   },
 });
 const parentShape = new Graphics()
-  .roundRect(-TILE_WIDTH * 2, -TILE_WIDTH * 2, 80 * 20, 80 * 12)
+  .roundRect(-TILE_WIDTH * 2, -TILE_WIDTH * 2, TILE_WIDTH * 20, TILE_WIDTH * 12)
   .fill(colors.GREY);
 parentContainer.addChild(parentShape);
 // const toolShape = new Graphics()
-//   .roundRect(TILE_WIDTH * 0.5, TILE_WIDTH * 8.5, 80 * 20, 80 * 2)
+//   .roundRect(TILE_WIDTH * 0.5, TILE_WIDTH * 8.5, TILE_WIDTH * 20, TILE_WIDTH * 2)
 //   .fill("black");
 // parentContainer.addChild(toolShape);
 // const shopShapeContainer = new LayoutContainer({
@@ -236,7 +231,7 @@ ticker.add((ticker) => {
   for (let i = 0; i < projectiles.length; i++) {
     // projectiles[i].y = Math.sin(time + i * 0.8) * 40;
     const graphic = projectiles[i].graphic;
-    graphic.x += time * 40;
+    graphic.x += time * (TILE_WIDTH / 2);
     // graphic.rotation +=
     //   0.005 * ticker.deltaMS + Math.floor((Math.random() * 6) / 10);
 
