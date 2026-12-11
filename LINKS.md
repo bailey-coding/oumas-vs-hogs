@@ -17,6 +17,11 @@ match making
 
 <https://chariart.itch.io/witchkitty>
 
+# flexbox
+
+<https://css-tricks.com/almanac/properties/f/flex-grow/>
+<https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/flex-grow>
+
 # lua / love2d
 
 <https://ebens.me/posts/cameras-in-love2d-part-3-movement-bounds>
