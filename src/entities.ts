@@ -310,9 +310,7 @@ export class GameSystem {
   hogsPerRow: { [k: number]: Hog[] } = {};
   level = 1;
   wave = 1;
-  enemiesDefeated = 0;
-  hogsDefeatedInLevel = 0;
-  hogsDefeatedInWave = 0;
+  hogsDefeated = 0;
   hogsLeftInLevel = 0;
   hogsLeftInWave = 0;
   statusText: Text;
@@ -503,7 +501,7 @@ export class GameSystem {
     this.moneyText.text = `Money: R ${this.player.money}`;
   }
   updateTotalText() {
-    this.totalText.text = `Total: ${this.enemiesDefeated}`;
+    this.totalText.text = `Total: ${this.hogsDefeated}`;
   }
   updateWaveText() {
     this.waveText.text = `Wave: ${this.wave}`;

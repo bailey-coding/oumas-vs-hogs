@@ -176,8 +176,8 @@ ticker.add((_ticker) => {
 
 let time2 = 0;
 let towersPerRow: { [k: number]: { [k: number]: Tower } } = {};
-ticker.add((ticker) => {
-  time2 = ticker.deltaMS * 0.005;
+ticker.add((t) => {
+  time2 = t.deltaMS * 0.005;
 
   for (const [yRaw, hogs] of Object.entries(gameSystem.hogsPerRow)) {
     let y = yRaw as unknown as number;
@@ -223,7 +223,7 @@ ticker.add((ticker) => {
   }
 });
 let time = 0;
-app.ticker.add((ticker) => {
+ticker.add((ticker) => {
   // time += ticker.deltaTime * 0.02;
   // time = ticker.deltaTime * 0.02;
   time = ticker.deltaMS * 0.01;
@@ -256,11 +256,7 @@ app.ticker.add((ticker) => {
           console.log(`${projectiles[i]} killed ${hog}`);
           hog.graphic?.removeFromParent();
           gameSystem.hogsPerRow[projectiles[i].y].splice(index, 1);
-          gameSystem.enemiesDefeated += 1;
-          gameSystem.hogsDefeatedInLevel += 1;
-          gameSystem.hogsDefeatedInWave += 1;
-          // hogsLeftInLevel -= 1;
-          // hogsLeftInWave -= 1;
+          gameSystem.hogsDefeated += 1;
           gameSystem.updateTotalText();
           gameSystem.updateLeftText();
           gameSystem.updateLeftInWaveText();
@@ -361,8 +357,6 @@ container.pivot.x = container.width / 2;
 container.pivot.y = container.height / 2;
 
 updateHogsLeft();
-gameSystem.updateLeftText();
-gameSystem.updateLeftInWaveText();
 
 ticker.add(gameSystem.update, gameSystem, UPDATE_PRIORITY.HIGH); // runs first
 ticker.add(physics.update, physics, UPDATE_PRIORITY.HIGH); // runs first
