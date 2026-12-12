@@ -64,7 +64,7 @@ app.stage.layout = {
   justifyContent: "center",
 };
 const container = new Container({
-  x: TILE_WIDTH * 0,
+  x: 0,
   y: TILE_WIDTH * 2.5,
 });
 const parentContainer = new Container({
@@ -163,7 +163,7 @@ async function buildTower(
   }
   player.money -= t.cost;
   gameSystem.updateMoneyText();
-  container.addChild(await t.render());
+  container.addChild(t.render());
   towersPerRow[y] = towersPerRow[y] || {};
   if (towersPerRow[y][x] !== undefined) {
     // TODO: Show this error to our user
@@ -205,7 +205,7 @@ ticker.add((_ticker) => {
 let time2 = 0;
 let towersPerRow: { [k: number]: { [k: number]: Tower } } = {};
 ticker.add((t) => {
-  time2 = (t.deltaMS / ticker.speed) * 0.1;
+  time2 = t.deltaMS * 0.1;
 
   for (const [yRaw, hogs] of Object.entries(gameSystem.hogsPerRow)) {
     let y = yRaw as unknown as number;
@@ -319,18 +319,14 @@ ticker.add(async (t) => {
                         towersPerRow[y][x - 2] = towersPerRow[y][x];
                         delete towersPerRow[y][x];
                         towersPerRow[y][x - 2].x -= 2;
-                        towersPerRow[y][x - 2].graphic!.removeFromParent();
-                        towersPerRow[y][x - 2].shapeContainer = new Container();
-                        container.addChild(
-                          await towersPerRow[y][x - 2].render(),
-                        );
+                        towersPerRow[y][x - 2].graphic!.x -= 2 * TILE_WIDTH;
                       }
                     }
                   }
                 }
                 gameSystem.updateLevelText();
               }
-              gameSystem.timeToNextSpawn = 10_000 / ticker.speed;
+              gameSystem.timeToNextSpawn = 10_000;
               gameSystem.updateWaveText();
               gameSystem.updateHogsLeft();
               gameSystem.updateLeftText();
@@ -346,7 +342,7 @@ ticker.add(async (t) => {
       continue;
     }
 
-    if (projectiles[i].graphic.x >= 18 * 70) {
+    if (projectiles[i].graphic.x >= X_OFFSET + (MAX_COLUMN + 1) * TILE_WIDTH) {
       projectiles[i].graphic.removeFromParent();
     } else {
       newProjectiles.push(projectiles[i]);
@@ -365,7 +361,7 @@ parentContainer.addChild(gameSystem.leftInWaveText);
 
 const leftBGShapeContainer = new Container();
 const leftBGShape = new Graphics()
-  .roundRect(0, 0, Math.abs(Y_OFFSET), TILE_WIDTH * MAX_ROW, 8)
+  .roundRect(0, 0, Math.abs(X_OFFSET), TILE_WIDTH * MAX_ROW, 8)
   .fill("red");
 leftBGShapeContainer.x = 0;
 leftBGShapeContainer.y = Y_OFFSET;
@@ -422,11 +418,12 @@ await buildTower(player, Tower1, 0, 1);
 await buildTower(player, Tower2, 0, 2);
 await buildTower(player, Tower3, 0, 3);
 await buildTower(player, Tower1, 0, 4);
-await buildTower(player, Tower1, 12, 4);
-await buildTower(player, Tower3, 0, 5);
-await buildTower(player, Tower3, 1, 5);
-await buildTower(player, Tower3, 0, 6);
-await buildTower(player, Tower3, 1, 6);
+await buildTower(player, Tower1, 5, 4);
+// await buildTower(player, Tower1, 12, 4);
+// await buildTower(player, Tower3, 0, 5);
+// await buildTower(player, Tower3, 1, 5);
+// await buildTower(player, Tower3, 0, 6);
+// await buildTower(player, Tower3, 1, 6);
 
 await buildTower(player, Tower3, 1, 1);
 await buildTower(player, Tower3, 1, 4);

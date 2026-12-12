@@ -35,7 +35,7 @@ export class Entity {
   speedMax: number = 0;
   shapeContainer: Container;
   graphic?: Container = undefined;
-  graphicRaw?: Graphics = undefined;
+  graphicRaw?: Sprite = undefined;
   healthBar?: Graphics = undefined;
   healthBarBackground?: Graphics = undefined;
   x: number;
@@ -89,7 +89,8 @@ export class Enemy extends Entity {
     //   .roundRect(0, 0, TILE_WIDTH, TILE_WIDTH, 12)
     //   .fill(colors.MAROON);
     shapeContainer.x =
-      X_OFFSET + (this.x * TILE_WIDTH + Math.floor(Math.random() * MAX_COLUMN));
+      X_OFFSET +
+      (this.x * TILE_WIDTH + Math.floor((Math.random() * TILE_WIDTH) / 16));
     shapeContainer.y = Y_OFFSET + this.y * TILE_WIDTH;
     shapeContainer.addChild(shape);
     this.graphic = shapeContainer;
@@ -198,7 +199,7 @@ export class Tower extends Entity {
     this.healthBar!.width =
       this.healthBarBackground!.width * (this.health / this.healthMax);
   }
-  async render() {
+  render(): Container {
     let shapeContainer = this.shapeContainer;
     const catSheet = Texture.from("cat");
     const catTexture = new Texture({
@@ -421,7 +422,7 @@ export class GameSystem {
       anchor: { x: 0.5, y: 0.5 },
     });
     this.leftText = new Text({
-      text: "Left (in Level): Unknown",
+      text: "Hogs left in Level: Unknown",
       style: {
         fontFamily: "Grandstander ExtraBold",
         fontSize: 18,
@@ -436,7 +437,7 @@ export class GameSystem {
     });
 
     this.leftInWaveText = new Text({
-      text: "Left (in Wave): Unknown",
+      text: "Hogs left: Unknown",
       style: {
         fontFamily: "Grandstander ExtraBold",
         fontSize: 18,
@@ -456,6 +457,7 @@ export class GameSystem {
     // TODO: Randomise type of hog with probability
     const hog = new Hog({ x, y });
     hog.health = Math.floor(hog.health * Math.pow(1.1, this.level - 1));
+    hog.healthMax = hog.health;
     this.container.addChild(hog.render());
     this.hogsPerRow[y] = this.hogsPerRow[y] || [];
     this.hogsPerRow[y].push(hog);
@@ -493,7 +495,7 @@ export class GameSystem {
       this.spawnHogs(n);
       this.hogsLeftInLevel -= n;
       this.hogsLeftInWave -= n;
-      this.timeToNextSpawn = 3_000 / ticker.speed;
+      this.timeToNextSpawn = 3_000;
       this.updateLeftText();
       this.updateLeftInWaveText();
     }
@@ -527,10 +529,10 @@ export class GameSystem {
     this.levelText.text = `Level: ${this.level}`;
   }
   updateLeftText() {
-    this.leftText.text = `Left (in Level): ${this.hogsLeftInLevel}`;
+    this.leftText.text = `Hogs left in level: ${this.hogsLeftInLevel}`;
   }
   updateLeftInWaveText() {
-    this.leftInWaveText.text = `Left (in Wave): ${this.hogsLeftInWave}`;
+    this.leftInWaveText.text = `Hogs left: ${this.hogsLeftInWave}`;
   }
 }
 
