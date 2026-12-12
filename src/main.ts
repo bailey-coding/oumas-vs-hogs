@@ -154,20 +154,22 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
   const t = new tower({ x, y });
   if (player.money - t.cost < 0) {
     // TODO: Show this error to our user
-    throw new Error(`Player can't afford tower. Cost = ${t.cost}`);
+    console.log(`Player can't afford tower. Cost = ${t.cost}`);
+    return;
+  }
+  if (towersPerRow[y][x] !== undefined) {
+    // TODO: Show this error to our user
+    console.log(`Tower already exists at position ${x}, ${y}`);
+    return;
   }
   player.money -= t.cost;
   gameSystem.updateMoneyText();
   container.addChild(t.render());
   towersPerRow[y] = towersPerRow[y] || {};
-  if (towersPerRow[y][x] !== undefined) {
-    // TODO: Show this error to our user
-    throw new Error(`Tower already exists at position ${x}, ${y}`);
-  }
   towersPerRow[y][x] = t;
   t.xText!.eventMode = "static";
   t.xText!.on("pointerdown", (_event) => {
-    delete towersPerRow[y][x];
+    delete towersPerRow[t.y][t.x];
     t.graphic?.removeFromParent();
     // player.money += t.cost / 2;
     // updateMoneyText(player.money);
@@ -394,7 +396,7 @@ for (let i = 0; i < MAX_COLUMN * MAX_ROW; i++) {
       Math.floor(event.global.y / TILE_WIDTH),
     );
     // Why -1, -1, good question?
-    await buildTower(player, Tower3, x, y);
+    buildTower(player, Tower3, x, y);
   });
   container.addChild(shapeContainer);
 }
@@ -407,21 +409,21 @@ gameSystem.updateLeftText();
 gameSystem.updateLeftInWaveText();
 updateHogsLeft();
 
-await buildTower(player, Tower1, 0, 0);
-await buildTower(player, Tower1, 1, 0);
-await buildTower(player, Tower1, 0, 1);
-await buildTower(player, Tower2, 0, 2);
-await buildTower(player, Tower3, 0, 3);
-await buildTower(player, Tower1, 0, 4);
-await buildTower(player, Tower1, 5, 4);
+buildTower(player, Tower1, 0, 0);
+buildTower(player, Tower1, 1, 0);
+buildTower(player, Tower1, 0, 1);
+buildTower(player, Tower2, 0, 2);
+buildTower(player, Tower3, 0, 3);
+buildTower(player, Tower1, 0, 4);
+buildTower(player, Tower1, 5, 4);
 // await buildTower(player, Tower1, 12, 4);
 // await buildTower(player, Tower3, 0, 5);
 // await buildTower(player, Tower3, 1, 5);
 // await buildTower(player, Tower3, 0, 6);
 // await buildTower(player, Tower3, 1, 6);
 
-await buildTower(player, Tower3, 1, 1);
-await buildTower(player, Tower3, 1, 4);
+buildTower(player, Tower3, 1, 1);
+buildTower(player, Tower3, 1, 4);
 
 ticker.add(gameSystem.update, gameSystem, UPDATE_PRIORITY.HIGH); // runs first
 ticker.add(physics.update, physics, UPDATE_PRIORITY.HIGH); // runs first
