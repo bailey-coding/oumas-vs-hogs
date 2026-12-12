@@ -90,7 +90,8 @@ export class Enemy extends Entity {
     //   .fill(colors.MAROON);
     shapeContainer.x =
       X_OFFSET +
-      (this.x * TILE_WIDTH + Math.floor((Math.random() * TILE_WIDTH) / 16));
+      this.x * TILE_WIDTH +
+      Math.floor((Math.random() * TILE_WIDTH) / 16);
     shapeContainer.y = Y_OFFSET + this.y * TILE_WIDTH;
     shapeContainer.addChild(shape);
     this.graphic = shapeContainer;

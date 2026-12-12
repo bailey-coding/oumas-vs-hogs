@@ -179,11 +179,10 @@ let projectiles: Projectile[] = [];
 ticker.add((t) => {
   for (const [yRaw, towers] of Object.entries(towersPerRow)) {
     const y = yRaw as unknown as number;
-    for (const [xRaw, tower] of Object.entries(towers)) {
-      const x = xRaw as unknown as number;
+    for (const tower of Object.values(towers)) {
       tower.projectileTimerMs -= t.deltaMS;
       const hasTarget = (gameSystem.hogsPerRow[y] || []).some(
-        (hog) => hog.x >= x,
+        (hog) => hog.x >= tower.x,
       );
       if (hasTarget && tower.fire()) {
         const p = new Projectile({ x: tower.x, y: tower.y });
