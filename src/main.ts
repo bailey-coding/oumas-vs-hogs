@@ -194,13 +194,8 @@ function updateHogsLeft() {
 
 function logError(text: string) {
   console.log(text);
-  if (error == "") {
-    error = text;
-    errorTTL = 5_000;
-  } else {
-    error = `${error}. ${text}`;
-  }
-  gameSystem.updateSubStatusText(error);
+  gameSystem.updateSubStatusText(text);
+  errorTTL = 5_000;
 }
 
 function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
@@ -509,16 +504,15 @@ ticker.add(
   UPDATE_PRIORITY.LOW,
 );
 
-let error = "";
 let errorTTL = 0;
-ticker.add(
+app.ticker.add(
   (t) => {
-    if (errorTTL == 0 && error === "") {
+    if (errorTTL <= 0) {
       return;
     }
     errorTTL -= t.deltaMS;
     if (errorTTL <= 0) {
-      error = "";
+      gameSystem.updateSubStatusText("");
       return;
     }
   },
