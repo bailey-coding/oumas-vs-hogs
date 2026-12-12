@@ -39,7 +39,6 @@ import {
   UI,
 } from "./entities.ts";
 import { gameReady, initPlatform, setLoadingProgress } from "./platform.ts";
-import { createScene } from "./scene.ts";
 
 await initPlatform();
 
@@ -124,8 +123,6 @@ await Assets.load(
   "https://pixijs.com/assets/webfont-loader/Grandstander-ExtraBold.ttf",
 );
 await Assets.load("basic_tiles");
-
-app.stage.addChild(createScene(app));
 
 const ticker = new Ticker();
 ticker.maxFPS = 30;
