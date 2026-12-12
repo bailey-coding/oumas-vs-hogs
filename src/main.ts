@@ -192,6 +192,7 @@ function updateHogsLeft() {
   gameSystem.updateLeftInWaveText();
 }
 
+let errorTTL = 0;
 function logError(text: string) {
   console.log(text);
   gameSystem.updateSubStatusText(text);
@@ -504,7 +505,6 @@ ticker.add(
   UPDATE_PRIORITY.LOW,
 );
 
-let errorTTL = 0;
 app.ticker.add(
   (t) => {
     if (errorTTL <= 0) {
