@@ -6,7 +6,6 @@ import {
   Assets,
   Container,
   Graphics,
-  Matrix,
   Rectangle,
   Sprite,
   Texture,
@@ -19,6 +18,8 @@ import { assets } from "./assets.ts";
 import { CartoonTextFilter } from "./CartoonTextFilter.ts";
 import {
   colors,
+  MAX_COLUMN,
+  MAX_ROW,
   MAX_WAVE,
   TILE_WIDTH,
   X_OFFSET,
@@ -62,8 +63,8 @@ app.stage.layout = {
   justifyContent: "center",
 };
 const container = new Container({
-  x: TILE_WIDTH * 1,
-  y: TILE_WIDTH * 3.5,
+  x: TILE_WIDTH * 0,
+  y: TILE_WIDTH * 2.5,
 });
 const parentContainer = new Container({
   x: TILE_WIDTH,
@@ -78,7 +79,7 @@ const parentContainer = new Container({
   },
 });
 const parentShape = new Graphics()
-  .roundRect(0, 0, TILE_WIDTH * 20, TILE_WIDTH * 12)
+  .roundRect(0, 0, TILE_WIDTH * (MAX_COLUMN + 2), TILE_WIDTH * (MAX_ROW + 5))
   .fill(colors.GREY);
 parentContainer.addChild(parentShape);
 // const toolShape = new Graphics()
@@ -149,10 +150,15 @@ async function buildTower(
   x: number,
   y: number,
 ) {
+  if (x >= MAX_COLUMN || y >= MAX_ROW || x < 0 || y < 0) {
+    // TODO: Show this error to our user
+    console.log(`Tower out of bounds: ${x},${y}`);
+    return;
+  }
   const t = new tower({ x, y });
   if (player.money - t.cost < 0) {
     // TODO: Show this error to our user
-    throw new Error(`Player can't afford tower`);
+    throw new Error(`Player can't afford tower. Cost = ${t.cost}`);
   }
   player.money -= t.cost;
   gameSystem.updateMoneyText();
@@ -198,7 +204,7 @@ ticker.add((_ticker) => {
 let time2 = 0;
 let towersPerRow: { [k: number]: { [k: number]: Tower } } = {};
 ticker.add((t) => {
-  time2 = t.deltaMS * 0.005;
+  time2 = t.deltaMS * 0.1;
 
   for (const [yRaw, hogs] of Object.entries(gameSystem.hogsPerRow)) {
     let y = yRaw as unknown as number;
@@ -210,8 +216,8 @@ ticker.add((t) => {
         continue;
       }
       const hog = hogs[i];
-      hogs[i].graphic!.x -=
-        time2 * (2 + Math.floor(Math.random() * (6 - 1 + 1) + 1));
+      hogs[i].graphic!.x -= time2;
+      // hogs[i].graphic!.x -= time2 + Math.floor(Math.random() * 6 + 3);
       hogs[i].x = hogs[i].graphic!.x / TILE_WIDTH;
       for (const [towerXRaw, tower] of Object.entries(
         towersPerRow[hogs[i].y] || {},
@@ -328,7 +334,7 @@ parentContainer.addChild(gameSystem.leftInWaveText);
 
 const leftBGShapeContainer = new Container();
 const leftBGShape = new Graphics()
-  .roundRect(0, 0, TILE_WIDTH * 1, TILE_WIDTH * 7, 8)
+  .roundRect(0, 0, Math.abs(Y_OFFSET), TILE_WIDTH * MAX_ROW, 8)
   .fill("red");
 leftBGShapeContainer.x = 0;
 leftBGShapeContainer.y = Y_OFFSET;
@@ -336,32 +342,24 @@ leftBGShapeContainer.addChild(leftBGShape);
 container.addChild(leftBGShapeContainer);
 const rightBGShapeContainer = new Container();
 const rightBGShape = new Graphics()
-  .roundRect(0, 0, TILE_WIDTH * 1, TILE_WIDTH * 7, 8)
+  .roundRect(0, 0, TILE_WIDTH * 1, TILE_WIDTH * MAX_ROW, 8)
   .fill("black");
-rightBGShapeContainer.x = X_OFFSET + 16 * TILE_WIDTH;
+rightBGShapeContainer.x = X_OFFSET + MAX_COLUMN * TILE_WIDTH;
 rightBGShapeContainer.y = Y_OFFSET;
 rightBGShapeContainer.addChild(rightBGShape);
 rightBGShapeContainer.zIndex = 9;
 container.addChild(rightBGShapeContainer);
-for (let i = 0; i < 16 * 7; i++) {
-  const [x, y] = [i % 16, Math.floor(i / 16)];
+for (let i = 0; i < MAX_COLUMN * MAX_ROW; i++) {
+  const [x, y] = [i % MAX_COLUMN, Math.floor(i / MAX_COLUMN)];
   const shapeContainer = new Container();
-  let texture = await Assets.load("basic_tiles");
-  texture.frame = new Rectangle(16, 16, 16, 16);
-  texture.trim = new Rectangle(16, 16, 16, 16);
-  texture.updateUvs();
+  const grassSheet = Texture.from("basic_tiles");
+  const grassTexture = new Texture({
+    source: grassSheet.source,
+    frame: new Rectangle(16, 16, 16, 16),
+  });
   const shape = new Sprite({
-    texture,
-    pivot: {
-      x: 16,
-      y: 16,
-    },
-    position: {
-      x: 0,
-      y: 0,
-    },
-    scale: 5,
-    anchor: 0,
+    texture: grassTexture,
+    scale: TILE_WIDTH / 16,
   });
   shapeContainer.x = X_OFFSET + x * TILE_WIDTH;
   shapeContainer.y = Y_OFFSET + y * TILE_WIDTH;
@@ -374,7 +372,7 @@ for (let i = 0; i < 16 * 7; i++) {
       Math.floor(event.global.y / TILE_WIDTH),
     );
     // Why -1, -1, good question?
-    await buildTower(player, Tower3, x - 1, y - 1);
+    await buildTower(player, Tower3, x, y);
   });
   container.addChild(shapeContainer);
 }
@@ -398,6 +396,9 @@ await buildTower(player, Tower3, 0, 5);
 await buildTower(player, Tower3, 1, 5);
 await buildTower(player, Tower3, 0, 6);
 await buildTower(player, Tower3, 1, 6);
+
+await buildTower(player, Tower3, 1, 1);
+await buildTower(player, Tower3, 1, 4);
 
 ticker.add(gameSystem.update, gameSystem, UPDATE_PRIORITY.HIGH); // runs first
 ticker.add(physics.update, physics, UPDATE_PRIORITY.HIGH); // runs first

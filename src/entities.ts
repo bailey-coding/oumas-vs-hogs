@@ -1,15 +1,14 @@
 import type { Ticker, Filter } from "pixi.js";
-import {
-  Assets,
-  Container,
-  Graphics,
-  Rectangle,
-  Sprite,
-  Text,
-  Texture,
-} from "pixi.js";
+import { Container, Graphics, Rectangle, Sprite, Text, Texture } from "pixi.js";
 
-import { colors, TILE_WIDTH, X_OFFSET, Y_OFFSET } from "./constants";
+import {
+  colors,
+  MAX_COLUMN,
+  MAX_ROW,
+  TILE_WIDTH,
+  X_OFFSET,
+  Y_OFFSET,
+} from "./constants";
 
 enum Species {
   Unknown,
@@ -75,30 +74,22 @@ export class Enemy extends Entity {
 
   render() {
     const shapeContainer = new Container();
-    const texture = Texture.from("hog");
+    const hogSheet = Texture.from("hog");
     const xOffset = 12;
     const yOffset = 24;
-    texture.frame = new Rectangle(xOffset, 64 + yOffset, 32, 32);
-    texture.trim = new Rectangle(xOffset, 64 + yOffset, 32, 32);
-    texture.updateUvs();
+    const hogTexture = new Texture({
+      source: hogSheet.source,
+      frame: new Rectangle(xOffset, 64 + yOffset, 32, 32),
+    });
     const shape = new Sprite({
-      texture,
-      pivot: {
-        x: xOffset,
-        y: 64 + yOffset,
-      },
-      position: {
-        x: 0,
-        y: 0,
-      },
-      scale: 2.5,
-      anchor: 0,
+      texture: hogTexture,
+      scale: TILE_WIDTH / 32,
     });
     // const shape = new Graphics()
     //   .roundRect(0, 0, TILE_WIDTH, TILE_WIDTH, 12)
     //   .fill(colors.MAROON);
     shapeContainer.x =
-      X_OFFSET + (this.x * TILE_WIDTH + Math.floor(Math.random() * 16));
+      X_OFFSET + (this.x * TILE_WIDTH + Math.floor(Math.random() * MAX_COLUMN));
     shapeContainer.y = Y_OFFSET + this.y * TILE_WIDTH;
     shapeContainer.addChild(shape);
     this.graphic = shapeContainer;
@@ -209,23 +200,14 @@ export class Tower extends Entity {
   }
   async render() {
     let shapeContainer = this.shapeContainer;
-    const texture = Texture.from("cat");
-    // 7 == idle, 15 == attack
-    texture.frame = new Rectangle(0, 32 * 15, 32, 32);
-    texture.trim = new Rectangle(0, 32 * 15, 32, 32);
-    texture.updateUvs();
+    const catSheet = Texture.from("cat");
+    const catTexture = new Texture({
+      source: catSheet.source,
+      frame: new Rectangle(0, 32 * 15, 32, 32),
+    });
     const shape = new Sprite({
-      texture,
-      pivot: {
-        x: 0,
-        y: 32 * 15,
-      },
-      position: {
-        x: 0,
-        y: 0,
-      },
-      scale: 2.5,
-      anchor: 0,
+      texture: catTexture,
+      scale: TILE_WIDTH / 32,
     });
     shapeContainer.x = X_OFFSET + this.x * TILE_WIDTH;
     shapeContainer.y = Y_OFFSET + this.y * TILE_WIDTH;
@@ -470,7 +452,7 @@ export class GameSystem {
   }
 
   spawnHog(row: number) {
-    const [x, y] = [16, row];
+    const [x, y] = [MAX_COLUMN, row];
     // TODO: Randomise type of hog with probability
     const hog = new Hog({ x, y });
     this.container.addChild(hog.render());
@@ -480,7 +462,7 @@ export class GameSystem {
 
   spawnHogs(n: number) {
     for (let i = 0; i < n; i++) {
-      const row = Math.floor(Math.random() * 7);
+      const row = Math.floor(Math.random() * MAX_ROW);
       this.spawnHog(row);
     }
   }

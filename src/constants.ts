@@ -12,6 +12,13 @@ export const colors = {
 
 export const MAX_WAVE = 3;
 
-export const TILE_WIDTH = 80;
-export const X_OFFSET = 80;
-export const Y_OFFSET = -160;
+// export const TILE_WIDTH = 80;
+export const TILE_WIDTH = 128;
+export const X_OFFSET = TILE_WIDTH;
+// export const Y_OFFSET = -TILE_WIDTH * 2;
+export const Y_OFFSET = -TILE_WIDTH * 1;
+
+// export const MAX_COLUMN = 16;
+// export const MAX_ROW = 7;
+export const MAX_COLUMN = 10;
+export const MAX_ROW = 5;
