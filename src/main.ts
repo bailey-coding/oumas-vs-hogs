@@ -1,4 +1,3 @@
-import "@pixi/3d";
 import "@pixi/layout";
 import "@pixi/sound";
 import {

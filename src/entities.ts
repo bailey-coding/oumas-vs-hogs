@@ -1,6 +1,7 @@
-import type { Ticker, Filter } from "pixi.js";
-import { Container, Graphics, Rectangle, Sprite, Text, Texture } from "pixi.js";
+import type { Ticker, Filter, Texture } from "pixi.js";
+import { Container, Graphics, Rectangle, Sprite, Text } from "pixi.js";
 
+import { loadTextures } from "./assets";
 import {
   colors,
   MAX_COLUMN,
@@ -70,25 +71,8 @@ export class Enemy extends Entity {
 
   constructor(opts: EntityOpts) {
     super(opts);
-    const sheet = Texture.from("hog");
-    const xOffset = 12;
-    const yOffset = 24;
-    this.idleTextures = [];
-    for (let i = 0; i < 4; i++) {
-      const texture = new Texture({
-        source: sheet.source,
-        frame: new Rectangle(i * 64 + xOffset, 64 + yOffset, 32, 32),
-      });
-      this.idleTextures.push(texture);
-    }
-    const attackSheet = Texture.from("hog_attack");
-    for (let i = 0; i < 5; i++) {
-      const texture = new Texture({
-        source: attackSheet.source,
-        frame: new Rectangle(i * 64 + xOffset, 64 + yOffset, 32, 32),
-      });
-      this.attackTextures.push(texture);
-    }
+    this.idleTextures = loadTextures()["hog_idle"];
+    this.attackTextures = loadTextures()["hog_idle"];
   }
 
   takeDamage(n: number) {
@@ -202,22 +186,8 @@ export class Tower extends Entity {
     // console.log(
     //   `${this.constructor.name}: ${this.projectileCooldownMs} ${this.projectilesPerSecond} ${this.cost}`,
     // );
-    const catSheet = Texture.from("cat");
-    this.idleTextures = [];
-    for (let i = 0; i < 4; i++) {
-      const catTexture = new Texture({
-        source: catSheet.source,
-        frame: new Rectangle(i + i * 32, 32 * 6, 32, 32),
-      });
-      this.idleTextures.push(catTexture);
-    }
-    for (let i = 0; i < 5; i++) {
-      const catTexture = new Texture({
-        source: catSheet.source,
-        frame: new Rectangle(i + i * 32, 32 * 15, 32, 32),
-      });
-      this.attackTextures.push(catTexture);
-    }
+    this.idleTextures = loadTextures()["cat_idle"];
+    this.attackTextures = loadTextures()["cat_attack"];
   }
   canFire() {
     if (this.projectileTimerMs < 0) {
