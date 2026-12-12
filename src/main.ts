@@ -244,13 +244,13 @@ let time = 0;
 ticker.add((t) => {
   // time += ticker.deltaTime * 0.02;
   // time = ticker.deltaTime * 0.02;
-  time = t.deltaMS * 0.01;
+  time = t.deltaMS * 0.02;
 
   let newProjectiles = [];
   for (let i = 0; i < projectiles.length; i++) {
     // projectiles[i].y = Math.sin(time + i * 0.8) * 40;
     const graphic = projectiles[i].graphic;
-    graphic.x += time * (TILE_WIDTH / 2);
+    graphic.x += time * (TILE_WIDTH / 4);
     // graphic.rotation +=
     //   0.005 * ticker.deltaMS + Math.floor((Math.random() * 6) / 10);
 
@@ -404,6 +404,6 @@ ticker.add(physics.update, physics, UPDATE_PRIORITY.HIGH); // runs first
 ticker.add(render.update, render, UPDATE_PRIORITY.NORMAL); // runs second
 ticker.add(ui.update, ui, UPDATE_PRIORITY.LOW); // runs last
 ticker.start();
-ticker.speed = 4;
+// ticker.speed = 4;
 
 gameReady(app);

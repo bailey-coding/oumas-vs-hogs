@@ -17,9 +17,15 @@
   - [x] Hogs spawning
   - [ ] Different strength hogs
 - [ ] Base sprites / textures
-  - [ ] Basic ground
-  - [ ] Basic hog
-  - [ ] Basic tower
+  - [x] Basic ground
+  - [x] Basic hog
+  - [x] Basic tower
+  - [ ] Animate hog
+  - [ ] Animate tower
+- [ ] Menu
+  - [ ] Play
+  - [ ] How to Play
+  - [ ] Credits
 - [ ] Features
   - [ ] Building
   - [x] Levels

@@ -76,20 +76,22 @@ export class Enemy extends Entity {
   render() {
     const shapeContainer = new Container();
     const texture = Texture.from("hog");
-    texture.frame = new Rectangle(0, 64, 64, 64);
-    texture.trim = new Rectangle(0, 64, 64, 64);
+    const xOffset = 12;
+    const yOffset = 24;
+    texture.frame = new Rectangle(xOffset, 64 + yOffset, 32, 32);
+    texture.trim = new Rectangle(xOffset, 64 + yOffset, 32, 32);
     texture.updateUvs();
     const shape = new Sprite({
       texture,
       pivot: {
-        x: 0,
-        y: 64,
+        x: xOffset,
+        y: 64 + yOffset,
       },
       position: {
         x: 0,
         y: 0,
       },
-      scale: 1.25,
+      scale: 2.5,
       anchor: 0,
     });
     // const shape = new Graphics()
