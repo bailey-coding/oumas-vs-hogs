@@ -201,6 +201,9 @@ function logError(text: string) {
 }
 
 function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
+  if (gameOver) {
+    return;
+  }
   if (x >= MAX_COLUMN || y >= MAX_ROW || x < 0 || y < 0) {
     logError(`Tower out of bounds: ${x},${y}`);
     return;
@@ -228,6 +231,7 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
   });
 }
 let projectiles: Projectile[] = [];
+let gameOver = false;
 ticker.add((t) => {
   for (const [yRaw, towers] of Object.entries(towersPerRow)) {
     const y = yRaw as unknown as number;
@@ -291,6 +295,7 @@ ticker.add((t) => {
       // hogs[i].graphic!.rotation += 0.1 * ticker.deltaTime;
       if (hogs[i].x < 0) {
         // hogs[i].graphic!.removeFromParent();
+        gameOver = true;
         gameSystem.updateStatusText("Game over!");
         ticker.stop();
       } else {
@@ -558,7 +563,9 @@ const resume = () => {
   menu.hide();
   started = true;
   menu.setPlayLabel("Resume");
-  ticker.start();
+  if (!gameOver) {
+    ticker.start();
+  }
 };
 const menu = new MenuScene(app, filter, {
   play: resume,
