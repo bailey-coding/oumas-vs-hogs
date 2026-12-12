@@ -217,7 +217,7 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
   const t = new tower({ x, y });
   let cost = tower.cost - tower.cost * discount;
   if (player.money - cost < 0) {
-    logError(`Player can't afford tower. Cost = ${tower.cost}`);
+    logError(`Player can't afford tower. Cost = ${cost}`);
     return;
   }
   if (towersPerRow[y] !== undefined && towersPerRow[y][x] !== undefined) {
@@ -317,13 +317,13 @@ let time = 0;
 ticker.add((t) => {
   // time += ticker.deltaTime * 0.02;
   // time = ticker.deltaTime * 0.02;
-  time = t.deltaMS * 0.02;
+  time = t.deltaMS * 0.08;
 
   let newProjectiles = [];
   for (let i = 0; i < projectiles.length; i++) {
     // projectiles[i].y = Math.sin(time + i * 0.8) * 40;
     const graphic = projectiles[i].graphic;
-    graphic.x += time * (TILE_WIDTH / 4);
+    graphic.x += time * (TILE_WIDTH / 16);
     // graphic.rotation +=
     //   0.005 * ticker.deltaMS + Math.floor((Math.random() * 6) / 10);
 
@@ -336,7 +336,7 @@ ticker.add((t) => {
       const hog = gameSystem.hogsPerRow[projectiles[i].y][index];
       const hogGraphic = hog.graphic!;
       if (
-        graphic.x >= hogGraphic.x - hogGraphic.width / 2 &&
+        graphic.x >= hogGraphic.x &&
         graphic.x <= hogGraphic.x + hogGraphic.width
       ) {
         hog.takeDamage(projectiles[i].damage);
@@ -391,6 +391,7 @@ ticker.add((t) => {
                   }
                 }
                 gameSystem.updateLevelText();
+                ticker.stop();
                 if (gameSystem.level % 3 == 0) {
                   bingoNight.show();
                 } else {
@@ -430,6 +431,7 @@ parentContainer.addChild(gameSystem.subStatusText);
 parentContainer.addChild(gameSystem.totalText);
 parentContainer.addChild(gameSystem.leftText);
 parentContainer.addChild(gameSystem.leftInWaveText);
+parentContainer.addChild(gameSystem.discountText);
 
 const leftBGShapeContainer = new Container();
 const leftBGShape = new Graphics()
@@ -479,7 +481,7 @@ let timeOfLastUpdate = 0;
 ticker.add(
   (t) => {
     timeOfLastUpdate += t.deltaMS;
-    if (timeOfLastUpdate < 400) {
+    if (timeOfLastUpdate < 200) {
       return;
     }
     for (const towers of Object.values(towersPerRow)) {
@@ -600,7 +602,8 @@ const coupon = new CouponScene(app, filter, {
   },
   spin: () => {
     coupon.setOutcomeText("You won 10% off!");
-    discount = 0.2;
+    discount = 0.1;
+    gameSystem.updateDiscountText(discount * 100);
   },
 });
 const bingoNight = new BingoNightScene(app, filter, {
@@ -611,6 +614,7 @@ const bingoNight = new BingoNightScene(app, filter, {
   next: () => {
     bingoNight.setOutcomeText("You won 20% off!");
     discount = 0.2;
+    gameSystem.updateDiscountText(discount * 100);
   },
 });
 app.stage.addChild(menu.view, credits.view, coupon.view, bingoNight.view);
@@ -619,7 +623,12 @@ menu.show();
 // bingoNight.show();
 
 window.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape" || credits.view.visible) {
+  if (
+    e.key !== "Escape" ||
+    credits.view.visible ||
+    coupon.view.visible ||
+    bingoNight.view.visible
+  ) {
     return;
   }
   if (menu.view.visible) {

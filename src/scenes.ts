@@ -152,11 +152,13 @@ export class CouponScene extends Overlay {
 
   setOutcomeText(text: string) {
     this.outcome.text = text;
+    this.spin.enabled = false;
     this.continue.enabled = true;
   }
 
   reset() {
     this.outcome.text = "";
+    this.spin.enabled = true;
     this.continue.enabled = false;
   }
 }
@@ -184,11 +186,13 @@ export class BingoNightScene extends Overlay {
 
   setOutcomeText(text: string) {
     this.outcome.text = text;
+    this.next.enabled = false;
     this.continue.enabled = true;
   }
 
   reset() {
     this.outcome.text = "";
+    this.next.enabled = true;
     this.continue.enabled = false;
   }
 }

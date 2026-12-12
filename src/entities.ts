@@ -332,6 +332,7 @@ export class GameSystem {
   levelText: Text;
   waveText: Text;
   subStatusText: Text;
+  discountText: Text;
   totalText: Text;
   leftText: Text;
   leftInWaveText: Text;
@@ -417,6 +418,20 @@ export class GameSystem {
       },
       x: (parentContainer.width / 12) * 4,
       y: TILE_WIDTH,
+      anchor: { x: 0.5, y: 0.5 },
+    });
+    this.discountText = new Text({
+      text: "Discount: 0",
+      style: {
+        fontFamily: "Grandstander ExtraBold",
+        fontSize: 48,
+        fill: 0xffffff,
+        padding: 0,
+        filters: [filter],
+        fontWeight: "800",
+      },
+      x: (parentContainer.width / 12) * 8,
+      y: TILE_WIDTH * (MAX_ROW + 2.1),
       anchor: { x: 0.5, y: 0.5 },
     });
     this.totalText = new Text({
@@ -551,6 +566,13 @@ export class GameSystem {
   }
   updateLeftInWaveText() {
     this.leftInWaveText.text = `Hogs left: ${this.hogsLeftInWave + this.hogsAlive()}`;
+  }
+  updateDiscountText(text: number) {
+    if (text == 0) {
+      this.discountText.text = `Discount: 0`;
+      return;
+    }
+    this.discountText.text = `Discount: ${text}% off`;
   }
 }
 
