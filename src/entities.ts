@@ -528,11 +528,14 @@ export class GameSystem {
   updateLevelText() {
     this.levelText.text = `Level: ${this.level}`;
   }
+  hogsAlive() {
+    return Object.values(this.hogsPerRow).reduce((n, row) => n + row.length, 0);
+  }
   updateLeftText() {
-    this.leftText.text = `Hogs left in level: ${this.hogsLeftInLevel}`;
+    this.leftText.text = `Hogs left in level: ${this.hogsLeftInLevel + this.hogsAlive()}`;
   }
   updateLeftInWaveText() {
-    this.leftInWaveText.text = `Hogs left: ${this.hogsLeftInWave}`;
+    this.leftInWaveText.text = `Hogs left: ${this.hogsLeftInWave + this.hogsAlive()}`;
   }
 }
 
