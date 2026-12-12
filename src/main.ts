@@ -238,7 +238,7 @@ ticker.add((t) => {
       }
       // hogs[i].graphic!.rotation += 0.1 * ticker.deltaTime;
       if (hogs[i].x < 0) {
-        hogs[i].graphic!.removeFromParent();
+        // hogs[i].graphic!.removeFromParent();
         gameSystem.updateStatusText("Game over!");
         ticker.stop();
       } else {
@@ -403,6 +403,38 @@ for (let i = 0; i < MAX_COLUMN * MAX_ROW; i++) {
   });
   container.addChild(shapeContainer);
 }
+
+let timeOfLastUpdate = 0;
+ticker.add(
+  (t) => {
+    timeOfLastUpdate += t.deltaMS;
+    if (timeOfLastUpdate < 400) {
+      return;
+    }
+    for (const towers of Object.values(towersPerRow)) {
+      for (const tower of Object.values(towers)) {
+        if (tower.attackTimerMs > 0) {
+          tower.attackTimerMs -= timeOfLastUpdate;
+          tower.graphicRaw!.texture =
+            tower.attackCatTextures[
+              (tower.attackCatTextures.indexOf(tower.graphicRaw!.texture) + 1) %
+                tower.attackCatTextures.length
+            ];
+        } else {
+          tower.attackTimerMs = 0;
+          tower.graphicRaw!.texture =
+            tower.catTextures[
+              (tower.catTextures.indexOf(tower.graphicRaw!.texture) + 1) %
+                tower.catTextures.length
+            ];
+        }
+      }
+    }
+    timeOfLastUpdate = 0;
+  },
+  undefined,
+  UPDATE_PRIORITY.LOW,
+);
 
 gameSystem.updateMoneyText();
 gameSystem.updateLevelText();

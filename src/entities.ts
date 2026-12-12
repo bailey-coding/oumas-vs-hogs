@@ -166,8 +166,12 @@ export class Tower extends Entity {
   projectilesPerSecond: number = 0.5;
   projectileCooldownMs: number;
   projectileTimerMs = 0;
+  attackCooldownMs = 800;
+  attackTimerMs = 0;
   cost: number = 100;
   xText?: Text;
+  catTextures: Texture[] = [];
+  attackCatTextures: Texture[] = [];
   constructor(opts: TowerOpts) {
     opts = opts || {};
     opts.health = opts.health || 100;
@@ -179,6 +183,22 @@ export class Tower extends Entity {
     // console.log(
     //   `${this.constructor.name}: ${this.projectileCooldownMs} ${this.projectilesPerSecond} ${this.cost}`,
     // );
+    const catSheet = Texture.from("cat");
+    this.catTextures = [];
+    for (let i = 0; i < 4; i++) {
+      const catTexture = new Texture({
+        source: catSheet.source,
+        frame: new Rectangle(i + i * 32, 32 * 6, 32, 32),
+      });
+      this.catTextures.push(catTexture);
+    }
+    for (let i = 0; i < 5; i++) {
+      const catTexture = new Texture({
+        source: catSheet.source,
+        frame: new Rectangle(i + i * 32, 32 * 15, 32, 32),
+      });
+      this.attackCatTextures.push(catTexture);
+    }
   }
   canFire() {
     if (this.projectileTimerMs < 0) {
@@ -189,6 +209,7 @@ export class Tower extends Entity {
   fire() {
     if (this.canFire()) {
       this.projectileTimerMs = this.projectileCooldownMs;
+      this.attackTimerMs = this.attackCooldownMs;
       return true;
     }
     return false;
@@ -200,13 +221,9 @@ export class Tower extends Entity {
   }
   render(): Container {
     let shapeContainer = this.shapeContainer;
-    const catSheet = Texture.from("cat");
-    const catTexture = new Texture({
-      source: catSheet.source,
-      frame: new Rectangle(0, 32 * 15, 32, 32),
-    });
     const shape = new Sprite({
-      texture: catTexture,
+      texture:
+        this.catTextures[Math.floor(Math.random() * this.catTextures.length)],
       scale: TILE_WIDTH / 32,
     });
     shapeContainer.x = X_OFFSET + this.x * TILE_WIDTH;
