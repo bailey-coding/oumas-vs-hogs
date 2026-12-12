@@ -16,6 +16,7 @@ export function makeButton(label: string, onPress: () => void, filter: Filter) {
     defaultView: buttonView("#40a02b"),
     hoverView: buttonView("#4ebb35"),
     pressedView: buttonView("#2e7b1c"),
+    disabledView: buttonView("#0f3c05"),
     text: new Text({
       text: label,
       style: {
@@ -124,5 +125,70 @@ export class CreditsScene extends Overlay {
       title(lines.join("\n"), filter, 20),
       makeButton("Back", on.back, filter),
     ]);
+  }
+}
+
+export class CouponScene extends Overlay {
+  private readonly outcome: Text;
+  private readonly spin: FancyButton;
+  private readonly continue: FancyButton;
+  constructor(
+    app: Application,
+    filter: Filter,
+    on: { play(): void; spin(): void },
+  ) {
+    super(app);
+    this.outcome = title("", filter, 48);
+    this.spin = makeButton("Spin", on.spin, filter);
+    this.continue = makeButton("Continue", on.play, filter);
+    this.continue.enabled = false;
+    this.stack([
+      title("Coupon Wheel", filter),
+      this.outcome,
+      this.spin,
+      this.continue,
+    ]);
+  }
+
+  setOutcomeText(text: string) {
+    this.outcome.text = text;
+    this.continue.enabled = true;
+  }
+
+  reset() {
+    this.outcome.text = "";
+    this.continue.enabled = false;
+  }
+}
+export class BingoNightScene extends Overlay {
+  private readonly outcome: Text;
+  private readonly next: FancyButton;
+  private readonly continue: FancyButton;
+  constructor(
+    app: Application,
+    filter: Filter,
+    on: { play(): void; next(): void },
+  ) {
+    super(app);
+    this.outcome = title("", filter, 48);
+    this.next = makeButton("Next", on.next, filter);
+    this.continue = makeButton("Continue", on.play, filter);
+    this.continue.enabled = false;
+    this.stack([
+      title("Bingo Night!", filter),
+      this.outcome,
+      this.next,
+      this.continue,
+    ]);
+  }
+
+  setOutcomeText(text: string) {
+    this.outcome.text = text;
+    this.continue.enabled = true;
+  }
+
+  reset() {
+    this.outcome.text = "";
+    this.continue.enabled = false;
   }
 }

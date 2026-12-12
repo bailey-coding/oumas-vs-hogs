@@ -40,7 +40,12 @@ import {
   UI,
 } from "./entities.ts";
 import { gameReady, initPlatform, setLoadingProgress } from "./platform.ts";
-import { MenuScene, CreditsScene } from "./scenes.ts";
+import {
+  MenuScene,
+  CreditsScene,
+  CouponScene,
+  BingoNightScene,
+} from "./scenes.ts";
 
 await initPlatform();
 
@@ -199,6 +204,7 @@ function logError(text: string) {
   gameSystem.updateSubStatusText(text);
   errorTTL = 5_000;
 }
+let discount = 0;
 
 function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
   if (gameOver) {
@@ -209,7 +215,8 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
     return;
   }
   const t = new tower({ x, y });
-  if (player.money - tower.cost < 0) {
+  let cost = tower.cost - tower.cost * discount;
+  if (player.money - cost < 0) {
     logError(`Player can't afford tower. Cost = ${tower.cost}`);
     return;
   }
@@ -217,7 +224,7 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
     logError(`Tower already exists at position ${x}, ${y}`);
     return;
   }
-  player.money -= tower.cost;
+  player.money -= cost;
   gameSystem.updateMoneyText();
   container.addChild(t.render());
   towersPerRow[y] = towersPerRow[y] || {};
@@ -252,7 +259,8 @@ ticker.add((t) => {
 let time2 = 0;
 let towersPerRow: { [k: number]: { [k: number]: Tower } } = {};
 ticker.add((t) => {
-  time2 = t.deltaMS * 0.1;
+  // time2 = t.deltaMS * 0.1;
+  time2 = t.deltaMS * 0.05;
 
   for (const [yRaw, hogs] of Object.entries(gameSystem.hogsPerRow)) {
     let y = yRaw as unknown as number;
@@ -383,6 +391,11 @@ ticker.add((t) => {
                   }
                 }
                 gameSystem.updateLevelText();
+                if (gameSystem.level % 3 == 0) {
+                  bingoNight.show();
+                } else {
+                  coupon.show();
+                }
               }
               gameSystem.timeToNextSpawn = 10_000;
               gameSystem.updateWaveText();
@@ -554,11 +567,13 @@ ticker.add(gameSystem.update, gameSystem, UPDATE_PRIORITY.HIGH); // runs first
 ticker.add(physics.update, physics, UPDATE_PRIORITY.HIGH); // runs first
 ticker.add(render.update, render, UPDATE_PRIORITY.NORMAL); // runs second
 ticker.add(ui.update, ui, UPDATE_PRIORITY.LOW); // runs last
-ticker.speed = 4;
+// ticker.speed = 4;
 
 let started = false;
 const resume = () => {
   menu.hide();
+  coupon.hide();
+  bingoNight.hide();
   started = true;
   menu.setPlayLabel("Resume");
   if (!gameOver) {
@@ -578,8 +593,30 @@ const credits = new CreditsScene(app, filter, {
     menu.show();
   },
 });
-app.stage.addChild(menu.view, credits.view);
+const coupon = new CouponScene(app, filter, {
+  play: () => {
+    coupon.reset();
+    resume();
+  },
+  spin: () => {
+    coupon.setOutcomeText("You won 10% off!");
+    discount = 0.2;
+  },
+});
+const bingoNight = new BingoNightScene(app, filter, {
+  play: () => {
+    bingoNight.reset();
+    resume();
+  },
+  next: () => {
+    bingoNight.setOutcomeText("You won 20% off!");
+    discount = 0.2;
+  },
+});
+app.stage.addChild(menu.view, credits.view, coupon.view, bingoNight.view);
 menu.show();
+// coupon.show();
+// bingoNight.show();
 
 window.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || credits.view.visible) {
