@@ -23,9 +23,9 @@
   - [x] Animate hog
   - [x] Animate cat
 - [ ] Menu
-  - [ ] Play
+  - [x] Play
   - [ ] How to Play
-  - [ ] Credits
+  - [x] Credits
 - [ ] Features
   - [x] Building
   - [x] Levels

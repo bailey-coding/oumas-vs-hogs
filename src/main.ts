@@ -40,6 +40,7 @@ import {
   UI,
 } from "./entities.ts";
 import { gameReady, initPlatform, setLoadingProgress } from "./platform.ts";
+import { MenuScene, CreditsScene } from "./scenes.ts";
 
 await initPlatform();
 
@@ -548,7 +549,45 @@ ticker.add(gameSystem.update, gameSystem, UPDATE_PRIORITY.HIGH); // runs first
 ticker.add(physics.update, physics, UPDATE_PRIORITY.HIGH); // runs first
 ticker.add(render.update, render, UPDATE_PRIORITY.NORMAL); // runs second
 ticker.add(ui.update, ui, UPDATE_PRIORITY.LOW); // runs last
-ticker.start();
 ticker.speed = 4;
+
+// ticker.start();
+
+let started = false;
+const resume = () => {
+  menu.hide();
+  started = true;
+  menu.setPlayLabel("Resume");
+  ticker.start();
+};
+const menu = new MenuScene(app, filter, {
+  play: resume,
+  credits: () => {
+    menu.hide();
+    credits.show();
+  },
+});
+const credits = new CreditsScene(app, filter, {
+  back: () => {
+    credits.hide();
+    menu.show();
+  },
+});
+app.stage.addChild(menu.view, credits.view);
+menu.show();
+
+window.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || credits.view.visible) {
+    return;
+  }
+  if (menu.view.visible) {
+    if (started) {
+      resume();
+    }
+  } else {
+    ticker.stop();
+    menu.show();
+  }
+});
 
 gameReady(app);
