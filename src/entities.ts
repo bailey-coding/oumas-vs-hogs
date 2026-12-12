@@ -349,7 +349,7 @@ export class GameSystem {
     this.filter = filter;
     this.player = player;
     this.statusText = new Text({
-      text: "Status: Unknown",
+      text: "",
       style: {
         fontFamily: "Grandstander ExtraBold",
         fontSize: 36,

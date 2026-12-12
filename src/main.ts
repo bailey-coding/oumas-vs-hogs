@@ -556,8 +556,6 @@ ticker.add(render.update, render, UPDATE_PRIORITY.NORMAL); // runs second
 ticker.add(ui.update, ui, UPDATE_PRIORITY.LOW); // runs last
 ticker.speed = 4;
 
-// ticker.start();
-
 let started = false;
 const resume = () => {
   menu.hide();
