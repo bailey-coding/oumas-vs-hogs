@@ -6,9 +6,9 @@ import source from "./cartoonText.wgsl?raw";
 
 const defaultOptions = {
   thickness: 1,
-  borderColor: 0xffffff,
-  topColor: 0xed427c,
-  bottomColor: 0xe91e63,
+  borderColor: "#eff1f5",
+  topColor: "#40a02b",
+  bottomColor: "#2c751c",
 };
 
 /**

@@ -1,27 +1,27 @@
 import { FancyButton } from "@pixi/ui";
-import type { Filter, Application } from "pixi.js";
+import type { Filter, Application, ColorSource } from "pixi.js";
 import { Container, Graphics, Text } from "pixi.js";
 
 const FONT = "Grandstander ExtraBold";
 
-function buttonView(color: number) {
+function buttonView(color: ColorSource) {
   return new Graphics()
     .roundRect(0, 0, 280, 72, 16)
     .fill(color)
-    .stroke({ width: 4, color: 0x000000 });
+    .stroke({ width: 4, color: "#000000" });
 }
 
 export function makeButton(label: string, onPress: () => void, filter: Filter) {
   const button = new FancyButton({
-    defaultView: buttonView(0x8b1e1e),
-    hoverView: buttonView(0xa52a2a),
-    pressedView: buttonView(0x6b1515),
+    defaultView: buttonView("#40a02b"),
+    hoverView: buttonView("#4ebb35"),
+    pressedView: buttonView("#2e7b1c"),
     text: new Text({
       text: label,
       style: {
         fontFamily: FONT,
         fontSize: 32,
-        fill: 0xffffff,
+        fill: "#eff1f5",
         fontWeight: "800",
         filters: [filter],
       },
@@ -53,7 +53,7 @@ export class Overlay {
     this.backdrop
       .clear()
       .rect(0, 0, width, height)
-      .fill({ color: 0x0000000, alpha: 0.75 });
+      .fill({ color: 0x000000, alpha: 0.75 });
     this.content.position.set(width / 2, height / 2);
   }
 
@@ -80,7 +80,7 @@ function title(text: string, filter: Filter, fontSize = 64) {
     style: {
       fontFamily: FONT,
       fontSize,
-      fill: 0xffffff,
+      fill: "#eff1f5",
       fontWeight: "800",
       filters: [filter],
       align: "center",
@@ -99,6 +99,7 @@ export class MenuScene extends Overlay {
     this.play = makeButton("Play", on.play, filter);
     this.stack([
       title("Oumas vs Hogs", filter),
+      title("Beware of the 30-50 feral hogs!!!", filter, 36),
       this.play,
       makeButton("Credits", on.credits, filter),
     ]);
