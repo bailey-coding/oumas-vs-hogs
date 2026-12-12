@@ -65,6 +65,31 @@ export class Enemy extends Entity {
   health: number = 100;
   speedMax: number = 150;
   damage: number = 30;
+  idleTextures: Texture[] = [];
+  attackTextures: Texture[] = [];
+
+  constructor(opts: EntityOpts) {
+    super(opts);
+    const sheet = Texture.from("hog");
+    const xOffset = 12;
+    const yOffset = 24;
+    this.idleTextures = [];
+    for (let i = 0; i < 4; i++) {
+      const texture = new Texture({
+        source: sheet.source,
+        frame: new Rectangle(i * 64 + xOffset, 64 + yOffset, 32, 32),
+      });
+      this.idleTextures.push(texture);
+    }
+    const attackSheet = Texture.from("hog_attack");
+    for (let i = 0; i < 5; i++) {
+      const texture = new Texture({
+        source: attackSheet.source,
+        frame: new Rectangle(i * 64 + xOffset, 64 + yOffset, 32, 32),
+      });
+      this.attackTextures.push(texture);
+    }
+  }
 
   takeDamage(n: number) {
     this.health -= n;
@@ -74,15 +99,9 @@ export class Enemy extends Entity {
 
   render() {
     const shapeContainer = new Container();
-    const hogSheet = Texture.from("hog");
-    const xOffset = 12;
-    const yOffset = 24;
-    const hogTexture = new Texture({
-      source: hogSheet.source,
-      frame: new Rectangle(xOffset, 64 + yOffset, 32, 32),
-    });
     const shape = new Sprite({
-      texture: hogTexture,
+      texture:
+        this.idleTextures[Math.floor(Math.random() * this.idleTextures.length)],
       scale: TILE_WIDTH / 32,
     });
     // const shape = new Graphics()
@@ -170,8 +189,8 @@ export class Tower extends Entity {
   attackTimerMs = 0;
   cost: number = 100;
   xText?: Text;
-  catTextures: Texture[] = [];
-  attackCatTextures: Texture[] = [];
+  idleTextures: Texture[] = [];
+  attackTextures: Texture[] = [];
   constructor(opts: TowerOpts) {
     opts = opts || {};
     opts.health = opts.health || 100;
@@ -184,20 +203,20 @@ export class Tower extends Entity {
     //   `${this.constructor.name}: ${this.projectileCooldownMs} ${this.projectilesPerSecond} ${this.cost}`,
     // );
     const catSheet = Texture.from("cat");
-    this.catTextures = [];
+    this.idleTextures = [];
     for (let i = 0; i < 4; i++) {
       const catTexture = new Texture({
         source: catSheet.source,
         frame: new Rectangle(i + i * 32, 32 * 6, 32, 32),
       });
-      this.catTextures.push(catTexture);
+      this.idleTextures.push(catTexture);
     }
     for (let i = 0; i < 5; i++) {
       const catTexture = new Texture({
         source: catSheet.source,
         frame: new Rectangle(i + i * 32, 32 * 15, 32, 32),
       });
-      this.attackCatTextures.push(catTexture);
+      this.attackTextures.push(catTexture);
     }
   }
   canFire() {
@@ -223,7 +242,7 @@ export class Tower extends Entity {
     let shapeContainer = this.shapeContainer;
     const shape = new Sprite({
       texture:
-        this.catTextures[Math.floor(Math.random() * this.catTextures.length)],
+        this.idleTextures[Math.floor(Math.random() * this.idleTextures.length)],
       scale: TILE_WIDTH / 32,
     });
     shapeContainer.x = X_OFFSET + this.x * TILE_WIDTH;

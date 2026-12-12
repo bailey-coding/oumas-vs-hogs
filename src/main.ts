@@ -416,16 +416,33 @@ ticker.add(
         if (tower.attackTimerMs > 0) {
           tower.attackTimerMs -= timeOfLastUpdate;
           tower.graphicRaw!.texture =
-            tower.attackCatTextures[
-              (tower.attackCatTextures.indexOf(tower.graphicRaw!.texture) + 1) %
-                tower.attackCatTextures.length
+            tower.attackTextures[
+              (tower.attackTextures.indexOf(tower.graphicRaw!.texture) + 1) %
+                tower.attackTextures.length
             ];
         } else {
           tower.attackTimerMs = 0;
           tower.graphicRaw!.texture =
-            tower.catTextures[
-              (tower.catTextures.indexOf(tower.graphicRaw!.texture) + 1) %
-                tower.catTextures.length
+            tower.idleTextures[
+              (tower.idleTextures.indexOf(tower.graphicRaw!.texture) + 1) %
+                tower.idleTextures.length
+            ];
+        }
+      }
+    }
+    for (const hogs of Object.values(gameSystem.hogsPerRow)) {
+      for (const hog of Object.values(hogs)) {
+        if (hog.attackTimerMs > 0) {
+          hog.graphicRaw!.texture =
+            hog.attackTextures[
+              (hog.attackTextures.indexOf(hog.graphicRaw!.texture) + 1) %
+                hog.attackTextures.length
+            ];
+        } else {
+          hog.graphicRaw!.texture =
+            hog.idleTextures[
+              (hog.idleTextures.indexOf(hog.graphicRaw!.texture) + 1) %
+                hog.idleTextures.length
             ];
         }
       }

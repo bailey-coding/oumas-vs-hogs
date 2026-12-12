@@ -20,8 +20,8 @@
   - [x] Basic ground
   - [x] Basic hog
   - [x] Basic tower
-  - [ ] Animate hog
-  - [ ] Animate tower
+  - [x] Animate hog
+  - [x] Animate cat
 - [ ] Menu
   - [ ] Play
   - [ ] How to Play
@@ -30,6 +30,7 @@
   - [ ] Building
   - [x] Levels
   - [x] Waves
+  - [ ] Bouncing yarn
   - [ ] Powerball?
   - [ ] Bingo night?
   - [ ] Coupon wheel?

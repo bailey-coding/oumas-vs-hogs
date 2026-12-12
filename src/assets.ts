@@ -9,5 +9,6 @@ export const assets = [
   { alias: "basic_tiles", src: "assets/basic_tiles.png" },
   { alias: "basic_tiles2", src: "assets/basic_tiles2.png" },
   { alias: "cat", src: "assets/cat.png" },
-  { alias: "hog", src: "assets/Warhog_Idle.png" },
+  { alias: "hog", src: "assets/Warhog_Walk.png" },
+  { alias: "hog_attack", src: "assets/Warhog_Attack.png" },
 ];
