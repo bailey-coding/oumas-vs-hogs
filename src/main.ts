@@ -394,13 +394,12 @@ for (let i = 0; i < MAX_COLUMN * MAX_ROW; i++) {
   shapeContainer.y = Y_OFFSET + y * TILE_WIDTH;
   shapeContainer.addChild(shape);
   shapeContainer.eventMode = "static";
-  shapeContainer.on("pointerdown", async (event) => {
+  shapeContainer.on("pointerdown", (event) => {
     console.log(
       `Clicked at (${x}, ${y}):`,
       Math.floor(event.global.x / TILE_WIDTH),
       Math.floor(event.global.y / TILE_WIDTH),
     );
-    // Why -1, -1, good question?
     buildTower(player, Tower3, x, y);
   });
   container.addChild(shapeContainer);
