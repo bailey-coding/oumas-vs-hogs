@@ -145,12 +145,7 @@ function updateHogsLeft() {
   gameSystem.updateLeftInWaveText();
 }
 
-async function buildTower(
-  player: Player,
-  tower: typeof Tower,
-  x: number,
-  y: number,
-) {
+function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
   if (x >= MAX_COLUMN || y >= MAX_ROW || x < 0 || y < 0) {
     // TODO: Show this error to our user
     console.log(`Tower out of bounds: ${x},${y}`);
@@ -219,12 +214,12 @@ ticker.add((t) => {
       const hog = hogs[i];
       hogs[i].graphic!.x -= time2;
       // hogs[i].graphic!.x -= time2 + Math.floor(Math.random() * 6 + 3);
-      hogs[i].x = hogs[i].graphic!.x / TILE_WIDTH;
+      hogs[i].x = (hogs[i].graphic!.x - X_OFFSET) / TILE_WIDTH;
       for (const [towerXRaw, tower] of Object.entries(
         towersPerRow[hogs[i].y] || {},
       )) {
         const towerX = towerXRaw as unknown as number;
-        if (hog.x >= tower.x + 1 && hog.x <= tower.x + 2) {
+        if (hog.x >= tower.x && hog.x <= tower.x + 1) {
           console.log(`${hogs[i]} hit ${tower}`);
           hogs[i].graphic!.x += 20;
           // console.log(tower);
@@ -236,7 +231,7 @@ ticker.add((t) => {
         }
       }
       // hogs[i].graphic!.rotation += 0.1 * ticker.deltaTime;
-      if (hogs[i].graphic!.x < X_OFFSET) {
+      if (hogs[i].x < 0) {
         hogs[i].graphic!.removeFromParent();
         gameSystem.updateStatusText("Game over!");
         ticker.stop();
@@ -248,7 +243,7 @@ ticker.add((t) => {
   }
 });
 let time = 0;
-ticker.add(async (t) => {
+ticker.add((t) => {
   // time += ticker.deltaTime * 0.02;
   // time = ticker.deltaTime * 0.02;
   time = t.deltaMS * 0.02;
@@ -361,7 +356,7 @@ parentContainer.addChild(gameSystem.leftInWaveText);
 
 const leftBGShapeContainer = new Container();
 const leftBGShape = new Graphics()
-  .roundRect(0, 0, Math.abs(X_OFFSET), TILE_WIDTH * MAX_ROW, 8)
+  .roundRect(0, 0, X_OFFSET, TILE_WIDTH * MAX_ROW, 8)
   .fill("red");
 leftBGShapeContainer.x = 0;
 leftBGShapeContainer.y = Y_OFFSET;
