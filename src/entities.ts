@@ -225,7 +225,7 @@ export class Tower extends Entity {
     });
     shapeContainer.addChild(text);
     const xText = new Text({
-      text: "X",
+      text: "❌",
       style: {
         fontFamily: "Arial",
         fontSize: 16,
@@ -234,8 +234,8 @@ export class Tower extends Entity {
         fill: 0xff0000,
         padding: 0,
       },
-      x: TILE_WIDTH - 16,
-      y: 4,
+      x: TILE_WIDTH - (TILE_WIDTH * 2) / 8,
+      y: TILE_WIDTH / 8,
     });
     this.xText = xText;
     shapeContainer.addChild(xText);

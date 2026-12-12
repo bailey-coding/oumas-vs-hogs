@@ -481,7 +481,7 @@ let timeOfLastUpdate = 0;
 ticker.add(
   (t) => {
     timeOfLastUpdate += t.deltaMS;
-    if (timeOfLastUpdate < 200) {
+    if (timeOfLastUpdate < 100) {
       return;
     }
     for (const towers of Object.values(towersPerRow)) {
