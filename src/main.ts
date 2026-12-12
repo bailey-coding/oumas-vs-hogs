@@ -157,7 +157,7 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
     console.log(`Player can't afford tower. Cost = ${t.cost}`);
     return;
   }
-  if (towersPerRow[y][x] !== undefined) {
+  if (towersPerRow[y] !== undefined && towersPerRow[y][x] !== undefined) {
     // TODO: Show this error to our user
     console.log(`Tower already exists at position ${x}, ${y}`);
     return;
@@ -176,7 +176,7 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
   });
 }
 let projectiles: Projectile[] = [];
-ticker.add((_ticker) => {
+ticker.add((t) => {
   for (const [yRaw, row] of Object.entries(gameSystem.hogsPerRow)) {
     const y = yRaw as unknown as number;
     for (const hog of row) {
@@ -188,7 +188,7 @@ ticker.add((_ticker) => {
         const towerX = towerXRaw as unknown as number;
         const tower = towersPerRow[y][towerX];
         if (towerX <= x) {
-          if (tower.fire(ticker.speed)) {
+          if (tower.fire(t.deltaMS)) {
             const p = new Projectile({ x: tower.x, y: tower.y });
             container.addChild(p.render());
             projectiles.push(p);
@@ -214,22 +214,32 @@ ticker.add((t) => {
         continue;
       }
       const hog = hogs[i];
-      hogs[i].graphic!.x -= time2;
-      // hogs[i].graphic!.x -= time2 + Math.floor(Math.random() * 6 + 3);
-      hogs[i].x = (hogs[i].graphic!.x - X_OFFSET) / TILE_WIDTH;
+
+      let blocked = false;
       for (const [towerXRaw, tower] of Object.entries(
         towersPerRow[hogs[i].y] || {},
       )) {
         const towerX = towerXRaw as unknown as number;
         if (hog.x >= tower.x && hog.x <= tower.x + 1) {
-          console.log(`${hogs[i]} hit ${tower}`);
-          hogs[i].graphic!.x += 20;
-          // console.log(tower);
-          tower.takeDamage(hog.damage);
-          if (tower.health <= 0) {
-            tower.graphic?.removeFromParent();
-            delete towersPerRow[hogs[i].y][towerX];
+          blocked = true;
+          hog.attackTimerMs -= t.deltaMS;
+          if (hog.attackTimerMs <= 0) {
+            console.log(`${hogs[i]} hit ${tower}`);
+            tower.takeDamage(hog.damage);
+            hog.attackTimerMs = hog.attackCooldownMs;
+            if (tower.health <= 0) {
+              tower.graphic?.removeFromParent();
+              delete towersPerRow[hogs[i].y][towerX];
+            }
           }
+          break;
+        }
+
+        if (!blocked) {
+          hogs[i].graphic!.x -= time2;
+          // hogs[i].graphic!.x -= time2 + Math.floor(Math.random() * 6 + 3);
+          hogs[i].x = (hogs[i].graphic!.x - X_OFFSET) / TILE_WIDTH;
+          hog.attackTimerMs = 0;
         }
       }
       // hogs[i].graphic!.rotation += 0.1 * ticker.deltaTime;

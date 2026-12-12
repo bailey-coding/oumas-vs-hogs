@@ -114,6 +114,8 @@ export class Enemy extends Entity {
 
 export class Hog extends Enemy {
   species = Species.Hog;
+  attackCooldownMs = 1000;
+  attackTimerMs = 0;
 }
 
 export class Hog2 extends Hog {
@@ -162,7 +164,7 @@ export class Tower extends Entity {
   readonly projectileDamage: number = 10;
   projectilesPerSecond: number = 0.5;
   projectileCooldownMs: number;
-  projectileLastFired: number = 0;
+  projectileTimerMs = 0;
   cost: number = 100;
   xText?: Text;
   constructor(opts: TowerOpts) {
@@ -177,21 +179,21 @@ export class Tower extends Entity {
     //   `${this.constructor.name}: ${this.projectileCooldownMs} ${this.projectilesPerSecond} ${this.cost}`,
     // );
   }
-  canFire(now: number, speed: number = 1) {
-    if (now > this.projectileLastFired + this.projectileCooldownMs / speed) {
+  canFire() {
+    if (this.projectileTimerMs < 0) {
       return true;
     }
     return false;
   }
-  fire(speed: number = 1) {
-    const now = Date.now();
+  fire(deltaMS: number) {
     // console.log(
     //   `${now}, ${this.projectileLastFired}, ${this.projectileCooldownMs}`,
     // );
-    if (this.canFire(now, speed)) {
-      this.projectileLastFired = now;
+    if (this.canFire()) {
+      this.projectileTimerMs = this.projectileCooldownMs;
       return true;
     }
+    this.projectileTimerMs -= deltaMS;
     return false;
   }
   takeDamage(n: number) {
