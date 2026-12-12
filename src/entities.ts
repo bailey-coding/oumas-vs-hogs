@@ -185,15 +185,11 @@ export class Tower extends Entity {
     }
     return false;
   }
-  fire(deltaMS: number) {
-    // console.log(
-    //   `${now}, ${this.projectileLastFired}, ${this.projectileCooldownMs}`,
-    // );
+  fire() {
     if (this.canFire()) {
       this.projectileTimerMs = this.projectileCooldownMs;
       return true;
     }
-    this.projectileTimerMs -= deltaMS;
     return false;
   }
   takeDamage(n: number) {

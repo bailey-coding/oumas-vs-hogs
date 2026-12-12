@@ -177,23 +177,18 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
 }
 let projectiles: Projectile[] = [];
 ticker.add((t) => {
-  for (const [yRaw, row] of Object.entries(gameSystem.hogsPerRow)) {
+  for (const [yRaw, towers] of Object.entries(towersPerRow)) {
     const y = yRaw as unknown as number;
-    for (const hog of row) {
-      const x = hog.x;
-      if (towersPerRow[y] === undefined) {
-        continue;
-      }
-      for (const [towerXRaw, _row2] of Object.entries(towersPerRow[y])) {
-        const towerX = towerXRaw as unknown as number;
-        const tower = towersPerRow[y][towerX];
-        if (towerX <= x) {
-          if (tower.fire(t.deltaMS)) {
-            const p = new Projectile({ x: tower.x, y: tower.y });
-            container.addChild(p.render());
-            projectiles.push(p);
-          }
-        }
+    for (const [xRaw, tower] of Object.entries(towers)) {
+      const x = xRaw as unknown as number;
+      tower.projectileTimerMs -= t.deltaMS;
+      const hasTarget = (gameSystem.hogsPerRow[y] || []).some(
+        (hog) => hog.x >= x,
+      );
+      if (hasTarget && tower.fire()) {
+        const p = new Projectile({ x: tower.x, y: tower.y });
+        container.addChild(p.render());
+        projectiles.push(p);
       }
     }
   }
@@ -234,13 +229,13 @@ ticker.add((t) => {
           }
           break;
         }
+      }
 
-        if (!blocked) {
-          hogs[i].graphic!.x -= time2;
-          // hogs[i].graphic!.x -= time2 + Math.floor(Math.random() * 6 + 3);
-          hogs[i].x = (hogs[i].graphic!.x - X_OFFSET) / TILE_WIDTH;
-          hog.attackTimerMs = 0;
-        }
+      if (!blocked) {
+        hogs[i].graphic!.x -= time2;
+        // hogs[i].graphic!.x -= time2 + Math.floor(Math.random() * 6 + 3);
+        hogs[i].x = (hogs[i].graphic!.x - X_OFFSET) / TILE_WIDTH;
+        hog.attackTimerMs = 0;
       }
       // hogs[i].graphic!.rotation += 0.1 * ticker.deltaTime;
       if (hogs[i].x < 0) {
