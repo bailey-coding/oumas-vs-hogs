@@ -339,6 +339,7 @@ export class GameSystem {
   moneyText: Text;
   levelText: Text;
   waveText: Text;
+  subStatusText: Text;
   totalText: Text;
   leftText: Text;
   leftInWaveText: Text;
@@ -369,6 +370,20 @@ export class GameSystem {
       y: TILE_WIDTH / 2,
       anchor: { x: 0.5, y: 0.5 },
     });
+    this.subStatusText = new Text({
+      text: "",
+      style: {
+        fontFamily: "Grandstander ExtraBold",
+        fontSize: 24,
+        fill: "#d21c1c",
+        padding: 0,
+        filters: [filter],
+        fontWeight: "800",
+      },
+      x: parentContainer.width / 2,
+      y: TILE_WIDTH * 1.25,
+      anchor: { x: 0.5, y: 0.5 },
+    });
 
     this.moneyText = new Text({
       text: "Money: R 0",
@@ -380,9 +395,9 @@ export class GameSystem {
         filters: [filter],
         fontWeight: "800",
       },
-      x: (parentContainer.width / 12) * 2,
+      x: parentContainer.width / 12,
       y: TILE_WIDTH,
-      anchor: { x: 0.5, y: 0.5 },
+      anchor: { x: 0, y: 0.5 },
     });
     this.levelText = new Text({
       text: "Level: Unknown",
@@ -422,7 +437,7 @@ export class GameSystem {
         filters: [filter],
         fontWeight: "800",
       },
-      x: (parentContainer.width / 10) * 5,
+      x: (parentContainer.width / 12) * 8,
       y: TILE_WIDTH,
       anchor: { x: 0.5, y: 0.5 },
     });
@@ -436,9 +451,9 @@ export class GameSystem {
         filters: [this.filter],
         fontWeight: "800",
       },
-      x: (this.parentContainer.width / 10) * 6,
+      x: (this.parentContainer.width / 12) * 10,
       y: TILE_WIDTH,
-      anchor: { x: 0.5, y: 0.5 },
+      anchor: { x: 1, y: 0.5 },
     });
 
     this.leftInWaveText = new Text({
@@ -451,9 +466,9 @@ export class GameSystem {
         filters: [this.filter],
         fontWeight: "800",
       },
-      x: (this.parentContainer.width / 10) * 8,
+      x: (this.parentContainer.width / 12) * 11,
       y: TILE_WIDTH,
-      anchor: { x: 0.5, y: 0.5 },
+      anchor: { x: 1, y: 0.5 },
     });
   }
 
@@ -520,6 +535,9 @@ export class GameSystem {
 
   updateStatusText(text: string) {
     this.statusText.text = text;
+  }
+  updateSubStatusText(text: string) {
+    this.subStatusText.text = text;
   }
   updateMoneyText() {
     this.moneyText.text = `Money: R ${this.player.money}`;

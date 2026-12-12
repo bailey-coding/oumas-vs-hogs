@@ -141,21 +141,29 @@ function updateHogsLeft() {
   gameSystem.updateLeftInWaveText();
 }
 
+function logError(text: string) {
+  console.log(text);
+  if (error == "") {
+    error = text;
+    errorTTL = 5_000;
+  } else {
+    error = `${error}. ${text}`;
+  }
+  gameSystem.updateSubStatusText(error);
+}
+
 function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
   if (x >= MAX_COLUMN || y >= MAX_ROW || x < 0 || y < 0) {
-    // TODO: Show this error to our user
-    console.log(`Tower out of bounds: ${x},${y}`);
+    logError(`Tower out of bounds: ${x},${y}`);
     return;
   }
   const t = new tower({ x, y });
   if (player.money - t.cost < 0) {
-    // TODO: Show this error to our user
-    console.log(`Player can't afford tower. Cost = ${t.cost}`);
+    logError(`Player can't afford tower. Cost = ${t.cost}`);
     return;
   }
   if (towersPerRow[y] !== undefined && towersPerRow[y][x] !== undefined) {
-    // TODO: Show this error to our user
-    console.log(`Tower already exists at position ${x}, ${y}`);
+    logError(`Tower already exists at position ${x}, ${y}`);
     return;
   }
   player.money -= t.cost;
@@ -348,10 +356,11 @@ ticker.add((t) => {
   projectiles = newProjectiles;
 });
 
-parentContainer.addChild(gameSystem.moneyText);
 parentContainer.addChild(gameSystem.statusText);
+parentContainer.addChild(gameSystem.moneyText);
 parentContainer.addChild(gameSystem.levelText);
 parentContainer.addChild(gameSystem.waveText);
+parentContainer.addChild(gameSystem.subStatusText);
 parentContainer.addChild(gameSystem.totalText);
 parentContainer.addChild(gameSystem.leftText);
 parentContainer.addChild(gameSystem.leftInWaveText);
@@ -444,6 +453,23 @@ ticker.add(
       }
     }
     timeOfLastUpdate = 0;
+  },
+  undefined,
+  UPDATE_PRIORITY.LOW,
+);
+
+let error = "";
+let errorTTL = 0;
+ticker.add(
+  (t) => {
+    if (errorTTL == 0 && error === "") {
+      return;
+    }
+    errorTTL -= t.deltaMS;
+    if (errorTTL <= 0) {
+      error = "";
+      return;
+    }
   },
   undefined,
   UPDATE_PRIORITY.LOW,
