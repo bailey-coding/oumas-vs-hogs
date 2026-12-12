@@ -455,6 +455,7 @@ export class GameSystem {
     const [x, y] = [MAX_COLUMN, row];
     // TODO: Randomise type of hog with probability
     const hog = new Hog({ x, y });
+    hog.health = Math.floor(hog.health * Math.pow(1.1, this.level - 1));
     this.container.addChild(hog.render());
     this.hogsPerRow[y] = this.hogsPerRow[y] || [];
     this.hogsPerRow[y].push(hog);

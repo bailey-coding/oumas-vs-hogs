@@ -204,7 +204,7 @@ ticker.add((_ticker) => {
 let time2 = 0;
 let towersPerRow: { [k: number]: { [k: number]: Tower } } = {};
 ticker.add((t) => {
-  time2 = t.deltaMS * 0.1;
+  time2 = (t.deltaMS / ticker.speed) * 0.1;
 
   for (const [yRaw, hogs] of Object.entries(gameSystem.hogsPerRow)) {
     let y = yRaw as unknown as number;
@@ -405,6 +405,6 @@ ticker.add(physics.update, physics, UPDATE_PRIORITY.HIGH); // runs first
 ticker.add(render.update, render, UPDATE_PRIORITY.NORMAL); // runs second
 ticker.add(ui.update, ui, UPDATE_PRIORITY.LOW); // runs last
 ticker.start();
-// ticker.speed = 4;
+ticker.speed = 4;
 
 gameReady(app);
