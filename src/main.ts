@@ -247,7 +247,7 @@ ticker.add((t) => {
   }
 });
 let time = 0;
-ticker.add((t) => {
+ticker.add(async (t) => {
   // time += ticker.deltaTime * 0.02;
   // time = ticker.deltaTime * 0.02;
   time = t.deltaMS * 0.02;
@@ -297,6 +297,36 @@ ticker.add((t) => {
               if (gameSystem.wave > MAX_WAVE) {
                 gameSystem.wave = 1;
                 gameSystem.level += 1;
+                if (SCROLL_CATS_EVERY_LEVEL) {
+                  for (let y = 0; y < MAX_ROW; y++) {
+                    for (let x = 0; x < 2; x++) {
+                      if (
+                        towersPerRow[y] !== undefined &&
+                        towersPerRow[y][x] !== undefined
+                      ) {
+                        towersPerRow[y][x].graphic!.removeFromParent();
+                        delete towersPerRow[y][x];
+                      }
+                    }
+                  }
+                  for (let y = 0; y < MAX_ROW; y++) {
+                    for (let x = 2; x < MAX_COLUMN; x++) {
+                      if (
+                        towersPerRow[y] !== undefined &&
+                        towersPerRow[y][x] !== undefined
+                      ) {
+                        towersPerRow[y][x - 2] = towersPerRow[y][x];
+                        delete towersPerRow[y][x];
+                        towersPerRow[y][x - 2].x -= 2;
+                        towersPerRow[y][x - 2].graphic!.removeFromParent();
+                        towersPerRow[y][x - 2].shapeContainer = new Container();
+                        container.addChild(
+                          await towersPerRow[y][x - 2].render(),
+                        );
+                      }
+                    }
+                  }
+                }
                 gameSystem.updateLevelText();
               }
               gameSystem.timeToNextSpawn = 10_000 / ticker.speed;
