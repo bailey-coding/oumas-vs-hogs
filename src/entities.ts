@@ -53,7 +53,6 @@ export class Entity {
   }
 
   toString() {
-    // return `${this.constructor.name}({"speed": "${this.speed}", "health": "${this.health}", "species": "${this.species}", "killReward": "${this.killReward}", "healthMax": "${this.healthMax}", "speedMax": "${this.speedMax}"})`;
     return `${this.constructor.name}({"speed": "${this.speed}", "health": "${this.health}", "species": "${this.species}", "killReward": "${this.killReward}"})`;
   }
 }
@@ -71,8 +70,8 @@ export class Enemy extends Entity {
 
   constructor(opts: EntityOpts) {
     super(opts);
-    this.idleTextures = loadTextures()["hog_idle"];
-    this.attackTextures = loadTextures()["hog_idle"];
+    this.idleTextures = loadTextures().hogIdle;
+    this.attackTextures = loadTextures().hogAttack;
   }
 
   takeDamage(n: number) {
@@ -88,9 +87,6 @@ export class Enemy extends Entity {
         this.idleTextures[Math.floor(Math.random() * this.idleTextures.length)],
       scale: TILE_WIDTH / 32,
     });
-    // const shape = new Graphics()
-    //   .roundRect(0, 0, TILE_WIDTH, TILE_WIDTH, 12)
-    //   .fill(colors.MAROON);
     shapeContainer.x =
       X_OFFSET +
       this.x * TILE_WIDTH +
@@ -182,11 +178,8 @@ export class Tower extends Entity {
     this.projectilesPerSecond =
       opts.projectilesPerSecond || this.projectilesPerSecond;
     this.projectileCooldownMs = 1_000 / this.projectilesPerSecond;
-    // console.log(
-    //   `${this.constructor.name}: ${this.projectileCooldownMs} ${this.projectilesPerSecond} ${this.cost}`,
-    // );
-    this.idleTextures = loadTextures()["cat_idle"];
-    this.attackTextures = loadTextures()["cat_attack"];
+    this.attackTextures = loadTextures().catAttack;
+    this.idleTextures = loadTextures().catIdle;
   }
   canFire() {
     if (this.projectileTimerMs < 0) {

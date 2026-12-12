@@ -16,54 +16,58 @@ export const assets = [
 ];
 
 interface Textures {
-  [k: string]: Texture[];
+  catAttack: Texture[];
+  catIdle: Texture[];
+  hogAttack: Texture[];
+  hogIdle: Texture[];
 }
 let textures: Textures;
 
 export function loadTextures(): Textures {
   if (!textures) {
-    textures = {};
     const sheet = Texture.from("hog");
     const xOffset = 12;
     const yOffset = 24;
-    const hogIdleTextures = [];
+    const hogIdle = [];
     for (let i = 0; i < 4; i++) {
       const texture = new Texture({
         source: sheet.source,
         frame: new Rectangle(i * 64 + xOffset, 64 + yOffset, 32, 32),
       });
-      hogIdleTextures.push(texture);
+      hogIdle.push(texture);
     }
-    textures["hog_idle"] = hogIdleTextures;
-    const hogAttackTextures = [];
+    const hogAttack = [];
     const attackSheet = Texture.from("hog_attack");
     for (let i = 0; i < 5; i++) {
       const texture = new Texture({
         source: attackSheet.source,
         frame: new Rectangle(i * 64 + xOffset, 64 + yOffset, 32, 32),
       });
-      hogAttackTextures.push(texture);
+      hogAttack.push(texture);
     }
-    textures["hog_attack"] = hogAttackTextures;
     const catSheet = Texture.from("cat");
-    const catIdleTextures = [];
+    const catIdle = [];
     for (let i = 0; i < 4; i++) {
       const catTexture = new Texture({
         source: catSheet.source,
         frame: new Rectangle(i + i * 32, 32 * 6, 32, 32),
       });
-      catIdleTextures.push(catTexture);
+      catIdle.push(catTexture);
     }
-    textures["cat_idle"] = catIdleTextures;
-    const catAttackTextures = [];
+    const catAttack = [];
     for (let i = 0; i < 5; i++) {
       const catTexture = new Texture({
         source: catSheet.source,
         frame: new Rectangle(i + i * 32, 32 * 15, 32, 32),
       });
-      catAttackTextures.push(catTexture);
+      catAttack.push(catTexture);
     }
-    textures["cat_attack"] = catAttackTextures;
+    textures = {
+      catAttack,
+      catIdle,
+      hogAttack,
+      hogIdle,
+    };
   }
   return textures;
 }
