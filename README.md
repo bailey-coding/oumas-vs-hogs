@@ -27,7 +27,7 @@
   - [ ] How to Play
   - [ ] Credits
 - [ ] Features
-  - [ ] Building
+  - [x] Building
   - [x] Levels
   - [x] Waves
   - [ ] Bouncing yarn

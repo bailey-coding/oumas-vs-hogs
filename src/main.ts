@@ -1,5 +1,6 @@
 import "@pixi/layout";
 import "@pixi/sound";
+import { GlowFilter } from "pixi-filters";
 import {
   Application,
   Assets,
@@ -7,6 +8,7 @@ import {
   Graphics,
   Rectangle,
   Sprite,
+  Text,
   Texture,
   TextureSource,
   Ticker,
@@ -67,42 +69,91 @@ const container = new Container({
 });
 const parentContainer = new Container({
   x: TILE_WIDTH,
-  layout: {
-    width: "100%",
-    height: "100%",
-    justifyContent: "center",
-    flexDirection: "row",
-    alignContent: "center",
-    flexWrap: "wrap",
-    gap: 4,
-  },
 });
 const parentShape = new Graphics()
   .roundRect(0, 0, TILE_WIDTH * (MAX_COLUMN + 2), TILE_WIDTH * (MAX_ROW + 5))
   .fill(colors.GREY);
 parentContainer.addChild(parentShape);
-// const toolShape = new Graphics()
-//   .roundRect(TILE_WIDTH * 0.5, TILE_WIDTH * 8.5, TILE_WIDTH * 20, TILE_WIDTH * 2)
-//   .fill("black");
-// parentContainer.addChild(toolShape);
-// const shopShapeContainer = new LayoutContainer({
-//   x: TILE_WIDTH * 0.5,
-//   y: TILE_WIDTH * 8.5,
-// });
-// const shopShape = new Graphics()
-//   .roundRect(0, 0, toolShape.width / (3 / 2), toolShape.height, 12)
-//   .fill("grey");
-// let t1BuyShape = new Graphics()
-//   .roundRect(0, 0, TILE_WIDTH, TILE_WIDTH, 16)
-//   .fill({ color: "white", alpha: 200 });
-// let t1BuyShapeContainer = new Container({});
-// t1BuyShapeContainer.layout = {
-//   borderWidth: 4,
-//   borderColor: 0x000000,
-// };
-// t1BuyShapeContainer.addChild(t1BuyShape);
-// shopShapeContainer.addChild(t1BuyShapeContainer);
-// shopShapeContainer.addChild(shopShape);
+const shopShapeContainer = new Container();
+const shopShape = new Graphics()
+  .roundRect(
+    0,
+    TILE_WIDTH * (MAX_ROW + 1.6),
+    parentShape.width,
+    TILE_WIDTH * 1,
+    12,
+  )
+  .fill("grey");
+shopShapeContainer.addChild(shopShape);
+const purchasable = [Tower1, Tower2, Tower3];
+const purchasableShape: Graphics[] = [];
+let selectedPurchase = Tower1;
+let selectedShape: number = 0;
+const glowFilter = new GlowFilter({
+  distance: 15,
+  outerStrength: 10,
+  color: colors.GREEN,
+});
+for (let i = 0; i < purchasable.length; i++) {
+  const t = purchasable[i];
+  let x = i * TILE_WIDTH + TILE_WIDTH * 0.1;
+  let y = TILE_WIDTH * (MAX_ROW + 1.6) + TILE_WIDTH * 0.1;
+  let shape = new Graphics()
+    .roundRect(x, y, TILE_WIDTH * 0.8, TILE_WIDTH * 0.8, 16)
+    .fill({ color: colors.DARK_RED })
+    .save()
+    .stroke({ width: 4, color: colors.DARK_RED });
+  shape.zIndex = 1;
+  purchasableShape.push(shape);
+  const text = new Text({
+    text: t.name,
+    style: {
+      fontFamily: "Arial",
+      fontSize: 18,
+      fill: 0xffffff,
+      padding: 0,
+      fontWeight: "800",
+    },
+    x: x + TILE_WIDTH * 0.4,
+    y: y + TILE_WIDTH * 0.3,
+    anchor: { x: 0.5, y: 0.5 },
+    zIndex: 2,
+  });
+  shopShapeContainer.addChild(text);
+  const text2 = new Text({
+    text: `R ${t.cost}`,
+    style: {
+      fontFamily: "Arial",
+      fontSize: 18,
+      fill: 0xffffff,
+      padding: 0,
+      fontWeight: "800",
+    },
+    x: x + TILE_WIDTH * 0.4,
+    y: y + TILE_WIDTH * 0.5,
+    anchor: { x: 0.5, y: 0.5 },
+    zIndex: 2,
+  });
+  shopShapeContainer.addChild(text2);
+  if (i === 0) {
+    selectedShape = i;
+    shape.filters = [glowFilter];
+  }
+  shape.eventMode = "static";
+  shape.on("pointerdown", (_event) => {
+    console.log(
+      `Updating selected purchase from ${selectedPurchase.name} to ${t.name}`,
+    );
+    console.log(`Updating selected shape from ${selectedShape} to ${i}`);
+    selectedPurchase = t;
+    // purchasableShape[selectedShape].removeFromParent();
+    purchasableShape[selectedShape].filters = [];
+    // shopShapeContainer.addChild(purchasableShape[selectedShape]);
+    selectedShape = i;
+    purchasableShape[selectedShape].filters = [glowFilter];
+  });
+  shopShapeContainer.addChild(shape);
+}
 // const wheelShape = new Graphics()
 //   .roundRect(
 //     TILE_WIDTH * 13.75,
@@ -112,7 +163,7 @@ parentContainer.addChild(parentShape);
 //     12,
 //   )
 //   .fill("grey");
-// parentContainer.addChild(shopShapeContainer);
+parentContainer.addChild(shopShapeContainer);
 // parentContainer.addChild(wheelShape);
 parentContainer.addChild(container);
 app.stage.addChild(parentContainer);
@@ -158,15 +209,15 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
     return;
   }
   const t = new tower({ x, y });
-  if (player.money - t.cost < 0) {
-    logError(`Player can't afford tower. Cost = ${t.cost}`);
+  if (player.money - tower.cost < 0) {
+    logError(`Player can't afford tower. Cost = ${tower.cost}`);
     return;
   }
   if (towersPerRow[y] !== undefined && towersPerRow[y][x] !== undefined) {
     logError(`Tower already exists at position ${x}, ${y}`);
     return;
   }
-  player.money -= t.cost;
+  player.money -= tower.cost;
   gameSystem.updateMoneyText();
   container.addChild(t.render());
   towersPerRow[y] = towersPerRow[y] || {};
@@ -404,7 +455,7 @@ for (let i = 0; i < MAX_COLUMN * MAX_ROW; i++) {
       Math.floor(event.global.x / TILE_WIDTH),
       Math.floor(event.global.y / TILE_WIDTH),
     );
-    buildTower(player, Tower3, x, y);
+    buildTower(player, selectedPurchase, x, y);
   });
   container.addChild(shapeContainer);
 }

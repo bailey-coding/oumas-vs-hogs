@@ -1,5 +1,5 @@
 import type { Ticker, Filter, Texture } from "pixi.js";
-import { Container, Graphics, Rectangle, Sprite, Text } from "pixi.js";
+import { Container, Graphics, Sprite, Text } from "pixi.js";
 
 import { loadTextures } from "./assets";
 import {
@@ -171,7 +171,7 @@ export class Tower extends Entity {
   projectileTimerMs = 0;
   attackCooldownMs = 800;
   attackTimerMs = 0;
-  cost: number = 100;
+  static cost: number = 100;
   xText?: Text;
   idleTextures: Texture[] = [];
   attackTextures: Texture[] = [];
@@ -182,7 +182,6 @@ export class Tower extends Entity {
     this.projectilesPerSecond =
       opts.projectilesPerSecond || this.projectilesPerSecond;
     this.projectileCooldownMs = 1_000 / this.projectilesPerSecond;
-    this.cost = opts.cost || this.cost;
     // console.log(
     //   `${this.constructor.name}: ${this.projectileCooldownMs} ${this.projectilesPerSecond} ${this.cost}`,
     // );
@@ -267,26 +266,26 @@ export class Tower extends Entity {
 }
 
 export class Tower1 extends Tower {
+  static cost = 100;
   constructor(opts: TowerOpts) {
     opts = opts || {};
     opts.projectilesPerSecond = opts.projectilesPerSecond || 0.5;
-    opts.cost = opts.cost || 100;
     super(opts);
   }
 }
 export class Tower2 extends Tower {
+  static cost = 300;
   constructor(opts: TowerOpts) {
     opts = opts || {};
     opts.projectilesPerSecond = opts.projectilesPerSecond || 1;
-    opts.cost = opts.cost || 200;
     super(opts);
   }
 }
 export class Tower3 extends Tower {
+  static cost = 700;
   constructor(opts: TowerOpts) {
     opts = opts || {};
     opts.projectilesPerSecond = opts.projectilesPerSecond || 2;
-    opts.cost = opts.cost || 400;
     super(opts);
   }
 }
