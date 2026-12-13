@@ -28,7 +28,7 @@ import {
   X_OFFSET,
   Y_OFFSET,
 } from "./constants.ts";
-import type { Tower } from "./entities.ts";
+import type { Coupon, Tower } from "./entities.ts";
 import {
   Projectile,
   GameSystem,
@@ -39,6 +39,7 @@ import {
   Tower2,
   Tower3,
   UI,
+  pickCoupon,
 } from "./entities.ts";
 import { gameReady, initPlatform, setLoadingProgress } from "./platform.ts";
 import {
@@ -191,6 +192,39 @@ const physics = new Physics(gameSystem);
 const render = new Renderer(gameSystem);
 const ui = new UI(gameSystem);
 
+const coupons: Coupon[] = [
+  {
+    label: "10% off",
+    weight: 5,
+    levels: Infinity,
+    apply: (gameSystem) => {
+      gameSystem.discount = 0.1;
+    },
+  },
+  {
+    label: "Vet Visit",
+    weight: 3,
+    levels: 0,
+    apply: (gameSystem) => {
+      gameSystem.healAllCats();
+    },
+  },
+  {
+    label: "Mud Season",
+    weight: 3,
+    levels: 1,
+    apply: (gameSystem) => {
+      gameSystem.modifiers.hogSpeed *= 0.7;
+    },
+  },
+  {
+    label: "Expired",
+    weight: 2,
+    levels: 0,
+    apply: (_gameSystem) => {},
+  },
+];
+
 function updateHogsLeft() {
   gameSystem.updateHogsLeft();
   gameSystem.updateLeftText();
@@ -203,7 +237,6 @@ function logError(text: string) {
   gameSystem.updateSubStatusText(text);
   errorTTL = 5_000;
 }
-let discount = 0;
 
 function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
   if (gameOver) {
@@ -214,23 +247,26 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
     return;
   }
   const t = new tower({ x, y });
-  let cost = tower.cost - tower.cost * discount;
+  let cost = tower.cost - tower.cost * gameSystem.discount;
   if (player.money - cost < 0) {
     logError(`Player can't afford tower. Cost = ${cost}`);
     return;
   }
-  if (towersPerRow[y] !== undefined && towersPerRow[y][x] !== undefined) {
+  if (
+    gameSystem.towersPerRow[y] !== undefined &&
+    gameSystem.towersPerRow[y][x] !== undefined
+  ) {
     logError(`Tower already exists at position ${x}, ${y}`);
     return;
   }
   player.money -= cost;
   gameSystem.updateMoneyText();
   container.addChild(t.render());
-  towersPerRow[y] = towersPerRow[y] || {};
-  towersPerRow[y][x] = t;
+  gameSystem.towersPerRow[y] = gameSystem.towersPerRow[y] || {};
+  gameSystem.towersPerRow[y][x] = t;
   t.xText!.eventMode = "static";
   t.xText!.on("pointerdown", (_event) => {
-    delete towersPerRow[t.y][t.x];
+    delete gameSystem.towersPerRow[t.y][t.x];
     t.graphic?.removeFromParent();
     // player.money += t.cost / 2;
     // updateMoneyText(player.money);
@@ -239,7 +275,7 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
 let projectiles: Projectile[] = [];
 let gameOver = false;
 ticker.add((t) => {
-  for (const [yRaw, towers] of Object.entries(towersPerRow)) {
+  for (const [yRaw, towers] of Object.entries(gameSystem.towersPerRow)) {
     const y = yRaw as unknown as number;
     for (const tower of Object.values(towers)) {
       tower.projectileTimerMs -= t.deltaMS;
@@ -256,7 +292,6 @@ ticker.add((t) => {
 });
 
 let time2 = 0;
-let towersPerRow: { [k: number]: { [k: number]: Tower } } = {};
 ticker.add((t) => {
   // time2 = t.deltaMS * 0.1;
   time2 = t.deltaMS * 0.05;
@@ -274,7 +309,7 @@ ticker.add((t) => {
 
       let blocked = false;
       for (const [towerXRaw, tower] of Object.entries(
-        towersPerRow[hogs[i].y] || {},
+        gameSystem.towersPerRow[hogs[i].y] || {},
       )) {
         const towerX = towerXRaw as unknown as number;
         if (hog.x >= tower.x && hog.x <= tower.x + 1) {
@@ -286,7 +321,7 @@ ticker.add((t) => {
             hog.attackTimerMs = hog.attackCooldownMs;
             if (tower.health <= 0) {
               tower.graphic?.removeFromParent();
-              delete towersPerRow[hogs[i].y][towerX];
+              delete gameSystem.towersPerRow[hogs[i].y][towerX];
             }
           }
           break;
@@ -294,7 +329,7 @@ ticker.add((t) => {
       }
 
       if (!blocked) {
-        hogs[i].graphic!.x -= time2;
+        hogs[i].graphic!.x -= time2 * gameSystem.modifiers.hogSpeed;
         // hogs[i].graphic!.x -= time2 + Math.floor(Math.random() * 6 + 3);
         hogs[i].x = (hogs[i].graphic!.x - X_OFFSET) / TILE_WIDTH;
         hog.attackTimerMs = 0;
@@ -367,30 +402,35 @@ ticker.add((t) => {
                   for (let y = 0; y < MAX_ROW; y++) {
                     for (let x = 0; x < 2; x++) {
                       if (
-                        towersPerRow[y] !== undefined &&
-                        towersPerRow[y][x] !== undefined
+                        gameSystem.towersPerRow[y] !== undefined &&
+                        gameSystem.towersPerRow[y][x] !== undefined
                       ) {
-                        towersPerRow[y][x].graphic!.removeFromParent();
-                        delete towersPerRow[y][x];
+                        gameSystem.towersPerRow[y][
+                          x
+                        ].graphic!.removeFromParent();
+                        delete gameSystem.towersPerRow[y][x];
                       }
                     }
                   }
                   for (let y = 0; y < MAX_ROW; y++) {
                     for (let x = 2; x < MAX_COLUMN; x++) {
                       if (
-                        towersPerRow[y] !== undefined &&
-                        towersPerRow[y][x] !== undefined
+                        gameSystem.towersPerRow[y] !== undefined &&
+                        gameSystem.towersPerRow[y][x] !== undefined
                       ) {
-                        towersPerRow[y][x - 2] = towersPerRow[y][x];
-                        delete towersPerRow[y][x];
-                        towersPerRow[y][x - 2].x -= 2;
-                        towersPerRow[y][x - 2].graphic!.x -= 2 * TILE_WIDTH;
+                        gameSystem.towersPerRow[y][x - 2] =
+                          gameSystem.towersPerRow[y][x];
+                        delete gameSystem.towersPerRow[y][x];
+                        gameSystem.towersPerRow[y][x - 2].x -= 2;
+                        gameSystem.towersPerRow[y][x - 2].graphic!.x -=
+                          2 * TILE_WIDTH;
                       }
                     }
                   }
                 }
                 gameSystem.updateLevelText();
                 ticker.stop();
+                gameSystem.reset();
                 if (gameSystem.level % 3 == 0) {
                   bingoNight.show();
                 } else {
@@ -483,7 +523,7 @@ ticker.add(
     if (timeOfLastUpdate < 100) {
       return;
     }
-    for (const towers of Object.values(towersPerRow)) {
+    for (const towers of Object.values(gameSystem.towersPerRow)) {
       for (const tower of Object.values(towers)) {
         if (tower.attackTimerMs > 0) {
           tower.attackTimerMs -= timeOfLastUpdate;
@@ -602,9 +642,12 @@ const coupon = new CouponScene(app, filter, {
     resume();
   },
   spin: () => {
-    coupon.setOutcomeText("You won 10% off!");
-    discount = 0.1;
-    gameSystem.updateDiscountText(discount * 100);
+    let selectedCoupon = pickCoupon(coupons);
+    coupon.setOutcomeText(`You won ${selectedCoupon}!`);
+    selectedCoupon.apply(gameSystem);
+    if (gameSystem.discount !== 0) {
+      gameSystem.updateDiscountText(gameSystem.discount * 100);
+    }
   },
 });
 const bingoNight = new BingoNightScene(app, filter, {
@@ -613,9 +656,12 @@ const bingoNight = new BingoNightScene(app, filter, {
     resume();
   },
   next: () => {
-    bingoNight.setOutcomeText("You won 20% off!");
-    discount = 0.2;
-    gameSystem.updateDiscountText(discount * 100);
+    let selectedCoupon = pickCoupon(coupons);
+    bingoNight.setOutcomeText(`You won ${selectedCoupon}!`);
+    selectedCoupon.apply(gameSystem);
+    if (gameSystem.discount !== 0) {
+      gameSystem.updateDiscountText(gameSystem.discount * 100);
+    }
   },
 });
 app.stage.addChild(menu.view, credits.view, coupon.view, bingoNight.view);

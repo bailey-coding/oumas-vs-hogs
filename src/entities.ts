@@ -11,6 +11,24 @@ import {
   Y_OFFSET,
 } from "./constants";
 
+export interface Coupon {
+  label: string;
+  weight: number;
+  levels: number;
+  apply(game: GameSystem): void;
+}
+
+export function pickCoupon(coupons: Coupon[]) {
+  let roll = Math.random() * coupons.reduce((sum, c) => (sum += c.weight), 0);
+  for (const c of coupons) {
+    roll -= c.weight;
+    if (roll < 0) {
+      return c;
+    }
+  }
+  return coupons[coupons.length - 1];
+}
+
 enum Species {
   Unknown,
   Human,
@@ -261,7 +279,7 @@ export class Tower extends Entity {
 
 export class Tower1 extends Tower {
   static cost = 100;
-  static displayName = "Tower1";
+  static displayName = "Cat Lvl. 1";
   constructor(opts: TowerOpts) {
     opts = opts || {};
     opts.projectilesPerSecond = opts.projectilesPerSecond || 0.5;
@@ -270,7 +288,7 @@ export class Tower1 extends Tower {
 }
 export class Tower2 extends Tower {
   static cost = 300;
-  static displayName = "Tower2";
+  static displayName = "Cat Lvl. 2";
   constructor(opts: TowerOpts) {
     opts = opts || {};
     opts.projectilesPerSecond = opts.projectilesPerSecond || 1;
@@ -279,7 +297,7 @@ export class Tower2 extends Tower {
 }
 export class Tower3 extends Tower {
   static cost = 700;
-  static displayName = "Tower3";
+  static displayName = "Cat Lvl. 3";
   constructor(opts: TowerOpts) {
     opts = opts || {};
     opts.projectilesPerSecond = opts.projectilesPerSecond || 2;
@@ -319,6 +337,10 @@ export class Projectile {
   }
 }
 
+interface GameModifiers {
+  hogSpeed: number;
+}
+
 export class GameSystem {
   player: Player;
   timeToNextSpawn: number;
@@ -340,6 +362,11 @@ export class GameSystem {
   totalText: Text;
   leftText: Text;
   leftInWaveText: Text;
+  discount: number = 0;
+  towersPerRow: { [k: number]: { [k: number]: Tower } } = {};
+  modifiers: GameModifiers = {
+    hogSpeed: 1,
+  };
 
   constructor(
     container: Container,
@@ -530,6 +557,20 @@ export class GameSystem {
       this.updateLeftText();
       this.updateLeftInWaveText();
     }
+  }
+
+  healAllCats() {
+    for (const towers of Object.values(this.towersPerRow)) {
+      for (const t of Object.values(towers)) {
+        t.health = t.healthMax;
+        t.takeDamage(0);
+      }
+    }
+  }
+
+  reset() {
+    this.discount = 1;
+    this.modifiers.hogSpeed = 1;
   }
 
   updateHogsLeft() {
