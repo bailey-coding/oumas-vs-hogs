@@ -645,9 +645,7 @@ const coupon = new CouponScene(app, filter, {
     let selectedCoupon = pickCoupon(coupons);
     coupon.setOutcomeText(`You won ${selectedCoupon.label}!`);
     selectedCoupon.apply(gameSystem);
-    if (gameSystem.discount !== 0) {
-      gameSystem.updateDiscountText(gameSystem.discount * 100);
-    }
+    gameSystem.updateDiscountText(gameSystem.discount * 100);
   },
 });
 const bingoNight = new BingoNightScene(app, filter, {
