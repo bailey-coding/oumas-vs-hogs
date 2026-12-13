@@ -23,4 +23,5 @@ export const Y_OFFSET = -TILE_WIDTH * 1;
 export const MAX_COLUMN = 10;
 export const MAX_ROW = 5;
 
-export const SCROLL_CATS_EVERY_LEVEL = true;
+export const SCROLL_CATS_EVERY_LEVEL = false;
+export const DEBUG = false;
