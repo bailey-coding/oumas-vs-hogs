@@ -19,6 +19,7 @@ import { assets } from "./assets.ts";
 import { CartoonTextFilter } from "./CartoonTextFilter.ts";
 import {
   colors,
+  DEBUG,
   MAX_COLUMN,
   MAX_ROW,
   MAX_WAVE,
@@ -547,21 +548,23 @@ gameSystem.updateLeftText();
 gameSystem.updateLeftInWaveText();
 updateHogsLeft();
 
-// buildTower(player, Tower1, 0, 0);
-// buildTower(player, Tower1, 1, 0);
-// buildTower(player, Tower1, 0, 1);
-// buildTower(player, Tower2, 0, 2);
-// buildTower(player, Tower3, 0, 3);
-// buildTower(player, Tower1, 0, 4);
-// buildTower(player, Tower1, 5, 4);
-// // buildTower(player, Tower1, 12, 4);
-// // buildTower(player, Tower3, 0, 5);
-// // buildTower(player, Tower3, 1, 5);
-// // buildTower(player, Tower3, 0, 6);
-// // buildTower(player, Tower3, 1, 6);
+if (DEBUG) {
+  buildTower(player, Tower1, 0, 0);
+  buildTower(player, Tower1, 1, 0);
+  buildTower(player, Tower1, 0, 1);
+  buildTower(player, Tower2, 0, 2);
+  buildTower(player, Tower3, 0, 3);
+  buildTower(player, Tower1, 0, 4);
+  buildTower(player, Tower1, 5, 4);
+  // buildTower(player, Tower1, 12, 4);
+  // buildTower(player, Tower3, 0, 5);
+  // buildTower(player, Tower3, 1, 5);
+  // buildTower(player, Tower3, 0, 6);
+  // buildTower(player, Tower3, 1, 6);
 
-// buildTower(player, Tower3, 1, 1);
-// buildTower(player, Tower3, 1, 4);
+  buildTower(player, Tower3, 1, 1);
+  buildTower(player, Tower3, 1, 4);
+}
 
 ticker.add(gameSystem.update, gameSystem, UPDATE_PRIORITY.HIGH); // runs first
 ticker.add(physics.update, physics, UPDATE_PRIORITY.HIGH); // runs first
