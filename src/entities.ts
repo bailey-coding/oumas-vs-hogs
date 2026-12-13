@@ -168,6 +168,7 @@ export class Tower extends Entity {
   attackCooldownMs = 800;
   attackTimerMs = 0;
   static cost: number = 100;
+  static displayName: string = "Tower";
   xText?: Text;
   idleTextures: Texture[] = [];
   attackTextures: Texture[] = [];
@@ -211,7 +212,7 @@ export class Tower extends Entity {
     shapeContainer.y = Y_OFFSET + this.y * TILE_WIDTH;
     shapeContainer.addChild(shape);
     const text = new Text({
-      text: this.constructor.name,
+      text: (this.constructor as typeof Tower).displayName,
       style: {
         fontFamily: "Arial",
         fontSize: 12,
@@ -260,6 +261,7 @@ export class Tower extends Entity {
 
 export class Tower1 extends Tower {
   static cost = 100;
+  static displayName = "Tower1";
   constructor(opts: TowerOpts) {
     opts = opts || {};
     opts.projectilesPerSecond = opts.projectilesPerSecond || 0.5;
@@ -268,6 +270,7 @@ export class Tower1 extends Tower {
 }
 export class Tower2 extends Tower {
   static cost = 300;
+  static displayName = "Tower2";
   constructor(opts: TowerOpts) {
     opts = opts || {};
     opts.projectilesPerSecond = opts.projectilesPerSecond || 1;
@@ -276,6 +279,7 @@ export class Tower2 extends Tower {
 }
 export class Tower3 extends Tower {
   static cost = 700;
+  static displayName = "Tower3";
   constructor(opts: TowerOpts) {
     opts = opts || {};
     opts.projectilesPerSecond = opts.projectilesPerSecond || 2;
