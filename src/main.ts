@@ -643,7 +643,7 @@ const coupon = new CouponScene(app, filter, {
   },
   spin: () => {
     let selectedCoupon = pickCoupon(coupons);
-    coupon.setOutcomeText(`You won ${selectedCoupon}!`);
+    coupon.setOutcomeText(`You won ${selectedCoupon.label}!`);
     selectedCoupon.apply(gameSystem);
     if (gameSystem.discount !== 0) {
       gameSystem.updateDiscountText(gameSystem.discount * 100);
@@ -657,7 +657,7 @@ const bingoNight = new BingoNightScene(app, filter, {
   },
   next: () => {
     let selectedCoupon = pickCoupon(coupons);
-    bingoNight.setOutcomeText(`You won ${selectedCoupon}!`);
+    bingoNight.setOutcomeText(`You won ${selectedCoupon.label}!`);
     selectedCoupon.apply(gameSystem);
     if (gameSystem.discount !== 0) {
       gameSystem.updateDiscountText(gameSystem.discount * 100);

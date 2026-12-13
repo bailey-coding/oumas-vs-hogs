@@ -569,8 +569,9 @@ export class GameSystem {
   }
 
   reset() {
-    this.discount = 1;
+    this.discount = 0;
     this.modifiers.hogSpeed = 1;
+    this.updateDiscountText(this.discount);
   }
 
   updateHogsLeft() {
