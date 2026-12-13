@@ -175,9 +175,7 @@ parentContainer.addChild(container);
 app.stage.addChild(parentContainer);
 
 await Assets.load(assets, setLoadingProgress);
-await Assets.load(
-  "https://pixijs.com/assets/webfont-loader/Grandstander-ExtraBold.ttf",
-);
+await Assets.load("./assets/Grandstander-ExtraBold.ttf");
 await Assets.load("basic_tiles");
 
 const ticker = new Ticker();
