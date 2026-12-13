@@ -19,7 +19,7 @@ export interface Coupon {
 }
 
 export function pickCoupon(coupons: Coupon[]) {
-  let roll = Math.random() * coupons.reduce((sum, c) => (sum += c.weight), 0);
+  let roll = Math.random() * coupons.reduce((sum, c) => sum + c.weight, 0);
   for (const c of coupons) {
     roll -= c.weight;
     if (roll < 0) {
