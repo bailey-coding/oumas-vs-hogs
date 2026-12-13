@@ -452,7 +452,7 @@ export class GameSystem {
       anchor: { x: 0.5, y: 0.5 },
     });
     this.discountText = new Text({
-      text: "Discount: 0",
+      text: "No discount",
       style: {
         fontFamily: "Grandstander ExtraBold",
         fontSize: 48,
@@ -571,7 +571,7 @@ export class GameSystem {
   reset() {
     this.discount = 0;
     this.modifiers.hogSpeed = 1;
-    this.updateDiscountText(this.discount);
+    this.updateDiscountText();
   }
 
   updateHogsLeft() {
@@ -613,12 +613,13 @@ export class GameSystem {
   updateLeftInWaveText() {
     this.leftInWaveText.text = `Hogs left: ${this.hogsLeftInWave + this.hogsAlive()}`;
   }
-  updateDiscountText(text: number) {
-    if (text == 0) {
-      this.discountText.text = `Discount: 0`;
-      return;
+  updateDiscountText() {
+    const percent = Math.round(this.discount * 100);
+    if (percent === 0) {
+      this.discountText.text = `No discount`;
+    } else {
+      this.discountText.text = `Discount: ${percent}% off`;
     }
-    this.discountText.text = `Discount: ${text}% off`;
   }
 }
 

@@ -95,6 +95,7 @@ const shopShape = new Graphics()
 shopShapeContainer.addChild(shopShape);
 const purchasable = [Tower1, Tower2, Tower3];
 const purchasableShape: Graphics[] = [];
+const purchasablePriceLabels: Text[] = [];
 let selectedPurchase = Tower1;
 let selectedShape: number = 0;
 const glowFilter = new GlowFilter({
@@ -142,6 +143,7 @@ for (let i = 0; i < purchasable.length; i++) {
     anchor: { x: 0.5, y: 0.5 },
     zIndex: 2,
   });
+  purchasablePriceLabels.push(text2);
   shopShapeContainer.addChild(text2);
   if (i === 0) {
     selectedShape = i;
@@ -192,6 +194,14 @@ const physics = new Physics(gameSystem);
 const render = new Renderer(gameSystem);
 const ui = new UI(gameSystem);
 
+function updateTowerPrices() {
+  for (let i = 0; i < purchasable.length; i++) {
+    const t = purchasable[i];
+    purchasablePriceLabels[i].text =
+      `R ${t.cost - t.cost * gameSystem.discount}`;
+  }
+}
+
 const coupons: Coupon[] = [
   {
     label: "10% off",
@@ -199,6 +209,7 @@ const coupons: Coupon[] = [
     levels: Infinity,
     apply: (gameSystem) => {
       gameSystem.discount = 0.1;
+      updateTowerPrices();
     },
   },
   {
@@ -431,6 +442,7 @@ ticker.add((t) => {
                 gameSystem.updateLevelText();
                 ticker.stop();
                 gameSystem.reset();
+                updateTowerPrices();
                 if (gameSystem.level % 3 == 0) {
                   bingoNight.show();
                 } else {
@@ -645,7 +657,7 @@ const coupon = new CouponScene(app, filter, {
     let selectedCoupon = pickCoupon(coupons);
     coupon.setOutcomeText(`You won ${selectedCoupon.label}!`);
     selectedCoupon.apply(gameSystem);
-    gameSystem.updateDiscountText(gameSystem.discount * 100);
+    gameSystem.updateDiscountText();
   },
 });
 const bingoNight = new BingoNightScene(app, filter, {
@@ -657,7 +669,7 @@ const bingoNight = new BingoNightScene(app, filter, {
     let selectedCoupon = pickCoupon(coupons);
     bingoNight.setOutcomeText(`You won ${selectedCoupon.label}!`);
     selectedCoupon.apply(gameSystem);
-    gameSystem.updateDiscountText(gameSystem.discount * 100);
+    gameSystem.updateDiscountText();
   },
 });
 app.stage.addChild(menu.view, credits.view, coupon.view, bingoNight.view);
