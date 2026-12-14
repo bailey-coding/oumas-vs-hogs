@@ -192,6 +192,7 @@ export class Tower extends Entity {
   attackTimerMs = 0;
   damageTimerMs = 0;
   static cost: number = 100;
+  costValue: number = 100;
   static displayName: string = "Tower";
   xText?: Text;
   idleTextures: Texture[] = [];
@@ -205,6 +206,7 @@ export class Tower extends Entity {
     this.projectileCooldownMs = 1_000 / this.projectilesPerSecond;
     this.attackTextures = loadTextures().catAttack;
     this.idleTextures = loadTextures().catIdle;
+    this.costValue = opts.cost || (this.constructor as typeof Tower).cost;
   }
   canFire() {
     if (this.projectileTimerMs < 0) {

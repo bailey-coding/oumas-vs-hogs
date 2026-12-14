@@ -259,10 +259,10 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
     logError(`Tower out of bounds: ${x},${y}`);
     return;
   }
-  const t = new tower({ x, y });
   let cost = tower.cost - tower.cost * gameSystem.discount;
+  const t = new tower({ x, y, cost });
   if (player.money - cost < 0) {
-    logError(`Player can't afford tower. Cost = ${cost}`);
+    logError(`Player can't afford tower. R ${cost} > R ${player.money}`);
     return;
   }
   if (
@@ -281,8 +281,8 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
   t.xText!.on("pointerdown", (_event) => {
     delete gameSystem.towersPerRow[t.y][t.x];
     t.graphic?.removeFromParent();
-    // player.money += t.cost / 2;
-    // updateMoneyText(player.money);
+    player.money += t.costValue / 2;
+    gameSystem.updateMoneyText();
   });
 }
 let projectiles: Projectile[] = [];
