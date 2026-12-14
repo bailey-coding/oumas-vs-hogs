@@ -537,64 +537,17 @@ for (let i = 0; i < MAX_COLUMN * MAX_ROW; i++) {
   container.addChild(shapeContainer);
 }
 
-const speedButtons = [
-  {
-    label: "0x",
-    value: () => {
-      if (ticker.started) {
-        ticker.stop();
-      } else {
-        ticker.speed = 1;
-        ticker.start();
-      }
-    },
-  },
-  {
-    label: "0.5x",
-    value: () => {
-      if (ticker.started) {
-        ticker.stop();
-      } else {
-        ticker.speed = 1;
-        ticker.start();
-      }
-    },
-  },
-  {
-    label: "1x",
-    value: () => {
-      if (ticker.started) {
-        ticker.stop();
-      } else {
-        ticker.speed = 1;
-        ticker.start();
-      }
-    },
-  },
-  {
-    label: "2x",
-    value: () => {
-      ticker.speed = 2;
-      ticker.start();
-    },
-  },
-  {
-    label: "4x",
-    value: () => {
-      ticker.speed = 4;
-      ticker.start();
-    },
-  },
-];
-for (let index = 0; index < speedButtons.length; index++) {
-  const element = speedButtons[speedButtons.length - (1 + index)];
+let selectedSpeedButton: Graphics;
+const speeds = [0, 0.5, 1, 2, 4, 8];
+for (let index = 0; index < speeds.length; index++) {
   const shapeContainer = new Container();
+  const speed = speeds[speeds.length - (1 + index)];
   const shape = new Graphics()
     .roundRect(
-      X_OFFSET + MAX_COLUMN * TILE_WIDTH - (TILE_WIDTH / 4) * (index + 1),
-      Y_OFFSET + (MAX_ROW + 1) * TILE_WIDTH - TILE_WIDTH / 8,
-      TILE_WIDTH / 4,
-      TILE_WIDTH / 4,
+      4 + X_OFFSET + MAX_COLUMN * TILE_WIDTH - (TILE_WIDTH / 4) * (index + 1),
+      4 + Y_OFFSET + (MAX_ROW + 1) * TILE_WIDTH - TILE_WIDTH / 8,
+      TILE_WIDTH / 4 - 8,
+      TILE_WIDTH / 4 - 8,
       4,
     )
     .fill(colors.GREY);
@@ -606,7 +559,7 @@ for (let index = 0; index < speedButtons.length; index++) {
       TILE_WIDTH / 8,
     y: Y_OFFSET + (MAX_ROW + 1) * TILE_WIDTH,
     anchor: 0.5,
-    text: element.label,
+    text: `${speed === 0.5 ? "½" : speed}x`,
     style: {
       // fontFamily: FONT,
       fontSize: 16,
@@ -615,15 +568,34 @@ for (let index = 0; index < speedButtons.length; index++) {
       // filters: [filter],
     },
   });
-  shape.zIndex = 8;
-  text.zIndex = 9;
+  shape.zIndex = 7;
+  text.zIndex = 8;
   shapeContainer.addChild(text);
   shapeContainer.addChild(shape);
   shapeContainer.x = shape.x;
   shapeContainer.y = shape.y;
   shapeContainer.eventMode = "static";
+  if (speed === 1) {
+    shape.filters = [greenGlowFilter];
+    selectedSpeedButton = shape;
+  }
   shapeContainer.on("pointerdown", (_event) => {
-    element.value();
+    if (gameOver) {
+      return;
+    }
+    selectedSpeedButton.filters = [];
+    selectedSpeedButton = shape;
+    selectedSpeedButton.filters = [greenGlowFilter];
+    if (speed == 0) {
+      if (ticker.started) {
+        ticker.stop();
+      } else {
+        ticker.start();
+      }
+      return;
+    }
+    ticker.speed = speed;
+    ticker.start();
   });
   container.addChild(shapeContainer);
 }
