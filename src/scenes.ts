@@ -101,6 +101,11 @@ export class MenuScene extends Overlay {
     this.stack([
       title("Oumas vs Hogs", filter),
       title("Beware of the 30-50 feral hogs!!!", filter, 36),
+      title(
+        "Pick a cat in the shop, then click a tile. Don't let the hogs reach Ouma..",
+        filter,
+        18,
+      ),
       this.play,
       makeButton("Credits", on.credits, filter),
     ]);

@@ -249,6 +249,13 @@ function logError(text: string) {
   errorTTL = 5_000;
 }
 
+let statusTTL = 0;
+function logStatus(text: string) {
+  console.log(text);
+  gameSystem.updateStatusText(text);
+  statusTTL = 5_000;
+}
+
 function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
   if (gameOver) {
     return;
@@ -350,6 +357,7 @@ ticker.add((t) => {
         // hogs[i].graphic!.removeFromParent();
         gameOver = true;
         gameSystem.updateStatusText("Game over!");
+        menu.setPlayLabel("Play again?");
         ticker.stop();
       } else {
         newHogs.push(hogs[i]);
@@ -449,6 +457,9 @@ ticker.add((t) => {
                   coupon.show();
                 }
               }
+              logStatus(
+                `Level ${gameSystem.level} Wave ${gameSystem.wave} Starting!`,
+              );
               gameSystem.timeToNextSpawn = 10_000;
               gameSystem.updateWaveText();
               gameSystem.updateHogsLeft();
@@ -592,6 +603,21 @@ app.ticker.add(
   UPDATE_PRIORITY.LOW,
 );
 
+app.ticker.add(
+  (t) => {
+    if (statusTTL <= 0) {
+      return;
+    }
+    statusTTL -= t.deltaMS;
+    if (statusTTL <= 0) {
+      gameSystem.updateStatusText("");
+      return;
+    }
+  },
+  undefined,
+  UPDATE_PRIORITY.LOW,
+);
+
 gameSystem.updateMoneyText();
 gameSystem.updateLevelText();
 gameSystem.updateWaveText();
@@ -626,9 +652,13 @@ ticker.add(ui.update, ui, UPDATE_PRIORITY.LOW); // runs last
 
 let started = false;
 const resume = () => {
+  if (gameOver) {
+    window.location.reload();
+  }
   menu.hide();
   coupon.hide();
   bingoNight.hide();
+  logStatus(`Level ${gameSystem.level} Wave ${gameSystem.wave} in Progress!`);
   started = true;
   menu.setPlayLabel("Resume");
   if (!gameOver) {
