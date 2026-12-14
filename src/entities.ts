@@ -1,7 +1,7 @@
 import type { Ticker, Filter, Texture } from "pixi.js";
 import { Container, Graphics, Sprite, Text } from "pixi.js";
 
-import { loadTextures } from "./assets";
+import { loadTextures, redGlowFilter } from "./assets";
 import {
   colors,
   MAX_COLUMN,
@@ -85,6 +85,9 @@ export class Enemy extends Entity {
   damage: number = 30;
   idleTextures: Texture[] = [];
   attackTextures: Texture[] = [];
+  attackCooldownMs = 1000;
+  attackTimerMs = 0;
+  damageTimerMs = 0;
 
   constructor(opts: EntityOpts) {
     super(opts);
@@ -93,6 +96,10 @@ export class Enemy extends Entity {
   }
 
   takeDamage(n: number) {
+    if (n !== 0) {
+      this.damageTimerMs = 200;
+      this.graphicRaw!.filters = [redGlowFilter];
+    }
     this.health -= n;
     this.healthBar!.width =
       this.healthBarBackground!.width * (this.health / this.healthMax);
@@ -132,8 +139,6 @@ export class Enemy extends Entity {
 
 export class Hog extends Enemy {
   species = Species.Hog;
-  attackCooldownMs = 1000;
-  attackTimerMs = 0;
 }
 
 export class Hog2 extends Hog {
@@ -185,6 +190,7 @@ export class Tower extends Entity {
   projectileTimerMs = 0;
   attackCooldownMs = 800;
   attackTimerMs = 0;
+  damageTimerMs = 0;
   static cost: number = 100;
   static displayName: string = "Tower";
   xText?: Text;
@@ -215,6 +221,10 @@ export class Tower extends Entity {
     return false;
   }
   takeDamage(n: number) {
+    if (n !== 0) {
+      this.damageTimerMs = 200;
+      this.graphicRaw!.filters = [redGlowFilter];
+    }
     this.health -= n;
     this.healthBar!.width =
       this.healthBarBackground!.width * (this.health / this.healthMax);

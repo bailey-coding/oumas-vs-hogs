@@ -1,4 +1,7 @@
+import { GlowFilter } from "pixi-filters";
 import { Rectangle, Texture } from "pixi.js";
+
+import { colors } from "./constants";
 
 /**
  * The files in public/assets that load before the game starts. Each alias is
@@ -71,3 +74,15 @@ export function loadTextures(): Textures {
   }
   return textures;
 }
+
+export const greenGlowFilter = new GlowFilter({
+  distance: 15,
+  outerStrength: 10,
+  color: colors.GREEN,
+});
+
+export const redGlowFilter = new GlowFilter({
+  distance: 15,
+  outerStrength: 10,
+  color: colors.RED,
+});

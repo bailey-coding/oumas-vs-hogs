@@ -15,7 +15,7 @@ import {
   UPDATE_PRIORITY,
 } from "pixi.js";
 
-import { assets } from "./assets.ts";
+import { assets, greenGlowFilter } from "./assets.ts";
 import { CartoonTextFilter } from "./CartoonTextFilter.ts";
 import {
   colors,
@@ -98,11 +98,6 @@ const purchasableShape: Graphics[] = [];
 const purchasablePriceLabels: Text[] = [];
 let selectedPurchase = Tower1;
 let selectedShape: number = 0;
-const glowFilter = new GlowFilter({
-  distance: 15,
-  outerStrength: 10,
-  color: colors.GREEN,
-});
 for (let i = 0; i < purchasable.length; i++) {
   const t = purchasable[i];
   let x = i * TILE_WIDTH + TILE_WIDTH * 0.1;
@@ -147,7 +142,7 @@ for (let i = 0; i < purchasable.length; i++) {
   shopShapeContainer.addChild(text2);
   if (i === 0) {
     selectedShape = i;
-    shape.filters = [glowFilter];
+    shape.filters = [greenGlowFilter];
   }
   shape.eventMode = "static";
   shape.on("pointerdown", (_event) => {
@@ -160,7 +155,7 @@ for (let i = 0; i < purchasable.length; i++) {
     purchasableShape[selectedShape].filters = [];
     // shopShapeContainer.addChild(purchasableShape[selectedShape]);
     selectedShape = i;
-    purchasableShape[selectedShape].filters = [glowFilter];
+    purchasableShape[selectedShape].filters = [greenGlowFilter];
   });
   shopShapeContainer.addChild(shape);
 }
@@ -639,6 +634,12 @@ ticker.add(
     }
     for (const towers of Object.values(gameSystem.towersPerRow)) {
       for (const tower of Object.values(towers)) {
+        if (tower.damageTimerMs > 0) {
+          tower.damageTimerMs -= timeOfLastUpdate;
+        } else {
+          tower.damageTimerMs = 0;
+          tower.graphicRaw!.filters = [];
+        }
         if (tower.attackTimerMs > 0) {
           tower.attackTimerMs -= timeOfLastUpdate;
           tower.graphicRaw!.texture =
@@ -658,6 +659,12 @@ ticker.add(
     }
     for (const hogs of Object.values(gameSystem.hogsPerRow)) {
       for (const hog of Object.values(hogs)) {
+        if (hog.damageTimerMs > 0) {
+          hog.damageTimerMs -= timeOfLastUpdate;
+        } else {
+          hog.damageTimerMs = 0;
+          hog.graphicRaw!.filters = [];
+        }
         if (hog.attackTimerMs > 0) {
           hog.graphicRaw!.texture =
             hog.attackTextures[
