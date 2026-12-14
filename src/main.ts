@@ -1,6 +1,5 @@
 import "@pixi/layout";
 import "@pixi/sound";
-import { GlowFilter } from "pixi-filters";
 import {
   Application,
   Assets,
@@ -200,6 +199,7 @@ function updateTowerPrices() {
 const coupons: Coupon[] = [
   {
     label: "10% off",
+    description: "10% discount on all cat purchases for one level",
     weight: 5,
     levels: Infinity,
     apply: (gameSystem) => {
@@ -209,6 +209,7 @@ const coupons: Coupon[] = [
   },
   {
     label: "Vet Visit",
+    description: "All cats fully healed",
     weight: 3,
     levels: 0,
     apply: (gameSystem) => {
@@ -217,6 +218,7 @@ const coupons: Coupon[] = [
   },
   {
     label: "Mud Season",
+    description: "All hogs slowed down 30%",
     weight: 3,
     levels: 1,
     apply: (gameSystem) => {
@@ -225,6 +227,7 @@ const coupons: Coupon[] = [
   },
   {
     label: "Expired",
+    description: "Whoops. Didn't use that voucher in time. No effect...",
     weight: 2,
     levels: 0,
     apply: (_gameSystem) => {},
@@ -783,7 +786,7 @@ const coupon = new CouponScene(app, filter, {
   },
   spin: () => {
     let selectedCoupon = pickCoupon(coupons);
-    coupon.setOutcomeText(`You won ${selectedCoupon.label}!`);
+    coupon.updateOutcome(selectedCoupon);
     selectedCoupon.apply(gameSystem);
     gameSystem.updateDiscountText();
   },
@@ -795,7 +798,7 @@ const bingoNight = new BingoNightScene(app, filter, {
   },
   next: () => {
     let selectedCoupon = pickCoupon(coupons);
-    bingoNight.setOutcomeText(`You won ${selectedCoupon.label}!`);
+    bingoNight.updateOutcome(selectedCoupon);
     selectedCoupon.apply(gameSystem);
     gameSystem.updateDiscountText();
   },

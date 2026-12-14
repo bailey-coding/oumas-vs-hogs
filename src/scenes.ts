@@ -2,6 +2,8 @@ import { FancyButton } from "@pixi/ui";
 import type { Filter, Application, ColorSource } from "pixi.js";
 import { Container, Graphics, Text } from "pixi.js";
 
+import type { Coupon } from "./entities";
+
 const FONT = "Grandstander ExtraBold";
 
 function buttonView(color: ColorSource) {
@@ -135,6 +137,7 @@ export class CreditsScene extends Overlay {
 
 export class CouponScene extends Overlay {
   private readonly outcome: Text;
+  private readonly outcomeDescription: Text;
   private readonly spin: FancyButton;
   private readonly continue: FancyButton;
   constructor(
@@ -144,19 +147,22 @@ export class CouponScene extends Overlay {
   ) {
     super(app);
     this.outcome = title("", filter, 48);
+    this.outcomeDescription = title("", filter, 24);
     this.spin = makeButton("Spin", on.spin, filter);
     this.continue = makeButton("Continue", on.play, filter);
     this.continue.enabled = false;
     this.stack([
       title("Coupon Wheel", filter),
       this.outcome,
+      this.outcomeDescription,
       this.spin,
       this.continue,
     ]);
   }
 
-  setOutcomeText(text: string) {
-    this.outcome.text = text;
+  updateOutcome(coupon: Coupon) {
+    this.outcome.text = coupon.label;
+    this.outcomeDescription.text = coupon.description;
     this.spin.enabled = false;
     this.continue.enabled = true;
   }
@@ -169,6 +175,7 @@ export class CouponScene extends Overlay {
 }
 export class BingoNightScene extends Overlay {
   private readonly outcome: Text;
+  private readonly outcomeDescription: Text;
   private readonly next: FancyButton;
   private readonly continue: FancyButton;
   constructor(
@@ -178,19 +185,22 @@ export class BingoNightScene extends Overlay {
   ) {
     super(app);
     this.outcome = title("", filter, 48);
+    this.outcomeDescription = title("", filter, 24);
     this.next = makeButton("Next", on.next, filter);
     this.continue = makeButton("Continue", on.play, filter);
     this.continue.enabled = false;
     this.stack([
       title("Bingo Night!", filter),
       this.outcome,
+      this.outcomeDescription,
       this.next,
       this.continue,
     ]);
   }
 
-  setOutcomeText(text: string) {
-    this.outcome.text = text;
+  updateOutcome(coupon: Coupon) {
+    this.outcome.text = coupon.label;
+    this.outcomeDescription.text = coupon.description;
     this.next.enabled = false;
     this.continue.enabled = true;
   }

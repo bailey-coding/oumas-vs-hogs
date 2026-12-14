@@ -13,6 +13,7 @@ import {
 
 export interface Coupon {
   label: string;
+  description: string;
   weight: number;
   levels: number;
   apply(game: GameSystem): void;
