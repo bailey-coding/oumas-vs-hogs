@@ -355,6 +355,7 @@ ticker.add((t) => {
         // hogs[i].graphic!.removeFromParent();
         gameOver = true;
         gameSystem.updateStatusText("Game over!");
+        statusTTL = Infinity;
         menu.setPlayLabel("Play again?");
         ticker.stop();
       } else {
