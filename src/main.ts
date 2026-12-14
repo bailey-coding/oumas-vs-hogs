@@ -201,7 +201,7 @@ const coupons: Coupon[] = [
     label: "10% off",
     description: "10% discount on all cat purchases for one level",
     weight: 5,
-    levels: Infinity,
+    levels: 1,
     apply: (gameSystem) => {
       gameSystem.discount = 0.1;
       updateTowerPrices();
@@ -614,7 +614,7 @@ ticker.add(
           tower.damageTimerMs -= timeOfLastUpdate;
         } else {
           tower.damageTimerMs = 0;
-          tower.graphicRaw!.filters = [];
+          tower.graphicRaw!.tint = "#ffffff";
         }
         if (tower.attackTimerMs > 0) {
           tower.attackTimerMs -= timeOfLastUpdate;
@@ -639,7 +639,7 @@ ticker.add(
           hog.damageTimerMs -= timeOfLastUpdate;
         } else {
           hog.damageTimerMs = 0;
-          hog.graphicRaw!.filters = [];
+          hog.graphicRaw!.tint = "#ffffff";
         }
         if (hog.attackTimerMs > 0) {
           hog.graphicRaw!.texture =

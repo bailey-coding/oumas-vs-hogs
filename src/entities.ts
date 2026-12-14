@@ -99,7 +99,7 @@ export class Enemy extends Entity {
   takeDamage(n: number) {
     if (n !== 0) {
       this.damageTimerMs = 200;
-      this.graphicRaw!.filters = [redGlowFilter];
+      this.graphicRaw!.tint = "#ff6666";
     }
     this.health -= n;
     this.healthBar!.width =
@@ -207,7 +207,7 @@ export class Tower extends Entity {
     this.projectileCooldownMs = 1_000 / this.projectilesPerSecond;
     this.attackTextures = loadTextures().catAttack;
     this.idleTextures = loadTextures().catIdle;
-    this.costValue = opts.cost || (this.constructor as typeof Tower).cost;
+    this.costValue = opts.cost ?? (this.constructor as typeof Tower).cost;
   }
   canFire() {
     if (this.projectileTimerMs < 0) {
@@ -226,7 +226,7 @@ export class Tower extends Entity {
   takeDamage(n: number) {
     if (n !== 0) {
       this.damageTimerMs = 200;
-      this.graphicRaw!.filters = [redGlowFilter];
+      this.graphicRaw!.tint = "#ff6666";
     }
     this.health -= n;
     this.healthBar!.width =
