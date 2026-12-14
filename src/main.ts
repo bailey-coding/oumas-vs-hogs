@@ -539,7 +539,7 @@ for (let i = 0; i < MAX_COLUMN * MAX_ROW; i++) {
 
 const speedButtons = [
   {
-    label: "⏸️",
+    label: "0x",
     value: () => {
       if (ticker.started) {
         ticker.stop();
@@ -561,7 +561,7 @@ const speedButtons = [
     },
   },
   {
-    label: "▶️",
+    label: "1x",
     value: () => {
       if (ticker.started) {
         ticker.stop();
