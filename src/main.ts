@@ -539,6 +539,97 @@ for (let i = 0; i < MAX_COLUMN * MAX_ROW; i++) {
   container.addChild(shapeContainer);
 }
 
+const speedButtons = [
+  {
+    label: "⏸️",
+    value: () => {
+      if (ticker.started) {
+        ticker.stop();
+      } else {
+        ticker.speed = 1;
+        ticker.start();
+      }
+    },
+  },
+  {
+    label: "0.5x",
+    value: () => {
+      if (ticker.started) {
+        ticker.stop();
+      } else {
+        ticker.speed = 1;
+        ticker.start();
+      }
+    },
+  },
+  {
+    label: "▶️",
+    value: () => {
+      if (ticker.started) {
+        ticker.stop();
+      } else {
+        ticker.speed = 1;
+        ticker.start();
+      }
+    },
+  },
+  {
+    label: "2x",
+    value: () => {
+      ticker.speed = 2;
+      ticker.start();
+    },
+  },
+  {
+    label: "4x",
+    value: () => {
+      ticker.speed = 4;
+      ticker.start();
+    },
+  },
+];
+for (let index = 0; index < speedButtons.length; index++) {
+  const element = speedButtons[speedButtons.length - (1 + index)];
+  const shapeContainer = new Container();
+  const shape = new Graphics()
+    .roundRect(
+      X_OFFSET + MAX_COLUMN * TILE_WIDTH - (TILE_WIDTH / 4) * (index + 1),
+      Y_OFFSET + (MAX_ROW + 1) * TILE_WIDTH - TILE_WIDTH / 8,
+      TILE_WIDTH / 4,
+      TILE_WIDTH / 4,
+      4,
+    )
+    .fill(colors.GREY);
+  const text = new Text({
+    x:
+      X_OFFSET +
+      MAX_COLUMN * TILE_WIDTH -
+      (TILE_WIDTH / 4) * (index + 1) +
+      TILE_WIDTH / 8,
+    y: Y_OFFSET + (MAX_ROW + 1) * TILE_WIDTH,
+    anchor: 0.5,
+    text: element.label,
+    style: {
+      // fontFamily: FONT,
+      fontSize: 16,
+      fill: "#eff1f5",
+      fontWeight: "800",
+      // filters: [filter],
+    },
+  });
+  shape.zIndex = 8;
+  text.zIndex = 9;
+  shapeContainer.addChild(text);
+  shapeContainer.addChild(shape);
+  shapeContainer.x = shape.x;
+  shapeContainer.y = shape.y;
+  shapeContainer.eventMode = "static";
+  shapeContainer.on("pointerdown", (_event) => {
+    element.value();
+  });
+  container.addChild(shapeContainer);
+}
+
 let timeOfLastUpdate = 0;
 ticker.add(
   (t) => {
