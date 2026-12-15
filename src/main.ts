@@ -332,7 +332,8 @@ ticker.add((t) => {
       }
 
       if (!blocked) {
-        hogs[i].graphic!.x -= time2 * gameSystem.modifiers.hogSpeed;
+        hogs[i].graphic!.x -=
+          time2 * gameSystem.modifiers.hogSpeed * hogs[i].speed;
         hogs[i].x = (hogs[i].graphic!.x - X_OFFSET) / TILE_WIDTH;
         hog.attackTimerMs = 0;
       }

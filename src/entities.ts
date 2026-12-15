@@ -30,6 +30,22 @@ export function pickCoupon(coupons: Coupon[]) {
   return coupons[coupons.length - 1];
 }
 
+export interface HogSpawnProbability {
+  h: typeof Enemy;
+  weight: number;
+}
+
+export function pickHog(hogs: HogSpawnProbability[]) {
+  let roll = Math.random() * hogs.reduce((sum, c) => sum + c.weight, 0);
+  for (const c of hogs) {
+    roll -= c.weight;
+    if (roll < 0) {
+      return c.h;
+    }
+  }
+  return hogs[hogs.length - 1].h;
+}
+
 enum Species {
   Unknown,
   Human,
@@ -80,9 +96,9 @@ export class Enemy extends Entity {
   readonly species: Species = Species.Unknown;
   readonly killReward: number = 100;
   healthMax: number = 100;
-  readonly speed: number = 150;
+  readonly speed: number = 1;
   health: number = 100;
-  speedMax: number = 150;
+  speedMax: number = 1;
   damage: number = 30;
   walkTextures: Texture[] = [];
   attackTextures: Texture[] = [];
@@ -143,13 +159,18 @@ export class Hog extends Enemy {
 }
 
 export class Hog2 extends Hog {
-  speed = 200;
+  speed = 3;
+  health = 100;
+}
+
+export class Hog3 extends Hog {
+  speed = 0.5;
   health = 200;
 }
 
 export class BossHog extends Hog {
-  speed = 50;
-  health = 2000;
+  speed = 0.2;
+  health = 2_000;
 }
 
 interface PlayerOpts extends EntityOpts {
@@ -304,6 +325,7 @@ export class Tower2 extends Tower {
   static displayName = "Cat Lvl. 2";
   constructor(opts: TowerOpts) {
     opts = opts || {};
+    opts.health = opts.health || 300;
     opts.projectilesPerSecond = opts.projectilesPerSecond || 1;
     super(opts);
   }
@@ -313,6 +335,7 @@ export class Tower3 extends Tower {
   static displayName = "Cat Lvl. 3";
   constructor(opts: TowerOpts) {
     opts = opts || {};
+    opts.health = opts.health || 700;
     opts.projectilesPerSecond = opts.projectilesPerSecond || 2;
     super(opts);
   }
@@ -523,10 +546,18 @@ export class GameSystem {
     });
   }
 
-  spawnHog(row: number) {
+  spawnHog(row: number, h?: typeof Enemy) {
     const [x, y] = [MAX_COLUMN, row];
     // TODO: Randomise type of hog with probability
-    const hog = new Hog({ x, y });
+    if (h === undefined) {
+      let spawnProbabilities = [
+        { h: Hog, weight: 6 },
+        { h: Hog2, weight: 2 },
+        { h: Hog3, weight: 2 },
+      ];
+      h = pickHog(spawnProbabilities);
+    }
+    const hog = new h({ x, y });
     hog.health = Math.floor(hog.health * Math.pow(1.1, this.level - 1));
     hog.healthMax = hog.health;
     this.container.addChild(hog.render());
@@ -534,10 +565,13 @@ export class GameSystem {
     this.hogsPerRow[y].push(hog);
   }
 
+  randomRow() {
+    return Math.floor(Math.random() * MAX_ROW);
+  }
+
   spawnHogs(n: number) {
     for (let i = 0; i < n; i++) {
-      const row = Math.floor(Math.random() * MAX_ROW);
-      this.spawnHog(row);
+      this.spawnHog(this.randomRow());
     }
   }
 
@@ -563,7 +597,11 @@ export class GameSystem {
           throw new Error(`Unexpected number: ${roll}`);
       }
       n = Math.min(n, this.hogsLeftInWave);
-      this.spawnHogs(n);
+      if (this.hogsLeftInLevel == 1) {
+        this.spawnHog(this.randomRow(), BossHog);
+      } else {
+        this.spawnHogs(n);
+      }
       this.hogsLeftInLevel -= n;
       this.hogsLeftInWave -= n;
       this.timeToNextSpawn = 3_000;
