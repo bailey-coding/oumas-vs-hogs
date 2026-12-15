@@ -12,8 +12,6 @@
     "format": "oxfmt"
   },
   "dependencies": {
-    "@esotericsoftware/spine-pixi-v8": "~4.3.13",
-    "@pixi/3d": "^0.1.0",
     "@pixi/layout": "^3.2.1",
     "@pixi/sound": "^6.1.0",
     "@pixi/ui": "^2.4.1",

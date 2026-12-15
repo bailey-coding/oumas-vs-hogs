@@ -81,8 +81,3 @@ export const greenGlowFilter = new GlowFilter({
   color: colors.GREEN,
 });
 
-export const redGlowFilter = new GlowFilter({
-  distance: 15,
-  outerStrength: 10,
-  color: colors.RED,
-});

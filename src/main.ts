@@ -150,25 +150,13 @@ for (let i = 0; i < purchasable.length; i++) {
     );
     console.log(`Updating selected shape from ${selectedShape} to ${i}`);
     selectedPurchase = t;
-    // purchasableShape[selectedShape].removeFromParent();
     purchasableShape[selectedShape].filters = [];
-    // shopShapeContainer.addChild(purchasableShape[selectedShape]);
     selectedShape = i;
     purchasableShape[selectedShape].filters = [greenGlowFilter];
   });
   shopShapeContainer.addChild(shape);
 }
-// const wheelShape = new Graphics()
-//   .roundRect(
-//     TILE_WIDTH * 13.75,
-//     TILE_WIDTH * 8.5,
-//     toolShape.width / 3,
-//     toolShape.height,
-//     12,
-//   )
-//   .fill("grey");
 parentContainer.addChild(shopShapeContainer);
-// parentContainer.addChild(wheelShape);
 parentContainer.addChild(container);
 app.stage.addChild(parentContainer);
 
@@ -316,7 +304,6 @@ ticker.add((t) => {
     let y = yRaw as unknown as number;
     let newHogs = [];
     for (let i = 0; i < hogs.length; i++) {
-      // projectiles[i].y = Math.sin(time + i * 0.8) * 40;
       if (!hogs[i].graphic) {
         console.log(`Missing hog graphic: ${hogs[i]}`);
         continue;
@@ -346,13 +333,10 @@ ticker.add((t) => {
 
       if (!blocked) {
         hogs[i].graphic!.x -= time2 * gameSystem.modifiers.hogSpeed;
-        // hogs[i].graphic!.x -= time2 + Math.floor(Math.random() * 6 + 3);
         hogs[i].x = (hogs[i].graphic!.x - X_OFFSET) / TILE_WIDTH;
         hog.attackTimerMs = 0;
       }
-      // hogs[i].graphic!.rotation += 0.1 * ticker.deltaTime;
       if (hogs[i].x < 0) {
-        // hogs[i].graphic!.removeFromParent();
         gameOver = true;
         gameSystem.updateStatusText("Game over!");
         statusTTL = Infinity;
@@ -367,17 +351,12 @@ ticker.add((t) => {
 });
 let time = 0;
 ticker.add((t) => {
-  // time += ticker.deltaTime * 0.02;
-  // time = ticker.deltaTime * 0.02;
   time = t.deltaMS * 0.08;
 
   let newProjectiles = [];
   for (let i = 0; i < projectiles.length; i++) {
-    // projectiles[i].y = Math.sin(time + i * 0.8) * 40;
     const graphic = projectiles[i].graphic;
     graphic.x += time * (TILE_WIDTH / 16);
-    // graphic.rotation +=
-    //   0.005 * ticker.deltaMS + Math.floor((Math.random() * 6) / 10);
 
     let broke = false;
     for (
@@ -562,11 +541,9 @@ for (let index = 0; index < speeds.length; index++) {
     anchor: 0.5,
     text: `${speed === 0.5 ? "½" : speed}x`,
     style: {
-      // fontFamily: FONT,
       fontSize: 16,
       fill: "#eff1f5",
       fontWeight: "800",
-      // filters: [filter],
     },
   });
   shape.zIndex = 7;
@@ -708,6 +685,7 @@ if (DEBUG) {
   buildTower(player, Tower3, 0, 3);
   buildTower(player, Tower1, 0, 4);
   buildTower(player, Tower1, 5, 4);
+  // Relevant debugging towers, if we bump max columns + rows again
   // buildTower(player, Tower1, 12, 4);
   // buildTower(player, Tower3, 0, 5);
   // buildTower(player, Tower3, 1, 5);

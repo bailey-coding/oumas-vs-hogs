@@ -1,7 +1,7 @@
 import type { Ticker, Filter, Texture } from "pixi.js";
 import { Container, Graphics, Sprite, Text } from "pixi.js";
 
-import { loadTextures, redGlowFilter } from "./assets";
+import { loadTextures } from "./assets";
 import {
   colors,
   MAX_COLUMN,
