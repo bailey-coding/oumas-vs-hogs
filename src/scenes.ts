@@ -169,6 +169,7 @@ export class CouponScene extends Overlay {
 
   reset() {
     this.outcome.text = "";
+    this.outcomeDescription.text = "";
     this.spin.enabled = true;
     this.continue.enabled = false;
   }
@@ -207,6 +208,7 @@ export class BingoNightScene extends Overlay {
 
   reset() {
     this.outcome.text = "";
+    this.outcomeDescription.text = "";
     this.next.enabled = true;
     this.continue.enabled = false;
   }

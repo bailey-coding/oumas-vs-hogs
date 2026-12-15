@@ -84,7 +84,7 @@ export class Enemy extends Entity {
   health: number = 100;
   speedMax: number = 150;
   damage: number = 30;
-  idleTextures: Texture[] = [];
+  walkTextures: Texture[] = [];
   attackTextures: Texture[] = [];
   attackCooldownMs = 1000;
   attackTimerMs = 0;
@@ -92,7 +92,7 @@ export class Enemy extends Entity {
 
   constructor(opts: EntityOpts) {
     super(opts);
-    this.idleTextures = loadTextures().hogIdle;
+    this.walkTextures = loadTextures().hogWalk;
     this.attackTextures = loadTextures().hogAttack;
   }
 
@@ -110,7 +110,7 @@ export class Enemy extends Entity {
     const shapeContainer = new Container();
     const shape = new Sprite({
       texture:
-        this.idleTextures[Math.floor(Math.random() * this.idleTextures.length)],
+        this.walkTextures[Math.floor(Math.random() * this.walkTextures.length)],
       scale: TILE_WIDTH / 32,
     });
     shapeContainer.x =

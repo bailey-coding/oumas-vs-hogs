@@ -356,6 +356,7 @@ ticker.add((t) => {
   let newProjectiles = [];
   for (let i = 0; i < projectiles.length; i++) {
     const graphic = projectiles[i].graphic;
+    const prevX = graphic.x;
     graphic.x += time * (TILE_WIDTH / 16);
 
     let broke = false;
@@ -368,7 +369,7 @@ ticker.add((t) => {
       const hogGraphic = hog.graphic!;
       if (
         graphic.x >= hogGraphic.x &&
-        graphic.x <= hogGraphic.x + hogGraphic.width
+        prevX <= hogGraphic.x + hogGraphic.width
       ) {
         hog.takeDamage(projectiles[i].damage);
         graphic.removeFromParent();
@@ -626,9 +627,9 @@ ticker.add(
             ];
         } else {
           hog.graphicRaw!.texture =
-            hog.idleTextures[
-              (hog.idleTextures.indexOf(hog.graphicRaw!.texture) + 1) %
-                hog.idleTextures.length
+            hog.walkTextures[
+              (hog.walkTextures.indexOf(hog.graphicRaw!.texture) + 1) %
+                hog.walkTextures.length
             ];
         }
       }
