@@ -170,7 +170,8 @@ export class Hog3 extends Hog {
 
 export class BossHog extends Hog {
   speed = 0.2;
-  health = 2_000;
+  health = 1_000;
+  killReward = 1_000;
 }
 
 interface PlayerOpts extends EntityOpts {
@@ -548,7 +549,6 @@ export class GameSystem {
 
   spawnHog(row: number, h?: typeof Enemy) {
     const [x, y] = [MAX_COLUMN, row];
-    // TODO: Randomise type of hog with probability
     if (h === undefined) {
       let spawnProbabilities = [
         { h: Hog, weight: 6 },
@@ -597,7 +597,8 @@ export class GameSystem {
           throw new Error(`Unexpected number: ${roll}`);
       }
       n = Math.min(n, this.hogsLeftInWave);
-      if (this.hogsLeftInLevel == 1) {
+      if (n == this.hogsLeftInLevel) {
+        this.spawnHogs(n - 1);
         this.spawnHog(this.randomRow(), BossHog);
       } else {
         this.spawnHogs(n);
