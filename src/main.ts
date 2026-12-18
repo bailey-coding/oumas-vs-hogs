@@ -279,6 +279,9 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
 let projectiles: Projectile[] = [];
 let gameOver = false;
 function setGameOver() {
+  if (gameOver) {
+    return;
+  }
   gameOver = true;
   gameSystem.updateStatusText("Game over!");
   statusTTL = Infinity;
@@ -657,7 +660,7 @@ app.ticker.add(
     if (errorTTL <= 0) {
       return;
     }
-    errorTTL -= t.deltaMS;
+    errorTTL -= t.elapsedMS;
     if (errorTTL <= 0) {
       gameSystem.updateSubStatusText("");
       return;
@@ -667,12 +670,12 @@ app.ticker.add(
   UPDATE_PRIORITY.LOW,
 );
 
-app.ticker.add(
+ticker.add(
   (t) => {
     if (statusTTL <= 0) {
       return;
     }
-    statusTTL -= t.deltaMS;
+    statusTTL -= t.elapsedMS;
     if (statusTTL <= 0) {
       gameSystem.updateStatusText("");
       return;
