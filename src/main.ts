@@ -521,8 +521,13 @@ for (let i = 0; i < MAX_COLUMN * MAX_ROW; i++) {
   container.addChild(shapeContainer);
 }
 
-let speedButtons: Graphics[] = [];
 let selectedSpeedButton: Graphics;
+function selectSpeedButton(shape: Graphics) {
+  selectedSpeedButton.filters = [];
+  selectedSpeedButton = shape;
+  shape.filters = [greenGlowFilter];
+}
+let buttonBeforePause: Graphics;
 const speeds = [0, 0.5, 1, 2, 4, 8];
 for (let index = 0; index < speeds.length; index++) {
   const shapeContainer = new Container();
@@ -555,33 +560,31 @@ for (let index = 0; index < speeds.length; index++) {
   text.zIndex = 8;
   shapeContainer.addChild(text);
   shapeContainer.addChild(shape);
-  speedButtons.push(shape);
   shapeContainer.x = shape.x;
   shapeContainer.y = shape.y;
   shapeContainer.eventMode = "static";
   if (speed === 1) {
-    shape.filters = [greenGlowFilter];
+    buttonBeforePause = shape;
     selectedSpeedButton = shape;
+    selectSpeedButton(shape);
   }
   shapeContainer.on("pointerdown", (_event) => {
     if (gameOver) {
       return;
     }
-    selectedSpeedButton.filters = [];
-    selectedSpeedButton = shape;
-    selectedSpeedButton.filters = [greenGlowFilter];
     if (speed == 0) {
       if (ticker.started) {
         ticker.stop();
-        selectedSpeedButton.filters = [];
-        speedButtons[speeds.length - 1].filters = [greenGlowFilter];
+        buttonBeforePause = selectedSpeedButton;
+        selectSpeedButton(shape);
       } else {
         ticker.start();
         selectedSpeedButton.filters = [];
-        speedButtons[speeds.length - 2].filters = [greenGlowFilter];
+        selectSpeedButton(buttonBeforePause);
       }
       return;
     }
+    selectSpeedButton(shape);
     ticker.speed = speed;
     ticker.start();
   });
@@ -725,6 +728,7 @@ const resume = () => {
   menu.setPlayLabel("Resume");
   if (!gameOver) {
     ticker.start();
+    selectSpeedButton(buttonBeforePause);
   }
 };
 const menu = new MenuScene(app, filter, {
