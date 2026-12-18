@@ -523,6 +523,7 @@ for (let i = 0; i < MAX_COLUMN * MAX_ROW; i++) {
   container.addChild(shapeContainer);
 }
 
+let speedButtons: Graphics[] = [];
 let selectedSpeedButton: Graphics;
 const speeds = [0, 0.5, 1, 2, 4, 8];
 for (let index = 0; index < speeds.length; index++) {
@@ -556,6 +557,7 @@ for (let index = 0; index < speeds.length; index++) {
   text.zIndex = 8;
   shapeContainer.addChild(text);
   shapeContainer.addChild(shape);
+  speedButtons.push(shape);
   shapeContainer.x = shape.x;
   shapeContainer.y = shape.y;
   shapeContainer.eventMode = "static";
@@ -573,8 +575,12 @@ for (let index = 0; index < speeds.length; index++) {
     if (speed == 0) {
       if (ticker.started) {
         ticker.stop();
+        selectedSpeedButton.filters = [];
+        speedButtons[speeds.length - 1].filters = [greenGlowFilter];
       } else {
         ticker.start();
+        selectedSpeedButton.filters = [];
+        speedButtons[speeds.length - 2].filters = [greenGlowFilter];
       }
       return;
     }
