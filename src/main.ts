@@ -278,6 +278,14 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
 }
 let projectiles: Projectile[] = [];
 let gameOver = false;
+function setGameOver() {
+  gameOver = true;
+  gameSystem.updateStatusText("Game over!");
+  statusTTL = Infinity;
+  menu.setPlayLabel("Play again?");
+  ticker.stop();
+  menu.show();
+}
 ticker.add((t) => {
   for (const [yRaw, towers] of Object.entries(gameSystem.towersPerRow)) {
     const y = yRaw as unknown as number;
@@ -338,11 +346,7 @@ ticker.add((t) => {
         hog.attackTimerMs = 0;
       }
       if (hogs[i].x < 0) {
-        gameOver = true;
-        gameSystem.updateStatusText("Game over!");
-        statusTTL = Infinity;
-        menu.setPlayLabel("Play again?");
-        ticker.stop();
+        setGameOver();
       } else {
         newHogs.push(hogs[i]);
       }
@@ -708,11 +712,11 @@ let started = false;
 const resume = () => {
   if (gameOver) {
     window.location.reload();
+    return;
   }
   menu.hide();
   coupon.hide();
   bingoNight.hide();
-  logStatus(`Level ${gameSystem.level} Wave ${gameSystem.wave} in Progress!`);
   started = true;
   menu.setPlayLabel("Resume");
   if (!gameOver) {
