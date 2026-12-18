@@ -94,7 +94,7 @@ export class Entity {
 
 export class Enemy extends Entity {
   readonly species: Species = Species.Unknown;
-  readonly killReward: number = 100;
+  readonly killReward: number = 25;
   healthMax: number = 100;
   readonly speed: number = 1;
   health: number = 100;
@@ -352,11 +352,11 @@ export class Projectile {
   x: number;
   y: number;
   graphic: Graphics;
-  damage: number = 10;
+  damage: number = 20;
   constructor(opts: ProjectileOpts) {
     this.x = opts.x;
     this.y = opts.y;
-    this.damage = opts.damage || 10;
+    this.damage = opts.damage || 20;
     const shape = new Graphics().circle(0, 0, 16).fill(colors.PURPLE);
     shape.x = X_OFFSET + this.x * TILE_WIDTH;
     // shape.y = Math.floor(y / 16) * 80;

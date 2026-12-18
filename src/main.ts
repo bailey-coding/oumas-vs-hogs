@@ -170,7 +170,7 @@ ticker.maxFPS = 30;
 const filter = new CartoonTextFilter({
   thickness: 4,
 });
-const player = new Player({ x: -1, y: -1, money: 3000 });
+const player = new Player({ x: -1, y: -1, money: 1000 });
 const gameSystem = new GameSystem(container, parentContainer, filter, player);
 const physics = new Physics(gameSystem);
 const render = new Renderer(gameSystem);
@@ -305,9 +305,7 @@ ticker.add((t) => {
 
 let time2 = 0;
 ticker.add((t) => {
-  // time2 = t.deltaMS * 0.1;
-  time2 = t.deltaMS * 0.05;
-
+  time2 = t.deltaMS * 0.1;
   for (const [yRaw, hogs] of Object.entries(gameSystem.hogsPerRow)) {
     let y = yRaw as unknown as number;
     let newHogs = [];
