@@ -99,10 +99,10 @@ export class Enemy extends Entity {
   readonly speed: number = 1;
   health: number = 100;
   speedMax: number = 1;
-  damage: number = 30;
+  damage: number = 15;
   walkTextures: Texture[] = [];
   attackTextures: Texture[] = [];
-  attackCooldownMs = 1000;
+  attackCooldownMs = 500;
   attackTimerMs = 0;
   damageTimerMs = 0;
 
@@ -165,13 +165,14 @@ export class Hog2 extends Hog {
 
 export class Hog3 extends Hog {
   speed = 0.5;
+  damage = 30;
   health = 200;
 }
 
 export class BossHog extends Hog {
   speed = 0.2;
-  health = 1_000;
-  killReward = 1_000;
+  health = 2_000;
+  killReward = 500;
 }
 
 interface PlayerOpts extends EntityOpts {
@@ -211,7 +212,7 @@ export class Tower extends Entity {
   projectilesPerSecond: number = 0.5;
   projectileCooldownMs: number;
   projectileTimerMs = 0;
-  attackCooldownMs = 800;
+  attackCooldownMs = 400;
   attackTimerMs = 0;
   damageTimerMs = 0;
   static cost: number = 100;
