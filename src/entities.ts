@@ -1,5 +1,5 @@
 import type { Ticker, Filter, Texture } from "pixi.js";
-import { Container, Graphics, Sprite, Text } from "pixi.js";
+import { Container, FillGradient, Graphics, Sprite, Text } from "pixi.js";
 
 import { loadTextures } from "./assets";
 import {
@@ -365,7 +365,14 @@ export class Projectile {
     this.x = opts.x;
     this.y = opts.y;
     this.damage = opts.damage || 20;
-    const shape = new Graphics().circle(0, 0, 16).fill(colors.PURPLE);
+    const gradient = new FillGradient({
+      colorStops: [
+        { offset: 0, color: colors.PURPLE },
+        { offset: 0.6, color: colors.PURPLE },
+        { offset: 1, color: colors.DARK_RED },
+      ],
+    });
+    const shape = new Graphics().circle(0, 0, 16).fill(gradient);
     shape.x = X_OFFSET + this.x * TILE_WIDTH;
     // shape.y = Math.floor(y / 16) * 80;
     shape.y = Y_OFFSET + this.y * TILE_WIDTH + TILE_WIDTH / 2;
