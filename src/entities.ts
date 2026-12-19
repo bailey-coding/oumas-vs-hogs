@@ -209,10 +209,10 @@ export class Tower extends Entity {
   readonly killReward: number = 0;
   readonly speed: number = 0;
   readonly projectileDamage: number = 10;
-  projectilesPerSecond: number = 0.5;
+  projectilesPerSecond: number = 1;
   projectileCooldownMs: number;
   projectileTimerMs = 0;
-  attackCooldownMs = 400;
+  attackCooldownMs = 800;
   attackTimerMs = 0;
   damageTimerMs = 0;
   static cost: number = 100;
@@ -318,7 +318,7 @@ export class Tower1 extends Tower {
   static displayName = "Cat Lvl. 1";
   constructor(opts: TowerOpts) {
     opts = opts || {};
-    opts.projectilesPerSecond = opts.projectilesPerSecond || 0.5;
+    opts.projectilesPerSecond = opts.projectilesPerSecond || 1;
     super(opts);
   }
 }
@@ -328,7 +328,7 @@ export class Tower2 extends Tower {
   constructor(opts: TowerOpts) {
     opts = opts || {};
     opts.health = opts.health || 300;
-    opts.projectilesPerSecond = opts.projectilesPerSecond || 1;
+    opts.projectilesPerSecond = opts.projectilesPerSecond || 2;
     super(opts);
   }
 }
@@ -338,7 +338,7 @@ export class Tower3 extends Tower {
   constructor(opts: TowerOpts) {
     opts = opts || {};
     opts.health = opts.health || 700;
-    opts.projectilesPerSecond = opts.projectilesPerSecond || 2;
+    opts.projectilesPerSecond = opts.projectilesPerSecond || 4;
     super(opts);
   }
 }
