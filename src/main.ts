@@ -79,7 +79,7 @@ const parentContainer = new Container({
   x: TILE_WIDTH / 2,
 });
 const parentShape = new Graphics()
-  .roundRect(0, 0, TILE_WIDTH * (MAX_COLUMN + 2), TILE_WIDTH * (MAX_ROW + 5))
+  .roundRect(0, 0, TILE_WIDTH * (MAX_COLUMN + 2), TILE_WIDTH * (MAX_ROW + 3))
   .fill(colors.GREY);
 parentContainer.addChild(parentShape);
 const shopShapeContainer = new Container();
