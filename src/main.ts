@@ -553,6 +553,22 @@ for (let i = 0; i < (MAX_COLUMN + 1) * MAX_ROW; i++) {
   shapeContainer.x = X_OFFSET + x * TILE_WIDTH;
   shapeContainer.y = Y_OFFSET + y * TILE_WIDTH;
   shapeContainer.addChild(shape);
+  if (x == MAX_COLUMN) {
+    let overlayFrame = new Rectangle(7 * 16, 6 * 16, 16, 16);
+    if (y % 2 === 1) {
+      overlayFrame = new Rectangle(7 * 16, 7 * 16, 16, 16);
+    }
+    overlayFrame = new Rectangle(6 * 16, 12 * 16, 16, 16);
+    const overlayTexture = new Texture({
+      source: grassSheet.source,
+      frame: overlayFrame,
+    });
+    const overlaySprite = new Sprite({
+      texture: overlayTexture,
+      scale: TILE_WIDTH / 16,
+    });
+    shapeContainer.addChild(overlaySprite);
+  }
   shapeContainer.eventMode = "static";
   shapeContainer.on("pointerdown", (event) => {
     console.log(
