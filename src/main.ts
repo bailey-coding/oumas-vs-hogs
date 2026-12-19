@@ -304,6 +304,15 @@ function setGameOver() {
   menu.setPlayLabel("Play again?");
   ticker.stop();
   menu.show();
+  console.table({
+    level: gameSystem.level,
+    wave: gameSystem.wave,
+    hogsDefeated: gameSystem.hogsDefeated,
+    moneyLeft: player.money,
+    cats: Object.values(gameSystem.towersPerRow).flatMap((r) =>
+      Object.values(r),
+    ).length,
+  });
 }
 ticker.add((t) => {
   for (const [yRaw, towers] of Object.entries(gameSystem.towersPerRow)) {
