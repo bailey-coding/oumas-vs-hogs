@@ -572,24 +572,24 @@ for (let index = 0; index < speeds.length; index++) {
   const speed = speeds[speeds.length - (1 + index)];
   const shape = new Graphics()
     .roundRect(
-      4 + X_OFFSET + MAX_COLUMN * TILE_WIDTH - (TILE_WIDTH / 4) * (index + 1),
-      4 + Y_OFFSET + (MAX_ROW + 1) * TILE_WIDTH - TILE_WIDTH / 8,
-      TILE_WIDTH / 4 - 8,
-      TILE_WIDTH / 4 - 8,
+      X_OFFSET + (MAX_COLUMN + 1) * TILE_WIDTH - (TILE_WIDTH / 2) * (index + 1),
+      Y_OFFSET + (MAX_ROW + 1) * TILE_WIDTH - TILE_WIDTH * (3 / 8),
+      TILE_WIDTH * (7 / 16),
+      TILE_WIDTH * (7 / 16),
       4,
     )
     .fill(colors.GREY);
   const text = new Text({
     x:
       X_OFFSET +
-      MAX_COLUMN * TILE_WIDTH -
-      (TILE_WIDTH / 4) * (index + 1) +
-      TILE_WIDTH / 8,
-    y: Y_OFFSET + (MAX_ROW + 1) * TILE_WIDTH,
+      (MAX_COLUMN + 1) * TILE_WIDTH -
+      (TILE_WIDTH / 2) * (index + 1) +
+      TILE_WIDTH * (7 / 32),
+    y: Y_OFFSET + (MAX_ROW + 1) * TILE_WIDTH - TILE_WIDTH * (1 / 8),
     anchor: 0.5,
     text: `${speed === 0.5 ? "½" : speed}x`,
     style: {
-      fontSize: 16,
+      fontSize: 32,
       fill: "#eff1f5",
       fontWeight: "800",
     },
