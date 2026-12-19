@@ -4,6 +4,8 @@ import { Container, Graphics, Sprite, Text } from "pixi.js";
 import { loadTextures } from "./assets";
 import {
   colors,
+  HOG_COUNT_GROWTH,
+  HOG_HEALTH_GROWTH,
   MAX_COLUMN,
   MAX_ROW,
   TILE_WIDTH,
@@ -553,6 +555,10 @@ export class GameSystem {
     });
   }
 
+  growth(rate: number) {
+    return Math.pow(rate, this.level - 1);
+  }
+
   spawnHog(row: number, h?: typeof Enemy) {
     const [x, y] = [MAX_COLUMN, row];
     if (h === undefined) {
@@ -564,7 +570,7 @@ export class GameSystem {
       h = pickHog(spawnProbabilities);
     }
     const hog = new h({ x, y });
-    hog.health = Math.floor(hog.health * Math.pow(1.1, this.level - 1));
+    hog.health = Math.floor(hog.health * this.growth(HOG_HEALTH_GROWTH));
     hog.healthMax = hog.health;
     this.container.addChild(hog.render());
     this.hogsPerRow[y] = this.hogsPerRow[y] || [];
@@ -612,6 +618,9 @@ export class GameSystem {
       this.hogsLeftInLevel -= n;
       this.hogsLeftInWave -= n;
       this.timeToNextSpawn = 3_000;
+      if (this.level > 3) {
+        this.timeToNextSpawn = 1_500;
+      }
       this.updateLeftText();
       this.updateLeftInWaveText();
     }
@@ -633,7 +642,7 @@ export class GameSystem {
   }
 
   updateHogsLeft() {
-    let totalHogsInLevel = Math.floor(30 * Math.pow(1.1, this.level - 1));
+    let totalHogsInLevel = Math.floor(30 * this.growth(HOG_COUNT_GROWTH));
     if (this.wave == 1) {
       this.hogsLeftInLevel = totalHogsInLevel;
       this.hogsLeftInWave = Math.floor(totalHogsInLevel * (0.4 / 2.2));

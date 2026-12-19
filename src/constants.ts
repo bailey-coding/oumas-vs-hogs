@@ -11,6 +11,9 @@ export const colors = {
 };
 
 export const MAX_WAVE = 3;
+export const HOG_HEALTH_GROWTH = 1.2;
+export const HOG_COUNT_GROWTH = 1.1;
+export const REWARD_GROWTH = 1.1;
 
 // export const TILE_WIDTH = 80;
 export const TILE_WIDTH = 128;

@@ -23,12 +23,13 @@ import {
   MAX_COLUMN,
   MAX_ROW,
   MAX_WAVE,
+  REWARD_GROWTH,
   SCROLL_CATS_EVERY_LEVEL,
   TILE_WIDTH,
   X_OFFSET,
   Y_OFFSET,
 } from "./constants.ts";
-import type { Coupon, Tower } from "./entities.ts";
+import type { Coupon, Enemy, Tower } from "./entities.ts";
 import {
   Projectile,
   GameSystem,
@@ -317,6 +318,81 @@ ticker.add((t) => {
   }
 });
 
+function onHogKilled(hog: Enemy) {
+  player.money += Math.round(hog.killReward * gameSystem.growth(REWARD_GROWTH));
+  gameSystem.updateMoneyText();
+  hog.graphic?.removeFromParent();
+  gameSystem.hogsPerRow[hog.y].splice(
+    gameSystem.hogsPerRow[hog.y].indexOf(hog),
+    1,
+  );
+  gameSystem.hogsDefeated += 1;
+  gameSystem.updateTotalText();
+  gameSystem.updateLeftText();
+  gameSystem.updateLeftInWaveText();
+  if (gameSystem.hogsLeftInWave <= 0) {
+    let hogsAlive = false;
+    for (const [_y, _hogs] of Object.entries(gameSystem.hogsPerRow)) {
+      if (_hogs.length !== 0) {
+        hogsAlive = true;
+        break;
+      }
+    }
+    if (!hogsAlive) {
+      gameSystem.wave += 1;
+      if (gameSystem.wave > MAX_WAVE) {
+        gameSystem.wave = 1;
+        gameSystem.level += 1;
+        if (SCROLL_CATS_EVERY_LEVEL) {
+          for (let y = 0; y < MAX_ROW; y++) {
+            for (let x = 0; x < 2; x++) {
+              if (
+                gameSystem.towersPerRow[y] !== undefined &&
+                gameSystem.towersPerRow[y][x] !== undefined
+              ) {
+                gameSystem.towersPerRow[y][x].graphic!.removeFromParent();
+                delete gameSystem.towersPerRow[y][x];
+              }
+            }
+          }
+          for (let y = 0; y < MAX_ROW; y++) {
+            for (let x = 2; x < MAX_COLUMN; x++) {
+              if (
+                gameSystem.towersPerRow[y] !== undefined &&
+                gameSystem.towersPerRow[y][x] !== undefined
+              ) {
+                gameSystem.towersPerRow[y][x - 2] =
+                  gameSystem.towersPerRow[y][x];
+                delete gameSystem.towersPerRow[y][x];
+                gameSystem.towersPerRow[y][x - 2].x -= 2;
+                gameSystem.towersPerRow[y][x - 2].graphic!.x -= 2 * TILE_WIDTH;
+              }
+            }
+          }
+        }
+        gameSystem.updateLevelText();
+        ticker.stop();
+        gameSystem.reset();
+        updateTowerPrices();
+        if (gameSystem.level % 3 == 0) {
+          bingoNight.show();
+        } else {
+          coupon.show();
+        }
+      }
+      logStatus(`Level ${gameSystem.level} Wave ${gameSystem.wave} Starting!`);
+      gameSystem.timeToNextSpawn = 10_000;
+      if (gameSystem.level > 3) {
+        gameSystem.timeToNextSpawn = 5_000;
+      }
+      gameSystem.updateWaveText();
+      gameSystem.updateHogsLeft();
+      gameSystem.updateLeftText();
+      gameSystem.updateLeftInWaveText();
+    }
+  }
+}
+
 let time2 = 0;
 ticker.add((t) => {
   time2 = t.deltaMS * 0.1;
@@ -391,78 +467,8 @@ ticker.add((t) => {
         hog.takeDamage(projectiles[i].damage);
         graphic.removeFromParent();
         if (hog.health <= 0) {
-          player.money += hog.killReward;
-          gameSystem.updateMoneyText();
           console.log(`${projectiles[i]} killed ${hog}`);
-          hog.graphic?.removeFromParent();
-          gameSystem.hogsPerRow[projectiles[i].y].splice(index, 1);
-          gameSystem.hogsDefeated += 1;
-          gameSystem.updateTotalText();
-          gameSystem.updateLeftText();
-          gameSystem.updateLeftInWaveText();
-          if (gameSystem.hogsLeftInWave <= 0) {
-            let hogsAlive = false;
-            for (const [_y, _hogs] of Object.entries(gameSystem.hogsPerRow)) {
-              if (_hogs.length !== 0) {
-                hogsAlive = true;
-                break;
-              }
-            }
-            if (!hogsAlive) {
-              gameSystem.wave += 1;
-              if (gameSystem.wave > MAX_WAVE) {
-                gameSystem.wave = 1;
-                gameSystem.level += 1;
-                if (SCROLL_CATS_EVERY_LEVEL) {
-                  for (let y = 0; y < MAX_ROW; y++) {
-                    for (let x = 0; x < 2; x++) {
-                      if (
-                        gameSystem.towersPerRow[y] !== undefined &&
-                        gameSystem.towersPerRow[y][x] !== undefined
-                      ) {
-                        gameSystem.towersPerRow[y][
-                          x
-                        ].graphic!.removeFromParent();
-                        delete gameSystem.towersPerRow[y][x];
-                      }
-                    }
-                  }
-                  for (let y = 0; y < MAX_ROW; y++) {
-                    for (let x = 2; x < MAX_COLUMN; x++) {
-                      if (
-                        gameSystem.towersPerRow[y] !== undefined &&
-                        gameSystem.towersPerRow[y][x] !== undefined
-                      ) {
-                        gameSystem.towersPerRow[y][x - 2] =
-                          gameSystem.towersPerRow[y][x];
-                        delete gameSystem.towersPerRow[y][x];
-                        gameSystem.towersPerRow[y][x - 2].x -= 2;
-                        gameSystem.towersPerRow[y][x - 2].graphic!.x -=
-                          2 * TILE_WIDTH;
-                      }
-                    }
-                  }
-                }
-                gameSystem.updateLevelText();
-                ticker.stop();
-                gameSystem.reset();
-                updateTowerPrices();
-                if (gameSystem.level % 3 == 0) {
-                  bingoNight.show();
-                } else {
-                  coupon.show();
-                }
-              }
-              logStatus(
-                `Level ${gameSystem.level} Wave ${gameSystem.wave} Starting!`,
-              );
-              gameSystem.timeToNextSpawn = 10_000;
-              gameSystem.updateWaveText();
-              gameSystem.updateHogsLeft();
-              gameSystem.updateLeftText();
-              gameSystem.updateLeftInWaveText();
-            }
-          }
+          onHogKilled(hog);
         }
         broke = true;
         break;
