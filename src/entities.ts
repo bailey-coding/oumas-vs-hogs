@@ -212,7 +212,7 @@ export class Tower extends Entity {
   projectilesPerSecond: number = 1;
   projectileCooldownMs: number;
   projectileTimerMs = 0;
-  attackCooldownMs = 800;
+  attackCooldownMs = 400;
   attackTimerMs = 0;
   damageTimerMs = 0;
   static cost: number = 100;
@@ -228,6 +228,10 @@ export class Tower extends Entity {
     this.projectilesPerSecond =
       opts.projectilesPerSecond || this.projectilesPerSecond;
     this.projectileCooldownMs = 1_000 / this.projectilesPerSecond;
+    this.attackCooldownMs = Math.min(
+      this.attackCooldownMs,
+      this.projectileCooldownMs,
+    );
     this.attackTextures = loadTextures().catAttack;
     this.idleTextures = loadTextures().catIdle;
     this.costValue = opts.cost ?? (this.constructor as typeof Tower).cost;
