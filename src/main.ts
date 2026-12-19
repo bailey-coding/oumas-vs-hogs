@@ -638,15 +638,14 @@ for (let index = 0; index < speeds.length; index++) {
     if (speed == 0) {
       if (ticker.started) {
         ticker.stop();
-        buttonBeforePause = selectedSpeedButton;
         selectSpeedButton(shape);
       } else {
         ticker.start();
-        selectedSpeedButton.filters = [];
         selectSpeedButton(buttonBeforePause);
       }
       return;
     }
+    buttonBeforePause = shape;
     selectSpeedButton(shape);
     ticker.speed = speed;
     ticker.start();
