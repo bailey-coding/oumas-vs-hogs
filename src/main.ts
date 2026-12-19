@@ -75,7 +75,7 @@ const container = new Container({
   y: TILE_WIDTH * 2.5,
 });
 const parentContainer = new Container({
-  x: TILE_WIDTH,
+  x: TILE_WIDTH / 2,
 });
 const parentShape = new Graphics()
   .roundRect(0, 0, TILE_WIDTH * (MAX_COLUMN + 2), TILE_WIDTH * (MAX_ROW + 5))
@@ -158,7 +158,10 @@ for (let i = 0; i < purchasable.length; i++) {
 }
 parentContainer.addChild(shopShapeContainer);
 parentContainer.addChild(container);
-app.stage.addChild(parentContainer);
+// app.stage.addChild(parentContainer);
+const root = new Container();
+root.addChild(parentContainer);
+app.stage.addChild(root);
 
 await Assets.load(assets, setLoadingProgress);
 await Assets.load("./assets/Grandstander-ExtraBold.ttf");
@@ -695,21 +698,32 @@ updateHogsLeft();
 
 if (DEBUG) {
   buildTower(player, Tower1, 0, 0);
-  buildTower(player, Tower1, 1, 0);
   buildTower(player, Tower1, 0, 1);
-  buildTower(player, Tower2, 0, 2);
-  buildTower(player, Tower3, 0, 3);
+  buildTower(player, Tower1, 0, 2);
+  buildTower(player, Tower1, 0, 3);
   buildTower(player, Tower1, 0, 4);
-  buildTower(player, Tower1, 5, 4);
+  buildTower(player, Tower1, 1, 0);
+  buildTower(player, Tower1, 1, 1);
+  buildTower(player, Tower1, 1, 2);
+  buildTower(player, Tower1, 1, 3);
+  buildTower(player, Tower1, 1, 4);
+  buildTower(player, Tower1, 1, 5);
+  // Old Debugging towers
+  // buildTower(player, Tower1, 0, 0);
+  // buildTower(player, Tower1, 1, 0);
+  // buildTower(player, Tower1, 0, 1);
+  // buildTower(player, Tower2, 0, 2);
+  // buildTower(player, Tower3, 0, 3);
+  // buildTower(player, Tower1, 0, 4);
+  // buildTower(player, Tower1, 5, 4);
+  // buildTower(player, Tower3, 1, 1);
+  // buildTower(player, Tower3, 1, 4);
   // Relevant debugging towers, if we bump max columns + rows again
   // buildTower(player, Tower1, 12, 4);
   // buildTower(player, Tower3, 0, 5);
   // buildTower(player, Tower3, 1, 5);
   // buildTower(player, Tower3, 0, 6);
   // buildTower(player, Tower3, 1, 6);
-
-  buildTower(player, Tower3, 1, 1);
-  buildTower(player, Tower3, 1, 4);
 }
 
 ticker.add(gameSystem.update, gameSystem, UPDATE_PRIORITY.HIGH); // runs first
@@ -794,5 +808,28 @@ window.addEventListener("keydown", (e) => {
     menu.show();
   }
 });
+
+const BOARD_W = TILE_WIDTH * (MAX_COLUMN + 3);
+const BOARD_H = TILE_WIDTH * (MAX_ROW + 3);
+
+function fitBoard() {
+  const { width, height } = app.screen;
+  const fits = (s: number) => {
+    return BOARD_W * s <= width && BOARD_H * s <= height;
+  };
+  let scale = Math.min(width / BOARD_W, height / BOARD_H);
+  for (const s of [1, 0.75, 0.5]) {
+    if (fits(s)) {
+      scale = s;
+      break;
+    }
+  }
+  root.scale.set(scale);
+  root.x = Math.round((width - BOARD_W * scale) / 2);
+  root.y = Math.round((height - BOARD_H * scale) / 2);
+}
+
+fitBoard();
+app.renderer.on("resize", fitBoard);
 
 gameReady(app);
