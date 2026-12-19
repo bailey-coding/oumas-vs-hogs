@@ -355,11 +355,11 @@ export class Tower3 extends Tower {
 }
 
 export class Tin extends Tower {
-  static cost = 500;
+  static cost = 200;
   static displayName = "Tin Lvl. 1";
   constructor(opts: TowerOpts) {
     opts = opts ?? {};
-    opts.health = opts.health ?? 500;
+    opts.health = opts.health ?? 1_000;
     opts.projectilesPerSecond = opts.projectilesPerSecond ?? 0;
     super(opts);
     this.idleTextures = loadTextures().catBox;
@@ -367,11 +367,11 @@ export class Tin extends Tower {
 }
 
 export class Tin2 extends Tower {
-  static cost = 1500;
+  static cost = 500;
   static displayName = "Tin Lvl. 2";
   constructor(opts: TowerOpts) {
     opts = opts ?? {};
-    opts.health = opts.health ?? 1_000;
+    opts.health = opts.health ?? 2_500;
     opts.projectilesPerSecond = opts.projectilesPerSecond ?? 0;
     super(opts);
     this.idleTextures = loadTextures().catBox;
