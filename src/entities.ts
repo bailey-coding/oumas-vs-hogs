@@ -79,10 +79,10 @@ export class Entity {
   x: number;
   y: number;
   constructor(opts: EntityOpts) {
-    opts = opts || {};
-    this.health = opts.health || this.health;
+    opts = opts ?? {};
+    this.health = opts.health ?? this.health;
     this.healthMax = this.health;
-    this.speed = opts.speed || this.speed;
+    this.speed = opts.speed ?? this.speed;
     this.speedMax = this.speed;
     this.x = opts.x;
     this.y = opts.y;
@@ -190,9 +190,9 @@ export class Player extends Entity {
   moneyMax: number = 800;
 
   constructor(opts: PlayerOpts) {
-    opts = opts || {};
+    opts = opts ?? {};
     super(opts);
-    this.money = opts.money || this.money;
+    this.money = opts.money ?? this.money;
     this.moneyMax = this.money;
   }
 
@@ -224,11 +224,11 @@ export class Tower extends Entity {
   idleTextures: Texture[] = [];
   attackTextures: Texture[] = [];
   constructor(opts: TowerOpts) {
-    opts = opts || {};
-    opts.health = opts.health || 100;
+    opts = opts ?? {};
+    opts.health = opts.health ?? 100;
     super(opts);
     this.projectilesPerSecond =
-      opts.projectilesPerSecond || this.projectilesPerSecond;
+      opts.projectilesPerSecond ?? this.projectilesPerSecond;
     this.projectileCooldownMs = 1_000 / this.projectilesPerSecond;
     this.attackCooldownMs = Math.min(
       this.attackCooldownMs,
@@ -239,6 +239,9 @@ export class Tower extends Entity {
     this.costValue = opts.cost ?? (this.constructor as typeof Tower).cost;
   }
   canFire() {
+    if (this.projectilesPerSecond === 0) {
+      return false;
+    }
     if (this.projectileTimerMs < 0) {
       return true;
     }
@@ -324,8 +327,8 @@ export class Tower1 extends Tower {
   static cost = 100;
   static displayName = "Cat Lvl. 1";
   constructor(opts: TowerOpts) {
-    opts = opts || {};
-    opts.projectilesPerSecond = opts.projectilesPerSecond || 1;
+    opts = opts ?? {};
+    opts.projectilesPerSecond = opts.projectilesPerSecond ?? 1;
     super(opts);
   }
 }
@@ -333,9 +336,9 @@ export class Tower2 extends Tower {
   static cost = 300;
   static displayName = "Cat Lvl. 2";
   constructor(opts: TowerOpts) {
-    opts = opts || {};
-    opts.health = opts.health || 300;
-    opts.projectilesPerSecond = opts.projectilesPerSecond || 2;
+    opts = opts ?? {};
+    opts.health = opts.health ?? 300;
+    opts.projectilesPerSecond = opts.projectilesPerSecond ?? 2;
     super(opts);
   }
 }
@@ -343,10 +346,34 @@ export class Tower3 extends Tower {
   static cost = 700;
   static displayName = "Cat Lvl. 3";
   constructor(opts: TowerOpts) {
-    opts = opts || {};
-    opts.health = opts.health || 700;
-    opts.projectilesPerSecond = opts.projectilesPerSecond || 4;
+    opts = opts ?? {};
+    opts.health = opts.health ?? 700;
+    opts.projectilesPerSecond = opts.projectilesPerSecond ?? 4;
     super(opts);
+  }
+}
+
+export class Tin extends Tower {
+  static cost = 500;
+  static displayName = "Tin Lvl. 1";
+  constructor(opts: TowerOpts) {
+    opts = opts ?? {};
+    opts.health = opts.health ?? 500;
+    opts.projectilesPerSecond = opts.projectilesPerSecond ?? 0;
+    super(opts);
+    this.idleTextures = loadTextures().catBox;
+  }
+}
+
+export class Tin2 extends Tower {
+  static cost = 1500;
+  static displayName = "Tin Lvl. 2";
+  constructor(opts: TowerOpts) {
+    opts = opts ?? {};
+    opts.health = opts.health ?? 1_000;
+    opts.projectilesPerSecond = opts.projectilesPerSecond ?? 0;
+    super(opts);
+    this.idleTextures = loadTextures().catBox;
   }
 }
 
@@ -364,7 +391,7 @@ export class Projectile {
   constructor(opts: ProjectileOpts) {
     this.x = opts.x;
     this.y = opts.y;
-    this.damage = opts.damage || 20;
+    this.damage = opts.damage ?? 20;
     const gradient = new FillGradient({
       colorStops: [
         { offset: 0, color: colors.PURPLE },
@@ -580,7 +607,7 @@ export class GameSystem {
     hog.health = Math.floor(hog.health * this.growth(HOG_HEALTH_GROWTH));
     hog.healthMax = hog.health;
     this.container.addChild(hog.render());
-    this.hogsPerRow[y] = this.hogsPerRow[y] || [];
+    this.hogsPerRow[y] = this.hogsPerRow[y] ?? [];
     this.hogsPerRow[y].push(hog);
   }
 

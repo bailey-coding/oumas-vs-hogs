@@ -18,6 +18,7 @@ export const assets = [
 
 interface Textures {
   catAttack: Texture[];
+  catBox: Texture[];
   catIdle: Texture[];
   hogAttack: Texture[];
   hogWalk: Texture[];
@@ -47,14 +48,6 @@ export function loadTextures(): Textures {
       hogAttack.push(texture);
     }
     const catSheet = Texture.from("cat");
-    const catIdle = [];
-    for (let i = 0; i < 4; i++) {
-      const catTexture = new Texture({
-        source: catSheet.source,
-        frame: new Rectangle(i + i * 32, 32 * 6, 32, 32),
-      });
-      catIdle.push(catTexture);
-    }
     const catAttack = [];
     for (let i = 0; i < 5; i++) {
       const catTexture = new Texture({
@@ -63,8 +56,25 @@ export function loadTextures(): Textures {
       });
       catAttack.push(catTexture);
     }
+    const catBox = [];
+    for (let i = 0; i < 5; i++) {
+      const catTexture = new Texture({
+        source: catSheet.source,
+        frame: new Rectangle(i + i * 32, 32 * 18, 32, 32),
+      });
+      catBox.push(catTexture);
+    }
+    const catIdle = [];
+    for (let i = 0; i < 4; i++) {
+      const catTexture = new Texture({
+        source: catSheet.source,
+        frame: new Rectangle(i + i * 32, 32 * 6, 32, 32),
+      });
+      catIdle.push(catTexture);
+    }
     textures = {
       catAttack,
+      catBox,
       catIdle,
       hogAttack,
       hogWalk,

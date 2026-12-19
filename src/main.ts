@@ -18,7 +18,6 @@ import {
 import { assets, greenGlowFilter } from "./assets.ts";
 import { CartoonTextFilter } from "./CartoonTextFilter.ts";
 import {
-  colors,
   DEBUG,
   MAX_COLUMN,
   MAX_ROW,
@@ -28,14 +27,17 @@ import {
   TILE_WIDTH,
   X_OFFSET,
   Y_OFFSET,
+  colors,
 } from "./constants.ts";
 import type { Coupon, Enemy, Tower } from "./entities.ts";
 import {
-  Projectile,
   GameSystem,
   Physics,
   Player,
+  Projectile,
   Renderer,
+  Tin,
+  Tin2,
   Tower1,
   Tower2,
   Tower3,
@@ -44,10 +46,10 @@ import {
 } from "./entities.ts";
 import { gameReady, initPlatform, setLoadingProgress } from "./platform.ts";
 import {
-  MenuScene,
-  CreditsScene,
-  CouponScene,
   BingoNightScene,
+  CouponScene,
+  CreditsScene,
+  MenuScene,
 } from "./scenes.ts";
 
 await initPlatform();
@@ -94,7 +96,7 @@ const shopShape = new Graphics()
   )
   .fill("grey");
 shopShapeContainer.addChild(shopShape);
-const purchasable = [Tower1, Tower2, Tower3];
+const purchasable = [Tower1, Tower2, Tower3, Tin, Tin2];
 const purchasableShape: Graphics[] = [];
 const purchasablePriceLabels: Text[] = [];
 let selectedPurchase = Tower1;
