@@ -395,7 +395,8 @@ export class Projectile {
     this.damage = opts.damage ?? 20;
     const gradient = new FillGradient({
       colorStops: [
-        { offset: 0, color: colors.PURPLE },
+        { offset: 0, color: colors.GREY },
+        { offset: 0.1, color: colors.PURPLE },
         { offset: 0.6, color: colors.PURPLE },
         { offset: 1, color: colors.DARK_RED },
       ],

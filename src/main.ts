@@ -456,7 +456,7 @@ ticker.add((t) => {
     const graphic = projectiles[i].graphic;
     const prevX = graphic.x;
     graphic.x += time * (TILE_WIDTH / 16);
-    graphic.rotation += 0.1 * t.elapsedMS;
+    graphic.rotation += 0.01 * t.deltaMS;
 
     let broke = false;
     for (
