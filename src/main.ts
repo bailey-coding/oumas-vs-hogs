@@ -19,9 +19,11 @@ import { assets, greenGlowFilter } from "./assets.ts";
 import { CartoonTextFilter } from "./CartoonTextFilter.ts";
 import {
   DEBUG,
+  HOG_COUNT_GROWTH,
   MAX_COLUMN,
   MAX_ROW,
   MAX_WAVE,
+  PACE_GROWTH,
   REWARD_GROWTH,
   SCROLL_CATS_EVERY_LEVEL,
   TILE_WIDTH,
@@ -384,9 +386,10 @@ function onHogKilled(hog: Enemy) {
       }
       logStatus(`Level ${gameSystem.level} Wave ${gameSystem.wave} Starting!`);
       gameSystem.timeToNextSpawn = 10_000;
-      if (gameSystem.level > 3) {
-        gameSystem.timeToNextSpawn = 5_000;
-      }
+      // gameSystem.timeToNextSpawn = Math.max(
+      //   5_000,
+      //   10_000 / gameSystem.growth(PACE_GROWTH),
+      // );
       gameSystem.updateWaveText();
       gameSystem.updateHogsLeft();
       gameSystem.updateLeftText();

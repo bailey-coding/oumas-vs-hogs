@@ -8,6 +8,7 @@ import {
   HOG_HEALTH_GROWTH,
   MAX_COLUMN,
   MAX_ROW,
+  PACE_GROWTH,
   TILE_WIDTH,
   X_OFFSET,
   Y_OFFSET,
@@ -651,10 +652,7 @@ export class GameSystem {
       }
       this.hogsLeftInLevel -= n;
       this.hogsLeftInWave -= n;
-      this.timeToNextSpawn = 3_000;
-      if (this.level > 3) {
-        this.timeToNextSpawn = 1_500;
-      }
+      this.timeToNextSpawn = Math.max(1_000, 3_000 / this.growth(PACE_GROWTH));
       this.updateLeftText();
       this.updateLeftInWaveText();
     }
