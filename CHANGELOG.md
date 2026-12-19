@@ -17,6 +17,7 @@ and this project doesn't adhere to [Semantic Versioning](https://semver.org/spec
 - Added descriptions to coupons.
 - Added multiple types of hogs with different amounts of health and speed.
 - Added boss hogs as last enemy on each level.
+- Make background grass grid a little less harsh.
 
 ### Fixed
 

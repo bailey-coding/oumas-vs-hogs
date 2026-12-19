@@ -11,6 +11,7 @@ import {
   Texture,
   TextureSource,
   Ticker,
+  TilingSprite,
   UPDATE_PRIORITY,
 } from "pixi.js";
 
@@ -249,7 +250,7 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
   if (gameOver) {
     return;
   }
-  if (x >= MAX_COLUMN || y >= MAX_ROW || x < 0 || y < 0) {
+  if (x >= MAX_COLUMN - 1 || y >= MAX_ROW || x < 0 || y < 0) {
     logError(`Tower out of bounds: ${x},${y}`);
     return;
   }
@@ -484,29 +485,53 @@ parentContainer.addChild(gameSystem.leftInWaveText);
 parentContainer.addChild(gameSystem.discountText);
 
 const leftBGShapeContainer = new Container();
-const leftBGShape = new Graphics()
-  .roundRect(0, 0, X_OFFSET, TILE_WIDTH * MAX_ROW, 8)
-  .fill("red");
+const grassSheet = Texture.from("basic_tiles");
+const grassTexture = new Texture({
+  source: grassSheet.source,
+  frame: new Rectangle(3 * 16, 16, 16, 16),
+});
+const leftBGShape = new TilingSprite({
+  texture: grassTexture,
+  scale: TILE_WIDTH / 16,
+  x: 0,
+  y: 0,
+  width: 16,
+  height: 16 * MAX_ROW,
+});
 leftBGShapeContainer.x = 0;
 leftBGShapeContainer.y = Y_OFFSET;
 leftBGShapeContainer.addChild(leftBGShape);
 container.addChild(leftBGShapeContainer);
-const rightBGShapeContainer = new Container();
-const rightBGShape = new Graphics()
-  .roundRect(0, 0, TILE_WIDTH * 1, TILE_WIDTH * MAX_ROW, 8)
-  .fill("black");
-rightBGShapeContainer.x = X_OFFSET + MAX_COLUMN * TILE_WIDTH;
-rightBGShapeContainer.y = Y_OFFSET;
-rightBGShapeContainer.addChild(rightBGShape);
-rightBGShapeContainer.zIndex = 9;
-container.addChild(rightBGShapeContainer);
-for (let i = 0; i < MAX_COLUMN * MAX_ROW; i++) {
-  const [x, y] = [i % MAX_COLUMN, Math.floor(i / MAX_COLUMN)];
+// const rightBGShapeContainer = new Container();
+// const rightBGShape = new Graphics()
+//   .roundRect(0, 0, TILE_WIDTH * 1, TILE_WIDTH * MAX_ROW, 8)
+//   .fill("black");
+// rightBGShapeContainer.x = X_OFFSET + MAX_COLUMN * TILE_WIDTH;
+// rightBGShapeContainer.y = Y_OFFSET;
+// rightBGShapeContainer.addChild(rightBGShape);
+// rightBGShapeContainer.zIndex = 9;
+// container.addChild(rightBGShapeContainer);
+for (let i = 0; i < (MAX_COLUMN + 1) * MAX_ROW; i++) {
+  const [x, y] = [i % (MAX_COLUMN + 1), Math.floor(i / (MAX_COLUMN + 1))];
   const shapeContainer = new Container();
   const grassSheet = Texture.from("basic_tiles");
+  let frame = new Rectangle(0, 0, 16, 16);
+  if (y % 2 === 0 && x % 2 === 1) {
+    frame = new Rectangle(16, 64, 16, 16);
+  } else if (y % 2 === 1 && x % 2 === 0) {
+    frame = new Rectangle(0, 64, 16, 16);
+  } else if (y % 2 === 1 && x % 2 === 1) {
+    frame = new Rectangle(16, 0, 16, 16);
+  }
+  if (x >= MAX_COLUMN - 1) {
+    frame = new Rectangle(0, 10 * 16, 16, 16);
+    if (y % 2 === 1) {
+      frame = new Rectangle(0, 11 * 16, 16, 16);
+    }
+  }
   const grassTexture = new Texture({
     source: grassSheet.source,
-    frame: new Rectangle(16, 16, 16, 16),
+    frame,
   });
   const shape = new Sprite({
     texture: grassTexture,
