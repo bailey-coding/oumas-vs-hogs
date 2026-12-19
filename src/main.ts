@@ -100,10 +100,10 @@ let selectedPurchase = Tower1;
 let selectedShape: number = 0;
 for (let i = 0; i < purchasable.length; i++) {
   const t = purchasable[i];
-  let x = i * TILE_WIDTH + TILE_WIDTH * 0.1;
+  let x = i * TILE_WIDTH + TILE_WIDTH * 0.05;
   let y = TILE_WIDTH * (MAX_ROW + 1.6) + TILE_WIDTH * 0.1;
   let shape = new Graphics()
-    .roundRect(x, y, TILE_WIDTH * 0.8, TILE_WIDTH * 0.8, 16)
+    .roundRect(x, y, TILE_WIDTH * 0.9, TILE_WIDTH * 0.9, 16)
     .fill({ color: colors.DARK_RED })
     .save()
     .stroke({ width: 4, color: colors.DARK_RED });
@@ -113,13 +113,13 @@ for (let i = 0; i < purchasable.length; i++) {
     text: t.displayName,
     style: {
       fontFamily: "Arial",
-      fontSize: 18,
+      fontSize: 24,
       fill: 0xffffff,
       padding: 0,
       fontWeight: "800",
     },
     x: x + TILE_WIDTH * 0.4,
-    y: y + TILE_WIDTH * 0.3,
+    y: y + TILE_WIDTH * 0.4,
     anchor: { x: 0.5, y: 0.5 },
     zIndex: 2,
   });
@@ -134,7 +134,7 @@ for (let i = 0; i < purchasable.length; i++) {
       fontWeight: "800",
     },
     x: x + TILE_WIDTH * 0.4,
-    y: y + TILE_WIDTH * 0.5,
+    y: y + TILE_WIDTH * 0.6,
     anchor: { x: 0.5, y: 0.5 },
     zIndex: 2,
   });
@@ -255,11 +255,6 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
     return;
   }
   let cost = tower.cost - tower.cost * gameSystem.discount;
-  const t = new tower({ x, y, cost });
-  if (player.money - cost < 0) {
-    logError(`Player can't afford tower. R ${cost} > R ${player.money}`);
-    return;
-  }
   if (
     gameSystem.towersPerRow[y] !== undefined &&
     gameSystem.towersPerRow[y][x] !== undefined
@@ -267,11 +262,23 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
     logError(`Tower already exists at position ${x}, ${y}`);
     return;
   }
+  if (player.money - cost < 0) {
+    logError(`Player can't afford tower. R ${cost} > R ${player.money}`);
+    return;
+  }
+  const t = new tower({ x, y, cost });
   player.money -= cost;
   gameSystem.updateMoneyText();
   container.addChild(t.render());
   gameSystem.towersPerRow[y] = gameSystem.towersPerRow[y] || {};
   gameSystem.towersPerRow[y][x] = t;
+  t.graphic!.eventMode = "static";
+  t.graphic!.on("pointerover", (_event) => {
+    t.xText!.visible = true;
+  });
+  t.graphic!.on("pointerout", (_event) => {
+    t.xText!.visible = false;
+  });
   t.xText!.eventMode = "static";
   t.xText!.on("pointerdown", (_event) => {
     delete gameSystem.towersPerRow[t.y][t.x];

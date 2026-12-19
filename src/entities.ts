@@ -269,13 +269,13 @@ export class Tower extends Entity {
       text: (this.constructor as typeof Tower).displayName,
       style: {
         fontFamily: "Arial",
-        fontSize: 12,
+        fontSize: 24,
         fill: 0xffffff,
         padding: 0,
         fontWeight: "800",
       },
       x: TILE_WIDTH / 2,
-      y: TILE_WIDTH / 2,
+      y: TILE_WIDTH * 0.2,
       anchor: { x: 0.5, y: 0.5 },
     });
     shapeContainer.addChild(text);
@@ -309,6 +309,7 @@ export class Tower extends Entity {
     shape.zIndex = 0;
     healthBarBackground.zIndex = 1;
     healthBar.zIndex = 2;
+    this.xText!.visible = false;
     return shapeContainer;
   }
 }
