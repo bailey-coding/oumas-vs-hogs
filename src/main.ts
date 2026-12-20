@@ -343,6 +343,7 @@ function onHogKilled(hog: Enemy) {
   rewardTexts.push(rewardText);
   gameSystem.markHUDDirty();
   hog.graphic?.removeFromParent();
+  hog.graphic?.destroy();
   gameSystem.hogsPerRow[hog.y].splice(
     gameSystem.hogsPerRow[hog.y].indexOf(hog),
     1,
@@ -493,6 +494,7 @@ ticker.add((t) => {
         container.addChild(damageText.outlineText);
         container.addChild(damageText.text);
         graphic.removeFromParent();
+        graphic.destroy();
         if (hog.health <= 0) {
           console.log(`${projectiles[i]} killed ${hog}`);
           onHogKilled(hog);

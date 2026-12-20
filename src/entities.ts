@@ -391,6 +391,14 @@ interface ProjectileOpts {
   y: number;
   damage?: number;
 }
+const ProjectileGradient = new FillGradient({
+  colorStops: [
+    { offset: 0, color: colors.GREY },
+    { offset: 0.1, color: colors.PURPLE },
+    { offset: 0.6, color: colors.PURPLE },
+    { offset: 1, color: colors.DARK_RED },
+  ],
+});
 
 export class Projectile {
   x: number;
@@ -401,15 +409,7 @@ export class Projectile {
     this.x = opts.x;
     this.y = opts.y;
     this.damage = opts.damage ?? 20;
-    const gradient = new FillGradient({
-      colorStops: [
-        { offset: 0, color: colors.GREY },
-        { offset: 0.1, color: colors.PURPLE },
-        { offset: 0.6, color: colors.PURPLE },
-        { offset: 1, color: colors.DARK_RED },
-      ],
-    });
-    const shape = new Graphics().circle(0, 0, 16).fill(gradient);
+    const shape = new Graphics().circle(0, 0, 16).fill(ProjectileGradient);
     shape.x = X_OFFSET + this.x * TILE_WIDTH;
     // shape.y = Math.floor(y / 16) * 80;
     shape.y = Y_OFFSET + this.y * TILE_WIDTH + TILE_WIDTH / 2;
@@ -644,6 +644,7 @@ export class GameSystem {
     this.updateTotalText();
     this.updateLeftText();
     this.updateLeftInWaveText();
+    this.HUDDirty = false;
   }
 
   update(ticker: Ticker) {
