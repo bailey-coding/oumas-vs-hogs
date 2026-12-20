@@ -1,5 +1,6 @@
 import "@pixi/layout";
 import "@pixi/sound";
+import type { BitmapText } from "pixi.js";
 import {
   Application,
   Assets,
@@ -33,6 +34,8 @@ import {
 } from "./constants.ts";
 import type { Coupon, Enemy, Tower } from "./entities.ts";
 import {
+  RewardText,
+  DamageText,
   GameSystem,
   Physics,
   Player,
@@ -233,8 +236,7 @@ const coupons: Coupon[] = [
 
 function updateHogsLeft() {
   gameSystem.updateHogsLeft();
-  gameSystem.updateLeftText();
-  gameSystem.updateLeftInWaveText();
+  gameSystem.markHUDDirty();
 }
 
 let errorTTL = 0;
@@ -273,7 +275,7 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
   }
   const t = new tower({ x, y, cost });
   player.money -= cost;
-  gameSystem.updateMoneyText();
+  gameSystem.markHUDDirty();
   container.addChild(t.render());
   gameSystem.towersPerRow[y] = gameSystem.towersPerRow[y] || {};
   gameSystem.towersPerRow[y][x] = t;
@@ -289,7 +291,7 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
     delete gameSystem.towersPerRow[t.y][t.x];
     t.graphic?.removeFromParent();
     player.money += t.costValue / 2;
-    gameSystem.updateMoneyText();
+    gameSystem.markHUDDirty();
   });
 }
 let projectiles: Projectile[] = [];
@@ -332,17 +334,23 @@ ticker.add((t) => {
 });
 
 function onHogKilled(hog: Enemy) {
-  player.money += Math.round(hog.killReward * gameSystem.growth(REWARD_GROWTH));
-  gameSystem.updateMoneyText();
+  const reward = Math.round(hog.killReward * gameSystem.growth(REWARD_GROWTH));
+  player.money += reward;
+  const rewardText = new RewardText(
+    `+R${reward}`,
+    hog.graphic!.x,
+    hog.graphic!.y,
+  );
+  container.addChild(rewardText.outlineText);
+  container.addChild(rewardText.text);
+  rewardTexts.push(rewardText);
+  gameSystem.markHUDDirty();
   hog.graphic?.removeFromParent();
   gameSystem.hogsPerRow[hog.y].splice(
     gameSystem.hogsPerRow[hog.y].indexOf(hog),
     1,
   );
   gameSystem.hogsDefeated += 1;
-  gameSystem.updateTotalText();
-  gameSystem.updateLeftText();
-  gameSystem.updateLeftInWaveText();
   if (gameSystem.hogsLeftInWave <= 0) {
     let hogsAlive = false;
     for (const [_y, _hogs] of Object.entries(gameSystem.hogsPerRow)) {
@@ -401,8 +409,7 @@ function onHogKilled(hog: Enemy) {
       // );
       gameSystem.updateWaveText();
       gameSystem.updateHogsLeft();
-      gameSystem.updateLeftText();
-      gameSystem.updateLeftInWaveText();
+      gameSystem.markHUDDirty();
     }
   }
 }
@@ -480,6 +487,14 @@ ticker.add((t) => {
         prevX <= hogGraphic.x + hogGraphic.width
       ) {
         hog.takeDamage(projectiles[i].damage);
+        const damageText = new DamageText(
+          `-${projectiles[i].damage}`,
+          hogGraphic.x,
+          hogGraphic.y,
+        );
+        damageTexts.push(damageText);
+        container.addChild(damageText.outlineText);
+        container.addChild(damageText.text);
         graphic.removeFromParent();
         if (hog.health <= 0) {
           console.log(`${projectiles[i]} killed ${hog}`);
@@ -756,12 +771,72 @@ ticker.add(
   UPDATE_PRIORITY.LOW,
 );
 
-gameSystem.updateMoneyText();
+const damageTexts: DamageText[] = [];
+let damageFlushMs = 0;
+ticker.add(
+  (t) => {
+    damageFlushMs += t.elapsedMS;
+    if (damageFlushMs <= 50) {
+      return;
+    }
+    damageFlushMs = 0;
+    for (let i = 0; i < damageTexts.length; i++) {
+      const element = damageTexts[i];
+      element.update();
+      if (element.stage >= element.maxStage) {
+        damageTexts.splice(i, 1);
+        i--;
+        continue;
+      }
+      container.addChild(element.outlineText);
+      container.addChild(element.text);
+    }
+  },
+  undefined,
+  UPDATE_PRIORITY.LOW,
+);
+
+const rewardTexts: RewardText[] = [];
+let rewardFlushMs = 0;
+ticker.add(
+  (t) => {
+    rewardFlushMs += t.elapsedMS;
+    if (rewardFlushMs <= 50) {
+      return;
+    }
+    rewardFlushMs = 0;
+    for (let i = 0; i < rewardTexts.length; i++) {
+      const element = rewardTexts[i];
+      element.update();
+      if (element.stage >= element.maxStage) {
+        rewardTexts.splice(i, 1);
+        i--;
+        continue;
+      }
+      container.addChild(element.outlineText);
+      container.addChild(element.text);
+    }
+  },
+  undefined,
+  UPDATE_PRIORITY.LOW,
+);
+
+let HUDFlushMs = 0;
+app.ticker.add(
+  (t) => {
+    HUDFlushMs += t.elapsedMS;
+    if (HUDFlushMs >= 100) {
+      HUDFlushMs = 0;
+      gameSystem.flushHUD();
+    }
+  },
+  undefined,
+  UPDATE_PRIORITY.LOW,
+);
+
 gameSystem.updateLevelText();
 gameSystem.updateWaveText();
-gameSystem.updateTotalText();
-gameSystem.updateLeftText();
-gameSystem.updateLeftInWaveText();
+gameSystem.markHUDDirty();
 updateHogsLeft();
 
 if (DEBUG) {

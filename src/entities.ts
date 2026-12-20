@@ -1,5 +1,12 @@
 import type { Ticker, Filter, Texture } from "pixi.js";
-import { Container, FillGradient, Graphics, Sprite, Text } from "pixi.js";
+import {
+  BitmapText,
+  Container,
+  FillGradient,
+  Graphics,
+  Sprite,
+  Text,
+} from "pixi.js";
 
 import { loadTextures } from "./assets";
 import {
@@ -448,6 +455,7 @@ export class GameSystem {
   modifiers: GameModifiers = {
     hogSpeed: 1,
   };
+  HUDDirty = false;
 
   constructor(
     container: Container,
@@ -623,6 +631,20 @@ export class GameSystem {
     }
   }
 
+  markHUDDirty() {
+    this.HUDDirty = true;
+  }
+
+  flushHUD() {
+    if (!this.HUDDirty) {
+      return;
+    }
+    this.updateMoneyText();
+    this.updateTotalText();
+    this.updateLeftText();
+    this.updateLeftInWaveText();
+  }
+
   update(ticker: Ticker) {
     this.timeToNextSpawn -= ticker.deltaMS;
     if (this.timeToNextSpawn <= 0 && this.hogsLeftInWave > 0) {
@@ -745,4 +767,111 @@ export class UI {
     this.gameSystem = gameSystem;
   }
   update() {}
+}
+
+const textAngles = [
+  [-16, -8],
+  [16, -8],
+  [-24, -8],
+  [24, -8],
+  [-8, -8],
+  [8, -8],
+];
+
+export class DamageText {
+  outlineText: BitmapText;
+  text: BitmapText;
+  stage = 0;
+  maxStage = 10;
+  angle: number;
+  constructor(text: string, x: number, y: number) {
+    this.angle = Math.floor(Math.random() * textAngles.length);
+    this.outlineText = new BitmapText({
+      text: text,
+      style: {
+        fontFamily: "Grandstander ExtraBold",
+        fontSize: 28,
+        stroke: { color: "#eff1f5", width: 5 },
+        align: "center",
+        padding: 8,
+      },
+    });
+    this.text = new BitmapText({
+      text: text,
+      style: {
+        fontFamily: "Grandstander ExtraBold",
+        fontSize: 28,
+        fill: new FillGradient({
+          colorStops: [
+            { offset: 0, color: "#fc0707" },
+            { offset: 1, color: "#de0000" },
+          ],
+        }),
+        align: "center",
+        padding: 8,
+      },
+    });
+    this.outlineText.x = x;
+    this.outlineText.y = y;
+    this.text.x = x;
+    this.text.y = y;
+  }
+
+  update() {
+    this.outlineText.removeFromParent();
+    this.text.removeFromParent();
+    this.outlineText.alpha *= 0.9;
+    this.text.alpha *= 0.9;
+    this.outlineText.x += textAngles[this.angle][0];
+    this.outlineText.y += textAngles[this.angle][1];
+    this.text.x += textAngles[this.angle][0];
+    this.text.y += textAngles[this.angle][1];
+    this.stage += 1;
+  }
+}
+
+export class RewardText {
+  text: BitmapText;
+  outlineText: BitmapText;
+  stage = 0;
+  maxStage = 25;
+  angle: number;
+  constructor(text: string, x: number, y: number) {
+    this.angle = Math.floor(Math.random() * textAngles.length);
+    this.outlineText = new BitmapText({
+      text: text,
+      style: {
+        fontFamily: "Grandstander ExtraBold",
+        fontSize: 40,
+        stroke: { color: "#000000", width: 5 },
+        align: "center",
+        padding: 8,
+      },
+    });
+    this.text = new BitmapText({
+      text: text,
+      style: {
+        fontFamily: "Grandstander ExtraBold",
+        fontSize: 40,
+        fill: "#14ff10",
+        align: "center",
+      },
+    });
+    this.outlineText.x = x;
+    this.outlineText.y = y;
+    this.text.x = x;
+    this.text.y = y;
+  }
+
+  update() {
+    this.outlineText.removeFromParent();
+    this.text.removeFromParent();
+    this.outlineText.alpha *= 0.9;
+    this.text.alpha *= 0.9;
+    this.outlineText.x += 2;
+    this.outlineText.y -= 8;
+    this.text.x += 2;
+    this.text.y -= 8;
+    this.stage += 1;
+  }
 }
