@@ -1,5 +1,5 @@
 import { GlowFilter } from "pixi-filters";
-import { Rectangle, Texture } from "pixi.js";
+import { BitmapFont, FillGradient, Rectangle, Texture } from "pixi.js";
 
 import { colors } from "./constants";
 
@@ -88,3 +88,54 @@ export const greenGlowFilter = new GlowFilter({
   outerStrength: 10,
   color: colors.GREEN,
 });
+
+let fontsLoaded = false;
+export function loadFonts() {
+  if (fontsLoaded) {
+    return;
+  }
+  BitmapFont.install({
+    name: "DamageOutline",
+    style: {
+      fontFamily: "Grandstander ExtraBold",
+      fontSize: 28,
+      stroke: { color: "#eff1f5", width: 5 },
+      align: "center",
+      padding: 8,
+    },
+  });
+  BitmapFont.install({
+    name: "Damage",
+    style: {
+      fontFamily: "Grandstander ExtraBold",
+      fontSize: 28,
+      fill: new FillGradient({
+        colorStops: [
+          { offset: 0, color: "#fc0707" },
+          { offset: 1, color: "#de0000" },
+        ],
+      }),
+      align: "center",
+    },
+  });
+  BitmapFont.install({
+    name: "RewardOutline",
+    style: {
+      fontFamily: "Grandstander ExtraBold",
+      fontSize: 40,
+      stroke: { color: "#000000", width: 5 },
+      align: "center",
+      padding: 8,
+    },
+  });
+  BitmapFont.install({
+    name: "Reward",
+    style: {
+      fontFamily: "Grandstander ExtraBold",
+      fontSize: 40,
+      fill: "#14ff10",
+      align: "center",
+    },
+  });
+  fontsLoaded = true;
+}

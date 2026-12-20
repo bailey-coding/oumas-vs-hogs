@@ -1,6 +1,5 @@
 import "@pixi/layout";
 import "@pixi/sound";
-import type { BitmapText } from "pixi.js";
 import {
   Application,
   Assets,
@@ -20,11 +19,9 @@ import { assets, greenGlowFilter } from "./assets.ts";
 import { CartoonTextFilter } from "./CartoonTextFilter.ts";
 import {
   DEBUG,
-  HOG_COUNT_GROWTH,
   MAX_COLUMN,
   MAX_ROW,
   MAX_WAVE,
-  PACE_GROWTH,
   REWARD_GROWTH,
   SCROLL_CATS_EVERY_LEVEL,
   TILE_WIDTH,

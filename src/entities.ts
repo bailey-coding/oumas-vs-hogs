@@ -1,5 +1,6 @@
 import type { Ticker, Filter, Texture } from "pixi.js";
 import {
+  BitmapFont,
   BitmapText,
   Container,
   FillGradient,
@@ -8,7 +9,7 @@ import {
   Text,
 } from "pixi.js";
 
-import { loadTextures } from "./assets";
+import { loadFonts, loadTextures } from "./assets";
 import {
   colors,
   HOG_COUNT_GROWTH,
@@ -786,29 +787,17 @@ export class DamageText {
   angle: number;
   constructor(text: string, x: number, y: number) {
     this.angle = Math.floor(Math.random() * textAngles.length);
+    loadFonts();
     this.outlineText = new BitmapText({
       text: text,
       style: {
-        fontFamily: "Grandstander ExtraBold",
-        fontSize: 28,
-        stroke: { color: "#eff1f5", width: 5 },
-        align: "center",
-        padding: 8,
+        fontFamily: "DamageOutline",
       },
     });
     this.text = new BitmapText({
       text: text,
       style: {
-        fontFamily: "Grandstander ExtraBold",
-        fontSize: 28,
-        fill: new FillGradient({
-          colorStops: [
-            { offset: 0, color: "#fc0707" },
-            { offset: 1, color: "#de0000" },
-          ],
-        }),
-        align: "center",
-        padding: 8,
+        fontFamily: "Damage",
       },
     });
     this.outlineText.x = x;
@@ -838,23 +827,17 @@ export class RewardText {
   angle: number;
   constructor(text: string, x: number, y: number) {
     this.angle = Math.floor(Math.random() * textAngles.length);
+    loadFonts();
     this.outlineText = new BitmapText({
       text: text,
       style: {
-        fontFamily: "Grandstander ExtraBold",
-        fontSize: 40,
-        stroke: { color: "#000000", width: 5 },
-        align: "center",
-        padding: 8,
+        fontFamily: "RewardOutline",
       },
     });
     this.text = new BitmapText({
       text: text,
       style: {
-        fontFamily: "Grandstander ExtraBold",
-        fontSize: 40,
-        fill: "#14ff10",
-        align: "center",
+        fontFamily: "Reward",
       },
     });
     this.outlineText.x = x;
