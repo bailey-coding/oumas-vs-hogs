@@ -1,6 +1,5 @@
 import type { Ticker, Filter, Texture } from "pixi.js";
 import {
-  BitmapFont,
   BitmapText,
   Container,
   FillGradient,
@@ -793,12 +792,14 @@ export class DamageText {
       text: text,
       style: {
         fontFamily: "DamageOutline",
+        fontSize: 28,
       },
     });
     this.text = new BitmapText({
       text: text,
       style: {
         fontFamily: "Damage",
+        fontSize: 28,
       },
     });
     this.outlineText.x = x;
@@ -833,12 +834,14 @@ export class RewardText {
       text: text,
       style: {
         fontFamily: "RewardOutline",
+        fontSize: 40,
       },
     });
     this.text = new BitmapText({
       text: text,
       style: {
         fontFamily: "Reward",
+        fontSize: 40,
       },
     });
     this.outlineText.x = x;

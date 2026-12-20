@@ -98,7 +98,6 @@ export function loadFonts() {
     name: "DamageOutline",
     style: {
       fontFamily: "Grandstander ExtraBold",
-      fontSize: 28,
       stroke: { color: "#eff1f5", width: 5 },
       align: "center",
       padding: 8,
@@ -108,7 +107,6 @@ export function loadFonts() {
     name: "Damage",
     style: {
       fontFamily: "Grandstander ExtraBold",
-      fontSize: 28,
       fill: new FillGradient({
         colorStops: [
           { offset: 0, color: "#fc0707" },
@@ -122,7 +120,6 @@ export function loadFonts() {
     name: "RewardOutline",
     style: {
       fontFamily: "Grandstander ExtraBold",
-      fontSize: 40,
       stroke: { color: "#000000", width: 5 },
       align: "center",
       padding: 8,
@@ -132,7 +129,6 @@ export function loadFonts() {
     name: "Reward",
     style: {
       fontFamily: "Grandstander ExtraBold",
-      fontSize: 40,
       fill: "#14ff10",
       align: "center",
     },
