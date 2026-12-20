@@ -19,6 +19,7 @@ and this project doesn't adhere to [Semantic Versioning](https://semver.org/spec
 - Added boss hogs as last enemy on each level.
 - Make background grass grid a little less harsh.
 - Added Rusk Tin to slow the hogs down
+- Added reward and damage text on each projectile hit and hog death.
 
 ### Fixed
 
