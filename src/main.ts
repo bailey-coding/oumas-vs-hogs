@@ -340,7 +340,7 @@ function onHogKilled(hog: Enemy) {
   );
   container.addChild(rewardText.outlineText);
   container.addChild(rewardText.text);
-  rewardTexts.push(rewardText);
+  floatingTexts.push(rewardText);
   gameSystem.markHUDDirty();
   hog.graphic?.removeFromParent();
   hog.graphic?.destroy();
@@ -490,7 +490,7 @@ ticker.add((t) => {
           hogGraphic.x,
           hogGraphic.y,
         );
-        damageTexts.push(damageText);
+        floatingTexts.push(damageText);
         container.addChild(damageText.outlineText);
         container.addChild(damageText.text);
         graphic.removeFromParent();
@@ -770,45 +770,20 @@ ticker.add(
   UPDATE_PRIORITY.LOW,
 );
 
-const damageTexts: DamageText[] = [];
-let damageFlushMs = 0;
+const floatingTexts: (DamageText | RewardText)[] = [];
+let floatingTextFlushMs = 0;
 ticker.add(
   (t) => {
-    damageFlushMs += t.elapsedMS;
-    if (damageFlushMs <= 50) {
+    floatingTextFlushMs += t.elapsedMS;
+    if (floatingTextFlushMs <= 50) {
       return;
     }
-    damageFlushMs = 0;
-    for (let i = 0; i < damageTexts.length; i++) {
-      const element = damageTexts[i];
+    floatingTextFlushMs = 0;
+    for (let i = 0; i < floatingTexts.length; i++) {
+      const element = floatingTexts[i];
       element.update();
       if (element.stage >= element.maxStage) {
-        damageTexts.splice(i, 1);
-        i--;
-        continue;
-      }
-      container.addChild(element.outlineText);
-      container.addChild(element.text);
-    }
-  },
-  undefined,
-  UPDATE_PRIORITY.LOW,
-);
-
-const rewardTexts: RewardText[] = [];
-let rewardFlushMs = 0;
-ticker.add(
-  (t) => {
-    rewardFlushMs += t.elapsedMS;
-    if (rewardFlushMs <= 50) {
-      return;
-    }
-    rewardFlushMs = 0;
-    for (let i = 0; i < rewardTexts.length; i++) {
-      const element = rewardTexts[i];
-      element.update();
-      if (element.stage >= element.maxStage) {
-        rewardTexts.splice(i, 1);
+        floatingTexts.splice(i, 1);
         i--;
         continue;
       }
