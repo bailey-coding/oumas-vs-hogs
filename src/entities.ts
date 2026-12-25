@@ -115,6 +115,8 @@ export class Enemy extends Entity {
   attackCooldownMs = 500;
   attackTimerMs = 0;
   damageTimerMs = 0;
+  /** graphic.x at the start of this frame's move, for projectile hits */
+  prevGraphicX = 0;
 
   constructor(opts: EntityOpts) {
     super(opts);
@@ -147,6 +149,7 @@ export class Enemy extends Entity {
     shapeContainer.addChild(shape);
     this.graphic = shapeContainer;
     this.graphicRaw = shape;
+    this.prevGraphicX = shapeContainer.x;
     const healthBar = new Graphics()
       .roundRect(0, TILE_WIDTH - 12, TILE_WIDTH, 8, 12)
       .fill(colors.GREEN);
@@ -246,22 +249,25 @@ export class Tower extends Entity {
     this.idleTextures = loadTextures().catIdle;
     this.costValue = opts.cost ?? (this.constructor as typeof Tower).cost;
   }
-  canFire() {
+  shotsDue(deltaMs: number, hasTarget: boolean) {
     if (this.projectilesPerSecond === 0) {
-      return false;
+      return 0;
     }
-    if (this.projectileTimerMs < 0) {
-      return true;
+    this.projectileTimerMs -= deltaMs;
+    if (!hasTarget) {
+      // Ready to fire as soon as a hog shows up, without saving up shots
+      this.projectileTimerMs = Math.max(this.projectileTimerMs, 0);
+      return 0;
     }
-    return false;
-  }
-  fire() {
-    if (this.canFire()) {
-      this.projectileTimerMs = this.projectileCooldownMs;
+    let shots = 0;
+    while (this.projectileTimerMs <= 0) {
+      this.projectileTimerMs += this.projectileCooldownMs;
+      shots++;
+    }
+    if (shots > 0) {
       this.attackTimerMs = this.attackCooldownMs;
-      return true;
     }
-    return false;
+    return shots;
   }
   takeDamage(n: number) {
     if (n !== 0) {

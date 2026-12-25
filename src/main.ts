@@ -318,11 +318,11 @@ ticker.add((t) => {
   for (const [yRaw, towers] of Object.entries(gameSystem.towersPerRow)) {
     const y = yRaw as unknown as number;
     for (const tower of Object.values(towers)) {
-      tower.projectileTimerMs -= t.deltaMS;
       const hasTarget = (gameSystem.hogsPerRow[y] || []).some(
         (hog) => hog.x >= tower.x,
       );
-      if (hasTarget && tower.fire()) {
+      const shots = tower.shotsDue(t.deltaMS, hasTarget);
+      for (let s = 0; s < shots; s++) {
         const p = new Projectile({ x: tower.x, y: tower.y });
         container.addChild(p.render());
         projectiles.push(p);
@@ -429,6 +429,7 @@ ticker.add((t) => {
         continue;
       }
       const hog = hogs[i];
+      hog.prevGraphicX = hog.graphic!.x;
 
       let blocked = false;
       for (const [towerXRaw, tower] of Object.entries(
@@ -438,23 +439,42 @@ ticker.add((t) => {
         if (hog.x >= tower.x && hog.x <= tower.x + 1) {
           blocked = true;
           hog.attackTimerMs -= t.deltaMS;
-          if (hog.attackTimerMs <= 0) {
-            console.log(`${hogs[i]} hit ${tower}`);
+          while (hog.attackTimerMs <= 0 && tower.health > 0) {
             tower.takeDamage(hog.damage);
-            hog.attackTimerMs = hog.attackCooldownMs;
-            if (tower.health <= 0) {
-              tower.graphic?.removeFromParent();
-              delete gameSystem.towersPerRow[hogs[i].y][towerX];
-            }
+            hog.attackTimerMs += hog.attackCooldownMs;
+          }
+          if (tower.health <= 0) {
+            tower.graphic?.destroy({ children: true, context: true });
+            delete gameSystem.towersPerRow[hogs[i].y][towerX];
           }
           break;
         }
       }
 
       if (!blocked) {
-        hogs[i].graphic!.x -=
-          time2 * gameSystem.modifiers.hogSpeed * hogs[i].speed;
-        hogs[i].x = (hogs[i].graphic!.x - X_OFFSET) / TILE_WIDTH;
+        const prevX = hog.x;
+        let nextX =
+          prevX -
+          (time2 * gameSystem.modifiers.hogSpeed * hog.speed) / TILE_WIDTH;
+        // A big step (slow frame at 8x) can jump a whole tower. Stop at the
+        // right edge of the first tower this step would pass.
+        let wall: Tower | undefined;
+        for (const tower of Object.values(
+          gameSystem.towersPerRow[hog.y] || {},
+        )) {
+          if (
+            prevX >= tower.x &&
+            nextX <= tower.x + 1 &&
+            (wall === undefined || tower.x > wall.x)
+          ) {
+            wall = tower;
+          }
+        }
+        if (wall !== undefined) {
+          nextX = wall.x + 1;
+        }
+        hog.x = nextX;
+        hog.graphic!.x = X_OFFSET + nextX * TILE_WIDTH;
         hog.attackTimerMs = 0;
       }
       if (hogs[i].x < 0) {
@@ -477,43 +497,38 @@ ticker.add((t) => {
     graphic.x += time * (TILE_WIDTH / 16);
     graphic.rotation += 0.01 * t.deltaMS;
 
-    let broke = false;
-    for (
-      let index = 0;
-      index < (gameSystem.hogsPerRow[projectiles[i].y] || []).length;
-      index++
-    ) {
-      const hog = gameSystem.hogsPerRow[projectiles[i].y][index];
-      const hogGraphic = hog.graphic!;
+    // The hog this ball reaches first: the leftmost one its path overlaps.
+    // A hog's span includes this frame's step, so fast hogs can't slip past.
+    let target: Enemy | undefined;
+    for (const hog of gameSystem.hogsPerRow[projectiles[i].y] || []) {
+      const left = hog.graphic!.x;
+      const right = Math.max(left, hog.prevGraphicX) + hog.graphic!.width;
       if (
-        graphic.x >= hogGraphic.x &&
-        prevX <= hogGraphic.x + hogGraphic.width
+        graphic.x >= left &&
+        prevX <= right &&
+        (target === undefined || left < target.graphic!.x)
       ) {
-        hog.takeDamage(projectiles[i].damage);
-        const damageText = new DamageText(
-          `-${projectiles[i].damage}`,
-          hogGraphic.x,
-          hogGraphic.y,
-        );
-        floatingTexts.push(damageText);
-        container.addChild(damageText.outlineText);
-        container.addChild(damageText.text);
-        graphic.removeFromParent();
-        graphic.destroy();
-        if (hog.health <= 0) {
-          console.log(`${projectiles[i]} killed ${hog}`);
-          onHogKilled(hog);
-        }
-        broke = true;
-        break;
+        target = hog;
       }
     }
-    if (broke) {
+    if (target !== undefined) {
+      target.takeDamage(projectiles[i].damage);
+      const damageText = new DamageText(
+        `-${projectiles[i].damage}`,
+        target.graphic!.x,
+        target.graphic!.y,
+      );
+      floatingTexts.push(damageText);
+      container.addChild(damageText.outlineText);
+      container.addChild(damageText.text);
+      graphic.destroy();
+      if (target.health <= 0) {
+        onHogKilled(target);
+      }
       continue;
     }
 
     if (projectiles[i].graphic.x >= X_OFFSET + (MAX_COLUMN + 1) * TILE_WIDTH) {
-      projectiles[i].graphic.removeFromParent();
       projectiles[i].graphic.destroy();
     } else {
       newProjectiles.push(projectiles[i]);
