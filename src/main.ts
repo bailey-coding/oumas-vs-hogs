@@ -287,7 +287,7 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
   t.xText!.on("pointerdown", (_event) => {
     delete gameSystem.towersPerRow[t.y][t.x];
     t.graphic?.removeFromParent();
-    t.graphic?.destroy({ children: true });
+    t.graphic?.destroy({ children: true, context: true });
     player.money += t.costValue / 2;
     gameSystem.markHUDDirty();
   });
@@ -344,7 +344,7 @@ function onHogKilled(hog: Enemy) {
   floatingTexts.push(rewardText);
   gameSystem.markHUDDirty();
   hog.graphic?.removeFromParent();
-  hog.graphic?.destroy({ children: true });
+  hog.graphic?.destroy({ children: true, context: true });
   gameSystem.hogsPerRow[hog.y].splice(
     gameSystem.hogsPerRow[hog.y].indexOf(hog),
     1,
@@ -373,6 +373,7 @@ function onHogKilled(hog: Enemy) {
                 gameSystem.towersPerRow[y][x].graphic!.removeFromParent();
                 gameSystem.towersPerRow[y][x].graphic!.destroy({
                   children: true,
+                  context: true,
                 });
                 delete gameSystem.towersPerRow[y][x];
               }
@@ -498,7 +499,7 @@ ticker.add((t) => {
         container.addChild(damageText.outlineText);
         container.addChild(damageText.text);
         graphic.removeFromParent();
-        graphic.destroy({ children: true });
+        graphic.destroy();
         if (hog.health <= 0) {
           console.log(`${projectiles[i]} killed ${hog}`);
           onHogKilled(hog);
@@ -513,6 +514,7 @@ ticker.add((t) => {
 
     if (projectiles[i].graphic.x >= X_OFFSET + (MAX_COLUMN + 1) * TILE_WIDTH) {
       projectiles[i].graphic.removeFromParent();
+      projectiles[i].graphic.destroy();
     } else {
       newProjectiles.push(projectiles[i]);
     }
@@ -787,6 +789,8 @@ ticker.add(
       const element = floatingTexts[i];
       element.update();
       if (element.stage >= element.maxStage) {
+        element.outlineText.destroy();
+        element.outlineText.destroy();
         floatingTexts.splice(i, 1);
         i--;
         continue;
