@@ -23,7 +23,7 @@ and this project doesn't adhere to [Semantic Versioning](https://semver.org/spec
 
 ### Fixed
 
-- Make game scale by 0.75x or 0.5x if it doesn't fint on the display
+- Make game scale by 0.75x or 0.5x if it doesn't fit on the display
 - Only show cat removal on hover
 - Fixed some small bugs
 
