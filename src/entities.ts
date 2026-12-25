@@ -306,14 +306,15 @@ export class Tower extends Entity {
       text: "❌",
       style: {
         fontFamily: "Arial",
-        fontSize: 16,
+        fontSize: 24,
         fontWeight: "bold",
         dropShadow: true,
         fill: 0xff0000,
         padding: 0,
       },
-      x: TILE_WIDTH - (TILE_WIDTH * 2) / 8,
-      y: TILE_WIDTH / 8,
+      x: TILE_WIDTH - 20,
+      y: TILE_WIDTH - 36,
+      anchor: 0.5,
     });
     this.xText = xText;
     shapeContainer.addChild(xText);
@@ -508,7 +509,7 @@ export class GameSystem {
       text: "Money: R 0",
       style: {
         fontFamily: "Grandstander ExtraBold",
-        fontSize: 18,
+        fontSize: 22,
         fill: 0xffffff,
         padding: 0,
         filters: [filter],
@@ -522,7 +523,7 @@ export class GameSystem {
       text: "Level: Unknown",
       style: {
         fontFamily: "Grandstander ExtraBold",
-        fontSize: 18,
+        fontSize: 22,
         fill: 0xffffff,
         padding: 0,
         filters: [filter],
@@ -536,7 +537,7 @@ export class GameSystem {
       text: "Wave: Unknown",
       style: {
         fontFamily: "Grandstander ExtraBold",
-        fontSize: 18,
+        fontSize: 22,
         fill: 0xffffff,
         padding: 0,
         filters: [filter],
@@ -564,13 +565,13 @@ export class GameSystem {
       text: "Total: Unknown",
       style: {
         fontFamily: "Grandstander ExtraBold",
-        fontSize: 18,
+        fontSize: 22,
         fill: 0xffffff,
         padding: 0,
         filters: [filter],
         fontWeight: "800",
       },
-      x: (parentContainer.width / 12) * 8,
+      x: (parentContainer.width / 12) * 6.5,
       y: TILE_WIDTH,
       anchor: { x: 0.5, y: 0.5 },
     });
@@ -578,13 +579,13 @@ export class GameSystem {
       text: "Hogs left in Level: Unknown",
       style: {
         fontFamily: "Grandstander ExtraBold",
-        fontSize: 18,
+        fontSize: 22,
         fill: 0xffffff,
         padding: 0,
         filters: [this.filter],
         fontWeight: "800",
       },
-      x: (this.parentContainer.width / 12) * 10,
+      x: (this.parentContainer.width / 12) * 9.5,
       y: TILE_WIDTH,
       anchor: { x: 1, y: 0.5 },
     });
@@ -593,13 +594,13 @@ export class GameSystem {
       text: "Hogs left: Unknown",
       style: {
         fontFamily: "Grandstander ExtraBold",
-        fontSize: 18,
+        fontSize: 22,
         fill: 0xffffff,
         padding: 0,
         filters: [this.filter],
         fontWeight: "800",
       },
-      x: (this.parentContainer.width / 12) * 11,
+      x: (this.parentContainer.width / 12) * 11.5,
       y: TILE_WIDTH,
       anchor: { x: 1, y: 0.5 },
     });

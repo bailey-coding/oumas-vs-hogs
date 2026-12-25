@@ -93,6 +93,7 @@ function title(text: string, filter: Filter, fontSize = 64) {
 }
 export class MenuScene extends Overlay {
   private readonly play: FancyButton;
+  private readonly subtitle: Text;
   constructor(
     app: Application,
     filter: Filter,
@@ -100,9 +101,10 @@ export class MenuScene extends Overlay {
   ) {
     super(app);
     this.play = makeButton("Play", on.play, filter);
+    this.subtitle = title("Beware of the 30-50 feral hogs!!!", filter, 36);
     this.stack([
       title("Oumas vs Hogs", filter),
-      title("Beware of the 30-50 feral hogs!!!", filter, 36),
+      this.subtitle,
       title(
         "Pick a cat in the shop, then click a tile. Don't let the hogs reach Ouma..",
         filter,
@@ -115,6 +117,10 @@ export class MenuScene extends Overlay {
 
   setPlayLabel(label: string) {
     this.play.text = label;
+  }
+
+  setSubtitle(text: string) {
+    this.subtitle.text = text;
   }
 }
 

@@ -123,8 +123,8 @@ for (let i = 0; i < purchasable.length; i++) {
       padding: 0,
       fontWeight: "800",
     },
-    x: x + TILE_WIDTH * 0.4,
-    y: y + TILE_WIDTH * 0.4,
+    x: x + TILE_WIDTH * 0.45,
+    y: y + TILE_WIDTH * 0.35,
     anchor: { x: 0.5, y: 0.5 },
     zIndex: 2,
   });
@@ -133,12 +133,12 @@ for (let i = 0; i < purchasable.length; i++) {
     text: `R ${t.cost}`,
     style: {
       fontFamily: "Arial",
-      fontSize: 18,
+      fontSize: 22,
       fill: 0xffffff,
       padding: 0,
       fontWeight: "800",
     },
-    x: x + TILE_WIDTH * 0.4,
+    x: x + TILE_WIDTH * 0.45,
     y: y + TILE_WIDTH * 0.6,
     anchor: { x: 0.5, y: 0.5 },
     zIndex: 2,
@@ -185,11 +185,14 @@ const physics = new Physics(gameSystem);
 const render = new Renderer(gameSystem);
 const ui = new UI(gameSystem);
 
+/** What a tower costs right now, after any discount, in whole Rand */
+function priceOf(tower: typeof Tower) {
+  return Math.round(tower.cost * (1 - gameSystem.discount));
+}
+
 function updateTowerPrices() {
   for (let i = 0; i < purchasable.length; i++) {
-    const t = purchasable[i];
-    purchasablePriceLabels[i].text =
-      `R ${t.cost - t.cost * gameSystem.discount}`;
+    purchasablePriceLabels[i].text = `R ${priceOf(purchasable[i])}`;
   }
 }
 
@@ -201,7 +204,6 @@ const coupons: Coupon[] = [
     levels: 1,
     apply: (gameSystem) => {
       gameSystem.discount = 0.1;
-      updateTowerPrices();
     },
   },
   {
@@ -258,7 +260,7 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
     logError(`Tower out of bounds: ${x},${y}`);
     return;
   }
-  let cost = tower.cost - tower.cost * gameSystem.discount;
+  const cost = priceOf(tower);
   if (
     gameSystem.towersPerRow[y] !== undefined &&
     gameSystem.towersPerRow[y][x] !== undefined
@@ -286,9 +288,8 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
   t.xText!.eventMode = "static";
   t.xText!.on("pointerdown", (_event) => {
     delete gameSystem.towersPerRow[t.y][t.x];
-    t.graphic?.removeFromParent();
     t.graphic?.destroy({ children: true, context: true });
-    player.money += t.costValue / 2;
+    player.money += Math.floor(t.costValue / 2);
     gameSystem.markHUDDirty();
   });
 }
@@ -299,8 +300,10 @@ function setGameOver() {
     return;
   }
   gameOver = true;
-  gameSystem.updateStatusText("Game over!");
+  const reached = `level ${gameSystem.level}, wave ${gameSystem.wave}`;
+  gameSystem.updateStatusText(`Game over on ${reached}!`);
   statusTTL = Infinity;
+  menu.setSubtitle(`You reached ${reached}!`);
   menu.setPlayLabel("Play again?");
   ticker.stop();
   menu.show();
@@ -604,11 +607,7 @@ for (let i = 0; i < (MAX_COLUMN + 1) * MAX_ROW; i++) {
   shapeContainer.y = Y_OFFSET + y * TILE_WIDTH;
   shapeContainer.addChild(shape);
   if (x == MAX_COLUMN) {
-    let overlayFrame = new Rectangle(7 * 16, 6 * 16, 16, 16);
-    if (y % 2 === 1) {
-      overlayFrame = new Rectangle(7 * 16, 7 * 16, 16, 16);
-    }
-    overlayFrame = new Rectangle(6 * 16, 12 * 16, 16, 16);
+    const overlayFrame = new Rectangle(6 * 16, 12 * 16, 16, 16);
     const overlayTexture = new Texture({
       source: grassSheet.source,
       frame: overlayFrame,
@@ -620,12 +619,8 @@ for (let i = 0; i < (MAX_COLUMN + 1) * MAX_ROW; i++) {
     shapeContainer.addChild(overlaySprite);
   }
   shapeContainer.eventMode = "static";
-  shapeContainer.on("pointerdown", (event) => {
-    console.log(
-      `Clicked at (${x}, ${y}):`,
-      Math.floor(event.global.x / TILE_WIDTH),
-      Math.floor(event.global.y / TILE_WIDTH),
-    );
+  shapeContainer.on("pointerdown", (_event) => {
+    console.log(`Clicked tile (${x}, ${y})`);
     buildTower(player, selectedPurchase, x, y);
   });
   container.addChild(shapeContainer);
@@ -805,7 +800,7 @@ ticker.add(
       element.update();
       if (element.stage >= element.maxStage) {
         element.outlineText.destroy();
-        element.outlineText.destroy();
+        element.text.destroy();
         floatingTexts.splice(i, 1);
         i--;
         continue;
@@ -847,7 +842,6 @@ if (DEBUG) {
   buildTower(player, Tower1, 1, 2);
   buildTower(player, Tower1, 1, 3);
   buildTower(player, Tower1, 1, 4);
-  buildTower(player, Tower1, 1, 5);
   // Old Debugging towers
   // buildTower(player, Tower1, 0, 0);
   // buildTower(player, Tower1, 1, 0);
@@ -881,6 +875,9 @@ const resume = () => {
   menu.hide();
   coupon.hide();
   bingoNight.hide();
+  if (!started) {
+    logStatus(`Level ${gameSystem.level} Wave ${gameSystem.wave} Starting!`);
+  }
   started = true;
   menu.setPlayLabel("Resume");
   if (!gameOver) {
@@ -911,6 +908,7 @@ const coupon = new CouponScene(app, filter, {
     coupon.updateOutcome(selectedCoupon);
     selectedCoupon.apply(gameSystem);
     gameSystem.updateDiscountText();
+    updateTowerPrices();
   },
 });
 const bingoNight = new BingoNightScene(app, filter, {
@@ -923,6 +921,7 @@ const bingoNight = new BingoNightScene(app, filter, {
     bingoNight.updateOutcome(selectedCoupon);
     selectedCoupon.apply(gameSystem);
     gameSystem.updateDiscountText();
+    updateTowerPrices();
   },
 });
 app.stage.addChild(menu.view, credits.view, coupon.view, bingoNight.view);
