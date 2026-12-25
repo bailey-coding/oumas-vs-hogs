@@ -287,6 +287,7 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
   t.xText!.on("pointerdown", (_event) => {
     delete gameSystem.towersPerRow[t.y][t.x];
     t.graphic?.removeFromParent();
+    t.graphic?.destroy({ children: true });
     player.money += t.costValue / 2;
     gameSystem.markHUDDirty();
   });
@@ -343,7 +344,7 @@ function onHogKilled(hog: Enemy) {
   floatingTexts.push(rewardText);
   gameSystem.markHUDDirty();
   hog.graphic?.removeFromParent();
-  hog.graphic?.destroy();
+  hog.graphic?.destroy({ children: true });
   gameSystem.hogsPerRow[hog.y].splice(
     gameSystem.hogsPerRow[hog.y].indexOf(hog),
     1,
@@ -370,6 +371,9 @@ function onHogKilled(hog: Enemy) {
                 gameSystem.towersPerRow[y][x] !== undefined
               ) {
                 gameSystem.towersPerRow[y][x].graphic!.removeFromParent();
+                gameSystem.towersPerRow[y][x].graphic!.destroy({
+                  children: true,
+                });
                 delete gameSystem.towersPerRow[y][x];
               }
             }
@@ -494,7 +498,7 @@ ticker.add((t) => {
         container.addChild(damageText.outlineText);
         container.addChild(damageText.text);
         graphic.removeFromParent();
-        graphic.destroy();
+        graphic.destroy({ children: true });
         if (hog.health <= 0) {
           console.log(`${projectiles[i]} killed ${hog}`);
           onHogKilled(hog);
