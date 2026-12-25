@@ -208,7 +208,10 @@ export class Player extends Entity {
   }
 
   toString() {
-    return `${this.constructor.name}(${JSON.stringify({ speed: "${this.speed}", health: "${this.health}", money: "${this.money}", species: "${this.species}", killReward: "${this.killReward}", healthMax: "${this.healthMax}", speedMax: "${this.speedMax}", moneyMax: "${this.moneyMax}" }, null, 0)})`;
+    const { speed, health, money, species, killReward } = this;
+    const { healthMax, speedMax, moneyMax } = this;
+    // A literal name: minifying renames classes, so constructor.name is "t"
+    return `Player(${JSON.stringify({ speed, health, money, species, killReward, healthMax, speedMax, moneyMax })})`;
   }
 }
 
