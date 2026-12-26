@@ -93,9 +93,7 @@ export const powerUps: PowerUp[] = [
     description: "Heal all cats",
     target: "none",
     weight: 1,
-    use: (gameSystem, _tile) =>
-      gameSystem.healAllCats();
-    ,
+    use: (gameSystem, _tile) => gameSystem.healAllCats(),
   },
   {
     id: "rolling_pin",
@@ -115,7 +113,7 @@ export const powerUps: PowerUp[] = [
   {
     id: "spare_broom",
     label: "Spare Broom",
-    description: "Refill every rows broom",
+    description: "Refill every row's broom",
     target: "none",
     weight: 0,
     use: (_tile) => {

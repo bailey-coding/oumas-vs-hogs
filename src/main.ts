@@ -28,7 +28,7 @@ import {
   colors,
   powerUps,
 } from "./constants.ts";
-import type { Coupon, Enemy, Tower } from "./entities.ts";
+import type { Coupon, Enemy, PowerUp, Tower } from "./entities.ts";
 import {
   GameSystem,
   Physics,
@@ -199,21 +199,10 @@ for (let i = 0; i < powerUps.length; i++) {
   });
   purchasablePriceLabels.push(text2);
   shopShapeContainer.addChild(text2);
-  // if (i === 0) {
-  //   selectedShape = i;
-  //   shape.filters = [greenGlowFilter];
-  // }
   shape.eventMode = "static";
-  // shape.on("pointerdown", (_event) => {
-  //   console.log(
-  //     `Updating selected purchase from ${selectedPurchase.name} to ${t.label}`,
-  //   );
-  //   console.log(`Updating selected shape from ${selectedShape} to ${i}`);
-  //   selectedPowerUp = t;
-  //   purchasableShape[selectedShape].filters = [];
-  //   selectedShape = i;
-  //   purchasableShape[selectedShape].filters = [greenGlowFilter];
-  // });
+  shape.on("pointerdown", (_event) => {
+    setPendingPowerUp(t);
+  });
   shopShapeContainer.addChild(shape);
 }
 parentContainer.addChild(shopShapeContainer);
@@ -645,6 +634,37 @@ for (let i = 0; i < (MAX_COLUMN + 1) * MAX_ROW; i++) {
   container.addChild(shapeContainer);
 }
 
+let pendingPowerUp: PowerUp | undefined;
+const aimLayer = new Graphics()
+  .rect(0, 0, (MAX_COLUMN + 1) * TILE_WIDTH, MAX_ROW * TILE_WIDTH)
+  .fill({ color: "#ffffff", alpha: 0.15 });
+aimLayer.position.set(container.x + X_OFFSET, container.y + Y_OFFSET);
+aimLayer.eventMode = "static";
+aimLayer.cursor = "crosshair";
+aimLayer.visible = false;
+parentContainer.addChild(aimLayer);
+
+function setPendingPowerUp(powerUp: PowerUp | undefined) {
+  pendingPowerUp = powerUp;
+  aimLayer.visible = powerUp !== undefined;
+}
+
+aimLayer.on("pointerdown", (event) => {
+  const powerUp = pendingPowerUp;
+  setPendingPowerUp(undefined);
+  if (powerUp === undefined || gameOver) {
+    return;
+  }
+  const point = aimLayer.toLocal(event.global);
+  const x = Math.floor(point.x / TILE_WIDTH);
+  const y = Math.floor(point.y / TILE_WIDTH);
+  if (powerUp.use(gameSystem, { x, y })) {
+    gameSystem.powerups[powerUp.id] -= 1;
+  } else {
+    gameSystem.logError(`${powerUp.label}: no hogs there`);
+  }
+});
+
 let selectedSpeedButton: Graphics;
 function selectSpeedButton(shape: Graphics) {
   selectedSpeedButton.filters = [];
@@ -927,6 +947,10 @@ window.addEventListener("keydown", (e) => {
     coupon.view.visible ||
     bingoNight.view.visible
   ) {
+    return;
+  }
+  if (pendingPowerUp !== undefined) {
+    setPendingPowerUp(undefined);
     return;
   }
   if (menu.view.visible) {
