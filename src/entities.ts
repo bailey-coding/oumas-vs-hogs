@@ -21,23 +21,26 @@ import {
   Y_OFFSET,
 } from "./constants";
 
-export interface Coupon {
+export interface WeightedItem {
+  weight: number;
   label: string;
   description: string;
-  weight: number;
+}
+
+export interface Coupon extends WeightedItem {
   levels: number;
   apply(game: GameSystem): void;
 }
 
-export function pickCoupon(coupons: Coupon[]) {
-  let roll = Math.random() * coupons.reduce((sum, c) => sum + c.weight, 0);
-  for (const c of coupons) {
-    roll -= c.weight;
+export function pickWeighted(items: WeightedItem[]) {
+  let roll = Math.random() * items.reduce((sum, c) => sum + c.weight, 0);
+  for (const i of items) {
+    roll -= i.weight;
     if (roll < 0) {
-      return c;
+      return i;
     }
   }
-  return coupons[coupons.length - 1];
+  return items[items.length - 1];
 }
 
 export interface HogSpawnProbability {
@@ -218,13 +221,16 @@ export class Player extends Entity {
 interface TowerOpts extends EntityOpts {
   cost?: number;
   projectilesPerSecond?: number;
+  projectileDamage?: number;
+  projectileSize?: number;
 }
 
 export class Tower extends Entity {
   readonly species: Species = Species.Tower;
   readonly killReward: number = 0;
   readonly speed: number = 0;
-  readonly projectileDamage: number = 10;
+  projectileDamage: number = 20;
+  projectileSize: number = 16;
   projectilesPerSecond: number = 1;
   projectileCooldownMs: number;
   projectileTimerMs = 0;
@@ -244,6 +250,8 @@ export class Tower extends Entity {
     this.projectilesPerSecond =
       opts.projectilesPerSecond ?? this.projectilesPerSecond;
     this.projectileCooldownMs = 1_000 / this.projectilesPerSecond;
+    this.projectileDamage = opts.projectileDamage ?? this.projectileDamage;
+    this.projectileSize = opts.projectileSize ?? this.projectileSize;
     this.attackCooldownMs = Math.min(
       this.attackCooldownMs,
       this.projectileCooldownMs,
@@ -258,7 +266,6 @@ export class Tower extends Entity {
     }
     this.projectileTimerMs -= deltaMs;
     if (!hasTarget) {
-      // Ready to fire as soon as a hog shows up, without saving up shots
       this.projectileTimerMs = Math.max(this.projectileTimerMs, 0);
       return 0;
     }
@@ -355,7 +362,7 @@ export class Tower2 extends Tower {
   static displayName = "Cat Lvl. 2";
   constructor(opts: TowerOpts) {
     opts = opts ?? {};
-    opts.health = opts.health ?? 300;
+    opts.health = opts.health ?? 200;
     opts.projectilesPerSecond = opts.projectilesPerSecond ?? 2;
     super(opts);
   }
@@ -365,8 +372,20 @@ export class Tower3 extends Tower {
   static displayName = "Cat Lvl. 3";
   constructor(opts: TowerOpts) {
     opts = opts ?? {};
-    opts.health = opts.health ?? 700;
+    opts.health = opts.health ?? 400;
     opts.projectilesPerSecond = opts.projectilesPerSecond ?? 4;
+    super(opts);
+  }
+}
+export class Tower4 extends Tower {
+  static cost = 3_000;
+  static displayName = "Cat Lvl. 4";
+  constructor(opts: TowerOpts) {
+    opts = opts ?? {};
+    opts.health = opts.health ?? 800;
+    opts.projectilesPerSecond = opts.projectilesPerSecond ?? 2;
+    opts.projectileDamage = opts.projectileDamage ?? 80;
+    opts.projectileSize = opts.projectileSize ?? 32;
     super(opts);
   }
 }
@@ -398,13 +417,16 @@ export class Tin2 extends Tower {
 interface ProjectileOpts {
   x: number;
   y: number;
-  damage?: number;
+  damage: number;
+  size: number;
 }
 const ProjectileGradient = new FillGradient({
   colorStops: [
-    { offset: 0, color: colors.GREY },
-    { offset: 0.1, color: colors.PURPLE },
-    { offset: 0.6, color: colors.PURPLE },
+    { offset: 0, color: colors.DARK_RED },
+    { offset: 0.2, color: colors.GREY },
+    { offset: 0.25, color: colors.PURPLE },
+    { offset: 0.75, color: colors.PURPLE },
+    { offset: 0.8, color: colors.GREY },
     { offset: 1, color: colors.DARK_RED },
   ],
 });
@@ -412,13 +434,20 @@ const ProjectileGradient = new FillGradient({
 export class Projectile {
   x: number;
   y: number;
+  damage: number;
+  size: number;
   graphic: Graphics;
-  damage: number = 20;
   constructor(opts: ProjectileOpts) {
     this.x = opts.x;
     this.y = opts.y;
-    this.damage = opts.damage ?? 20;
-    const shape = new Graphics().circle(0, 0, 16).fill(ProjectileGradient);
+    this.damage = opts.damage;
+    this.size = opts.size;
+    const shape = new Graphics()
+      .circle(0, 0, this.size)
+      .fill(ProjectileGradient);
+    if (this.size > 16) {
+      shape.tint = "#9cf3f3";
+    }
     shape.x = X_OFFSET + this.x * TILE_WIDTH;
     shape.y = Y_OFFSET + this.y * TILE_WIDTH + TILE_WIDTH / 2;
     shape.zIndex = 10;
@@ -436,10 +465,20 @@ export class Projectile {
 
 interface GameModifiers {
   hogSpeed: number;
+  hogFreezeMs: number;
+}
+
+export interface PowerUp extends WeightedItem {
+  id: string;
+  label: string;
+  description: string;
+  target: "none" | "row" | "column";
+  use(gameSystem: GameSystem, tile: { x: number; y: number }): boolean; // false = nothing hit, don't use it up
 }
 
 export class GameSystem {
   player: Player;
+  powerups: Record<string, number>;
   timeToNextSpawn: number;
   container: Container;
   parentContainer: Container;
@@ -463,6 +502,7 @@ export class GameSystem {
   towersPerRow: { [k: number]: { [k: number]: Tower } } = {};
   modifiers: GameModifiers = {
     hogSpeed: 1,
+    hogFreezeMs: 0,
   };
   HUDDirty = false;
 
@@ -606,6 +646,7 @@ export class GameSystem {
       y: TILE_WIDTH,
       anchor: { x: 1, y: 0.5 },
     });
+    this.powerups = {};
   }
 
   growth(rate: number) {

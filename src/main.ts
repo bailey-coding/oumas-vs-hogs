@@ -28,8 +28,9 @@ import {
   X_OFFSET,
   Y_OFFSET,
   colors,
+  powerUps,
 } from "./constants.ts";
-import type { Coupon, Enemy, Tower } from "./entities.ts";
+import type { Coupon, Enemy, PowerUp, Tower } from "./entities.ts";
 import {
   GameSystem,
   Physics,
@@ -42,10 +43,11 @@ import {
   Tower2,
   Tower3,
   UI,
-  pickCoupon,
   Floaters,
   DAMAGE,
   REWARD,
+  Tower4,
+  pickWeighted,
 } from "./entities.ts";
 import { gameReady, initPlatform, setLoadingProgress } from "./platform.ts";
 import {
@@ -99,7 +101,7 @@ const shopShape = new Graphics()
   )
   .fill("grey");
 shopShapeContainer.addChild(shopShape);
-const purchasable = [Tower1, Tower2, Tower3, Tin, Tin2];
+const purchasable = [Tower1, Tower2, Tower3, Tower4, Tin, Tin2];
 const purchasableShape: Graphics[] = [];
 const purchasablePriceLabels: Text[] = [];
 let selectedPurchase = Tower1;
@@ -107,9 +109,9 @@ let selectedShape: number = 0;
 for (let i = 0; i < purchasable.length; i++) {
   const t = purchasable[i];
   let x = i * TILE_WIDTH + TILE_WIDTH * 0.05;
-  let y = TILE_WIDTH * (MAX_ROW + 1.6) + TILE_WIDTH * 0.1;
+  let y = TILE_WIDTH * (MAX_ROW + 1.6) + TILE_WIDTH * 0.05;
   let shape = new Graphics()
-    .roundRect(x, y, TILE_WIDTH * 0.9, TILE_WIDTH * 0.9, 16)
+    .roundRect(x, y, TILE_WIDTH * 0.9, TILE_WIDTH * 0.4, 16)
     .fill({ color: colors.DARK_RED })
     .save()
     .stroke({ width: 4, color: colors.DARK_RED });
@@ -119,14 +121,14 @@ for (let i = 0; i < purchasable.length; i++) {
     text: t.displayName,
     style: {
       fontFamily: "Arial",
-      fontSize: 24,
+      fontSize: 18,
       fill: 0xffffff,
       padding: 0,
       fontWeight: "800",
     },
     x: x + TILE_WIDTH * 0.45,
-    y: y + TILE_WIDTH * 0.35,
-    anchor: { x: 0.5, y: 0.5 },
+    y: y + TILE_WIDTH * 0.05,
+    anchor: { x: 0.5, y: 0 },
     zIndex: 2,
   });
   shopShapeContainer.addChild(text);
@@ -134,14 +136,14 @@ for (let i = 0; i < purchasable.length; i++) {
     text: `R ${t.cost}`,
     style: {
       fontFamily: "Arial",
-      fontSize: 22,
+      fontSize: 18,
       fill: 0xffffff,
       padding: 0,
       fontWeight: "800",
     },
     x: x + TILE_WIDTH * 0.45,
-    y: y + TILE_WIDTH * 0.6,
-    anchor: { x: 0.5, y: 0.5 },
+    y: y + TILE_WIDTH * 0.2,
+    anchor: { x: 0.5, y: 0 },
     zIndex: 2,
   });
   purchasablePriceLabels.push(text2);
@@ -161,6 +163,66 @@ for (let i = 0; i < purchasable.length; i++) {
     selectedShape = i;
     purchasableShape[selectedShape].filters = [greenGlowFilter];
   });
+  shopShapeContainer.addChild(shape);
+}
+// let selectedPowerUp: PowerUp;
+for (let i = 0; i < powerUps.length; i++) {
+  const t = powerUps[i];
+  let x = i * TILE_WIDTH + TILE_WIDTH * 0.05;
+  let y = TILE_WIDTH * (MAX_ROW + 1.6) + TILE_WIDTH * 0.55;
+  let shape = new Graphics()
+    .roundRect(x, y, TILE_WIDTH * 0.9, TILE_WIDTH * 0.4, 16)
+    .fill({ color: colors.DARK_RED })
+    .save()
+    .stroke({ width: 4, color: colors.DARK_RED });
+  shape.zIndex = 1;
+  purchasableShape.push(shape);
+  const text = new Text({
+    text: t.label,
+    style: {
+      fontFamily: "Arial",
+      fontSize: 14,
+      fill: 0xffffff,
+      padding: 0,
+      fontWeight: "800",
+    },
+    x: x + TILE_WIDTH * 0.45,
+    y: y + TILE_WIDTH * 0.05,
+    anchor: { x: 0.5, y: 0 },
+    zIndex: 2,
+  });
+  shopShapeContainer.addChild(text);
+  const text2 = new Text({
+    text: `0 uses`,
+    style: {
+      fontFamily: "Arial",
+      fontSize: 14,
+      fill: 0xffffff,
+      padding: 0,
+      fontWeight: "800",
+    },
+    x: x + TILE_WIDTH * 0.45,
+    y: y + TILE_WIDTH * 0.2,
+    anchor: { x: 0.5, y: 0 },
+    zIndex: 2,
+  });
+  purchasablePriceLabels.push(text2);
+  shopShapeContainer.addChild(text2);
+  // if (i === 0) {
+  //   selectedShape = i;
+  //   shape.filters = [greenGlowFilter];
+  // }
+  shape.eventMode = "static";
+  // shape.on("pointerdown", (_event) => {
+  //   console.log(
+  //     `Updating selected purchase from ${selectedPurchase.name} to ${t.label}`,
+  //   );
+  //   console.log(`Updating selected shape from ${selectedShape} to ${i}`);
+  //   selectedPowerUp = t;
+  //   purchasableShape[selectedShape].filters = [];
+  //   selectedShape = i;
+  //   purchasableShape[selectedShape].filters = [greenGlowFilter];
+  // });
   shopShapeContainer.addChild(shape);
 }
 parentContainer.addChild(shopShapeContainer);
@@ -336,7 +398,12 @@ function spawnProjectiles(t: Ticker) {
       );
       const shots = tower.shotsDue(t.deltaMS, hasTarget);
       for (let s = 0; s < shots; s++) {
-        const p = new Projectile({ x: tower.x, y: tower.y });
+        const p = new Projectile({
+          x: tower.x,
+          y: tower.y,
+          damage: tower.projectileDamage,
+          size: tower.projectileSize,
+        });
         container.addChild(p.render());
         projectiles.push(p);
       }
@@ -934,9 +1001,11 @@ const bingoNight = new BingoNightScene(app, filter, {
     resume();
   },
   next: () => {
-    let selectedCoupon = pickCoupon(coupons);
-    bingoNight.updateOutcome(selectedCoupon);
-    selectedCoupon.apply(gameSystem);
+    // let selectedPowerUps = [];
+    let selectedPowerUp = pickWeighted(powerUps) as PowerUp;
+    bingoNight.updateOutcome(selectedPowerUp);
+    gameSystem.powerups[selectedPowerUp.id]++;
+    // selectedCoupon.apply(gameSystem);
     gameSystem.updateDiscountText();
     updateTowerPrices();
   },

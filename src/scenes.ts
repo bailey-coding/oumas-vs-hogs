@@ -2,7 +2,7 @@ import { FancyButton } from "@pixi/ui";
 import type { Filter, Application, ColorSource } from "pixi.js";
 import { Container, Graphics, Text } from "pixi.js";
 
-import type { Coupon } from "./entities";
+import type { Coupon, WeightedItem } from "./entities";
 
 const FONT = "Grandstander ExtraBold";
 
@@ -205,9 +205,9 @@ export class BingoNightScene extends Overlay {
     ]);
   }
 
-  updateOutcome(coupon: Coupon) {
-    this.outcome.text = coupon.label;
-    this.outcomeDescription.text = coupon.description;
+  updateOutcome(item: WeightedItem) {
+    this.outcome.text = item.label;
+    this.outcomeDescription.text = item.description;
     this.next.enabled = false;
     this.continue.enabled = true;
   }
