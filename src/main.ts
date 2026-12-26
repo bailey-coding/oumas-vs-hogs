@@ -19,6 +19,7 @@ import { assets, greenGlowFilter } from "./assets.ts";
 import { CartoonTextFilter } from "./CartoonTextFilter.ts";
 import {
   DEBUG,
+  HOG_COUNT_GROWTH,
   MAX_COLUMN,
   MAX_ROW,
   TILE_WIDTH,
@@ -35,6 +36,7 @@ import {
   Projectile,
   Renderer,
   Tower1,
+  Tower4,
   UI,
   pickWeighted,
   purchasable,
@@ -841,17 +843,45 @@ gameSystem.updateWaveText();
 gameSystem.markHUDDirty();
 updateHogsLeft();
 
-if (DEBUG) {
-  buildTower(player, Tower1, 0, 0);
-  buildTower(player, Tower1, 0, 1);
-  buildTower(player, Tower1, 0, 2);
-  buildTower(player, Tower1, 0, 3);
-  buildTower(player, Tower1, 0, 4);
-  buildTower(player, Tower1, 1, 0);
-  buildTower(player, Tower1, 1, 1);
-  buildTower(player, Tower1, 1, 2);
-  buildTower(player, Tower1, 1, 3);
-  buildTower(player, Tower1, 1, 4);
+const queryParams = new URLSearchParams(window.location.search);
+const dynamicConfig = {
+  debug: queryParams.get("debug")?.toLowerCase() === "true",
+  levelOverride: parseInt(queryParams.get("level") ?? "", 10),
+  moneyOverride: parseInt(queryParams.get("money") ?? "", 10),
+};
+
+console.table(dynamicConfig);
+if (dynamicConfig.levelOverride) {
+  for (let i = 1; i < dynamicConfig.levelOverride; i++) {
+    gameSystem.level = i;
+    player.money +=
+      25 * Math.floor(30 * gameSystem.growth(HOG_COUNT_GROWTH)) + 500;
+  }
+  gameSystem.level = dynamicConfig.levelOverride;
+  gameSystem.updateLevelText();
+  gameSystem.updateHogsLeft();
+  gameSystem.markHUDDirty();
+  gameSystem.reset();
+}
+
+if (dynamicConfig.moneyOverride) {
+  player.money = dynamicConfig.moneyOverride;
+  gameSystem.markHUDDirty();
+}
+
+if (DEBUG || dynamicConfig.debug) {
+  player.money = Math.max(player.money, Tower4.cost * 5);
+  gameSystem.markHUDDirty();
+  buildTower(player, Tower4, 0, 0);
+  buildTower(player, Tower4, 0, 1);
+  buildTower(player, Tower4, 0, 2);
+  buildTower(player, Tower4, 0, 3);
+  buildTower(player, Tower4, 0, 4);
+  // buildTower(player, Tower1, 1, 0);
+  // buildTower(player, Tower1, 1, 1);
+  // buildTower(player, Tower1, 1, 2);
+  // buildTower(player, Tower1, 1, 3);
+  // buildTower(player, Tower1, 1, 4);
   // Old Debugging towers
   // buildTower(player, Tower1, 0, 0);
   // buildTower(player, Tower1, 1, 0);
