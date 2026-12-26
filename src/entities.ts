@@ -1,4 +1,4 @@
-import type { Ticker, Filter, Texture } from "pixi.js";
+import type { Ticker, Filter, Texture, ColorSource } from "pixi.js";
 import {
   BitmapText,
   Container,
@@ -115,8 +115,8 @@ export class Enemy extends Entity {
   attackCooldownMs = 500;
   attackTimerMs = 0;
   damageTimerMs = 0;
-  /** graphic.x at the start of this frame's move, for projectile hits */
   prevGraphicX = 0;
+  pendingDamage = 0;
 
   constructor(opts: EntityOpts) {
     super(opts);
@@ -315,8 +315,8 @@ export class Tower extends Entity {
         fill: 0xff0000,
         padding: 0,
       },
-      x: TILE_WIDTH - 20,
-      y: TILE_WIDTH - 36,
+      x: TILE_WIDTH * (3 / 4),
+      y: TILE_WIDTH * (1 / 4),
       anchor: 0.5,
     });
     this.xText = xText;
@@ -780,95 +780,124 @@ export class UI {
   update() {}
 }
 
-const textAngles = [
-  [-16, -8],
-  [16, -8],
-  [-24, -8],
-  [24, -8],
-  [-8, -8],
-  [8, -8],
+const DAMAGE_DRIFT: [number, number][] = [
+  [-0.32, -0.16],
+  [0.32, -0.16],
+  [-0.48, -0.16],
+  [0.48, -0.16],
+  [-0.16, -0.16],
+  [0.16, -0.16],
 ];
 
-export class DamageText {
+export interface FloaterKind {
+  font: string; // the outline font is font + "Outline"
+  fontSize: number;
+  fill: ColorSource;
+  outline: ColorSource;
+  lifeMs: number;
+  velocity(): [number, number]; // px per ms
+}
+
+// The old 50 ms steps converted to px per ms: the same paths, but smooth
+export const DAMAGE: FloaterKind = {
+  font: "Damage",
+  fontSize: 28,
+  fill: "#f00505",
+  outline: "#eff1f5",
+  lifeMs: 500,
+  velocity: () => DAMAGE_DRIFT[Math.floor(Math.random() * DAMAGE_DRIFT.length)],
+};
+
+export const REWARD: FloaterKind = {
+  font: "Reward",
+  fontSize: 40,
+  fill: "#14ff10",
+  outline: "#000000",
+  lifeMs: 1250,
+  velocity: () => [0.04, -0.16],
+};
+
+export class FloatingText extends Container {
   outlineText: BitmapText;
-  text: BitmapText;
-  stage = 0;
-  maxStage = 10;
-  angle: number;
-  constructor(text: string, x: number, y: number) {
-    this.angle = Math.floor(Math.random() * textAngles.length);
+  fillText: BitmapText;
+  vx: number = 0;
+  vy: number = 0;
+  kind: FloaterKind;
+  ageMs: number = 0;
+
+  constructor(kind: FloaterKind) {
+    super();
     loadFonts();
     this.outlineText = new BitmapText({
-      text: text,
+      text: "",
       style: {
-        fontFamily: "DamageOutline",
-        fontSize: 28,
+        fontFamily: `${kind.font}Outline`,
+        fontSize: kind.fontSize,
       },
+      anchor: 0.5,
+      tint: kind.outline,
     });
-    this.text = new BitmapText({
-      text: text,
+    this.fillText = new BitmapText({
+      text: "",
       style: {
-        fontFamily: "Damage",
-        fontSize: 28,
+        fontFamily: kind.font,
+        fontSize: kind.fontSize,
       },
+      anchor: 0.5,
+      tint: kind.fill,
     });
-    this.outlineText.x = x;
-    this.outlineText.y = y;
-    this.text.x = x;
-    this.text.y = y;
+    this.addChild(this.outlineText, this.fillText);
+    this.kind = kind;
   }
-
-  update() {
-    this.outlineText.removeFromParent();
-    this.text.removeFromParent();
-    this.outlineText.alpha *= 0.9;
-    this.text.alpha *= 0.9;
-    this.outlineText.x += textAngles[this.angle][0];
-    this.outlineText.y += textAngles[this.angle][1];
-    this.text.x += textAngles[this.angle][0];
-    this.text.y += textAngles[this.angle][1];
-    this.stage += 1;
+  start(text: string, x: number, y: number) {
+    this.outlineText.text = text;
+    this.fillText.text = text;
+    this.position.set(x, y);
+    [this.vx, this.vy] = this.kind.velocity();
+    this.ageMs = 0;
+    this.alpha = 1;
+    this.visible = true;
+  }
+  step(ms: number) {
+    this.ageMs += ms;
+    if (this.ageMs >= this.kind.lifeMs) {
+      return false;
+    }
+    this.x += this.vx * ms;
+    this.y += this.vy * ms;
+    this.alpha = Math.pow(0.9, this.ageMs / 50);
+    return true;
   }
 }
 
-export class RewardText {
-  text: BitmapText;
-  outlineText: BitmapText;
-  stage = 0;
-  maxStage = 25;
-  angle: number;
-  constructor(text: string, x: number, y: number) {
-    this.angle = Math.floor(Math.random() * textAngles.length);
-    loadFonts();
-    this.outlineText = new BitmapText({
-      text: text,
-      style: {
-        fontFamily: "RewardOutline",
-        fontSize: 40,
-      },
-    });
-    this.text = new BitmapText({
-      text: text,
-      style: {
-        fontFamily: "Reward",
-        fontSize: 40,
-      },
-    });
-    this.outlineText.x = x;
-    this.outlineText.y = y;
-    this.text.x = x;
-    this.text.y = y;
+export class Floaters {
+  private readonly active: FloatingText[] = [];
+  private readonly free: FloatingText[] = [];
+  private readonly layer: Container;
+  private readonly kind: FloaterKind;
+  constructor(layer: Container, kind: FloaterKind) {
+    this.layer = layer;
+    this.kind = kind;
   }
-
-  update() {
-    this.outlineText.removeFromParent();
-    this.text.removeFromParent();
-    this.outlineText.alpha *= 0.9;
-    this.text.alpha *= 0.9;
-    this.outlineText.x += 2;
-    this.outlineText.y -= 8;
-    this.text.x += 2;
-    this.text.y -= 8;
-    this.stage += 1;
+  spawn(text: string, x: number, y: number) {
+    let f = this.free.pop();
+    if (f === undefined) {
+      f = new FloatingText(this.kind);
+      this.layer.addChild(f);
+    }
+    f.start(text, x, y);
+    this.active.push(f);
+  }
+  update(ms: number) {
+    for (let i = this.active.length - 1; i >= 0; i--) {
+      const f = this.active[i];
+      if (f.step(ms)) {
+        continue;
+      }
+      f.visible = false;
+      this.free.push(f);
+      this.active[i] = this.active[this.active.length - 1];
+      this.active.pop();
+    }
   }
 }

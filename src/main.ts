@@ -31,8 +31,6 @@ import {
 } from "./constants.ts";
 import type { Coupon, Enemy, Tower } from "./entities.ts";
 import {
-  RewardText,
-  DamageText,
   GameSystem,
   Physics,
   Player,
@@ -45,6 +43,9 @@ import {
   Tower3,
   UI,
   pickCoupon,
+  Floaters,
+  DAMAGE,
+  REWARD,
 } from "./entities.ts";
 import { gameReady, initPlatform, setLoadingProgress } from "./platform.ts";
 import {
@@ -164,6 +165,14 @@ for (let i = 0; i < purchasable.length; i++) {
 }
 parentContainer.addChild(shopShapeContainer);
 parentContainer.addChild(container);
+const floaterLayer = new Container({
+  x: container.x,
+  y: container.y,
+  eventMode: "none",
+});
+parentContainer.addChild(floaterLayer); // after container, so always above the hogs
+const damageFloaters = new Floaters(floaterLayer, DAMAGE);
+const rewardFloaters = new Floaters(floaterLayer, REWARD);
 // app.stage.addChild(parentContainer);
 const root = new Container();
 root.addChild(parentContainer);
@@ -334,17 +343,27 @@ ticker.add((t) => {
   }
 });
 
+function showDamage(hog: Enemy) {
+  if (hog.pendingDamage <= 0) {
+    return;
+  }
+  damageFloaters.spawn(
+    `-${hog.pendingDamage}`,
+    hog.graphic!.x + TILE_WIDTH / 2,
+    hog.graphic!.y + TILE_WIDTH / 4,
+  );
+  hog.pendingDamage = 0;
+}
+
 function onHogKilled(hog: Enemy) {
+  showDamage(hog);
   const reward = Math.round(hog.killReward * gameSystem.growth(REWARD_GROWTH));
   player.money += reward;
-  const rewardText = new RewardText(
+  rewardFloaters.spawn(
     `+R${reward}`,
-    hog.graphic!.x,
-    hog.graphic!.y,
+    hog.graphic!.x + TILE_WIDTH / 2,
+    hog.graphic!.y + TILE_WIDTH / 4,
   );
-  container.addChild(rewardText.outlineText);
-  container.addChild(rewardText.text);
-  floatingTexts.push(rewardText);
   gameSystem.markHUDDirty();
   hog.graphic?.removeFromParent();
   hog.graphic?.destroy({ children: true, context: true });
@@ -516,14 +535,7 @@ ticker.add((t) => {
     }
     if (target !== undefined) {
       target.takeDamage(projectiles[i].damage);
-      const damageText = new DamageText(
-        `-${projectiles[i].damage}`,
-        target.graphic!.x,
-        target.graphic!.y,
-      );
-      floatingTexts.push(damageText);
-      container.addChild(damageText.outlineText);
-      container.addChild(damageText.text);
+      target.pendingDamage += projectiles[i].damage;
       graphic.destroy();
       if (target.health <= 0) {
         onHogKilled(target);
@@ -786,28 +798,21 @@ ticker.add(
   UPDATE_PRIORITY.LOW,
 );
 
-const floatingTexts: (DamageText | RewardText)[] = [];
-let floatingTextFlushMs = 0;
+let damageFlushMs = 0;
 ticker.add(
   (t) => {
-    floatingTextFlushMs += t.elapsedMS;
-    if (floatingTextFlushMs <= 50) {
-      return;
-    }
-    floatingTextFlushMs = 0;
-    for (let i = 0; i < floatingTexts.length; i++) {
-      const element = floatingTexts[i];
-      element.update();
-      if (element.stage >= element.maxStage) {
-        element.outlineText.destroy();
-        element.text.destroy();
-        floatingTexts.splice(i, 1);
-        i--;
-        continue;
+    const ms = Math.min(t.elapsedMS, 100);
+    damageFlushMs += ms;
+    if (damageFlushMs >= 200) {
+      damageFlushMs = 0;
+      for (const hogs of Object.values(gameSystem.hogsPerRow)) {
+        for (const hog of hogs) {
+          showDamage(hog);
+        }
       }
-      container.addChild(element.outlineText);
-      container.addChild(element.text);
     }
+    damageFloaters.update(ms);
+    rewardFloaters.update(ms);
   },
   undefined,
   UPDATE_PRIORITY.LOW,

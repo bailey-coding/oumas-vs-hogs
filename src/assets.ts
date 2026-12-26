@@ -1,5 +1,5 @@
 import { GlowFilter } from "pixi-filters";
-import { BitmapFont, FillGradient, Rectangle, Texture } from "pixi.js";
+import { BitmapFont, Rectangle, Texture } from "pixi.js";
 
 import { colors } from "./constants";
 
@@ -89,53 +89,30 @@ export const greenGlowFilter = new GlowFilter({
   color: colors.GREEN,
 });
 
+function installFloatFont(name: string, fontSize: number, strokeWidth = 0) {
+  BitmapFont.install({
+    name,
+    style: {
+      fontFamily: "Grandstander ExtraBold",
+      fontSize,
+      fill: strokeWidth ? "#000000" : "#ffffff",
+      stroke: strokeWidth
+        ? { color: "#ffffff", width: strokeWidth }
+        : undefined,
+    },
+    chars: [["0", "9"], "+-R"],
+    textureStyle: { scaleMode: "linear" },
+    dynamicFill: false,
+  });
+}
 let fontsLoaded = false;
 export function loadFonts() {
   if (fontsLoaded) {
     return;
   }
-  BitmapFont.install({
-    name: "DamageOutline",
-    style: {
-      fontFamily: "Grandstander ExtraBold",
-      fontSize: 28,
-      stroke: { color: "#eff1f5", width: 5 },
-      align: "center",
-      padding: 8,
-    },
-  });
-  BitmapFont.install({
-    name: "Damage",
-    style: {
-      fontFamily: "Grandstander ExtraBold",
-      fontSize: 28,
-      fill: new FillGradient({
-        colorStops: [
-          { offset: 0, color: "#fc0707" },
-          { offset: 1, color: "#de0000" },
-        ],
-      }),
-      align: "center",
-    },
-  });
-  BitmapFont.install({
-    name: "RewardOutline",
-    style: {
-      fontFamily: "Grandstander ExtraBold",
-      fontSize: 40,
-      stroke: { color: "#000000", width: 5 },
-      align: "center",
-      padding: 8,
-    },
-  });
-  BitmapFont.install({
-    name: "Reward",
-    style: {
-      fontFamily: "Grandstander ExtraBold",
-      fontSize: 40,
-      fill: "#14ff10",
-      align: "center",
-    },
-  });
+  installFloatFont("DamageOutline", 28, 5);
+  installFloatFont("Damage", 28);
+  installFloatFont("RewardOutline", 40, 5);
+  installFloatFont("Reward", 40);
   fontsLoaded = true;
 }
