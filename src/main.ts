@@ -35,7 +35,6 @@ import {
   Projectile,
   Renderer,
   Tower1,
-  Tower4,
   UI,
   pickWeighted,
   purchasable,
