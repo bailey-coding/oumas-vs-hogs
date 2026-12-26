@@ -21,9 +21,6 @@ import {
   DEBUG,
   MAX_COLUMN,
   MAX_ROW,
-  MAX_WAVE,
-  REWARD_GROWTH,
-  SCROLL_CATS_EVERY_LEVEL,
   TILE_WIDTH,
   X_OFFSET,
   Y_OFFSET,
@@ -37,17 +34,11 @@ import {
   Player,
   Projectile,
   Renderer,
-  Tin,
-  Tin2,
   Tower1,
-  Tower2,
-  Tower3,
-  UI,
-  Floaters,
-  DAMAGE,
-  REWARD,
   Tower4,
+  UI,
   pickWeighted,
+  purchasable,
 } from "./entities.ts";
 import { gameReady, initPlatform, setLoadingProgress } from "./platform.ts";
 import {
@@ -101,7 +92,6 @@ const shopShape = new Graphics()
   )
   .fill("grey");
 shopShapeContainer.addChild(shopShape);
-const purchasable = [Tower1, Tower2, Tower3, Tower4, Tin, Tin2];
 const purchasableShape: Graphics[] = [];
 const purchasablePriceLabels: Text[] = [];
 let selectedPurchase = Tower1;
@@ -227,14 +217,6 @@ for (let i = 0; i < powerUps.length; i++) {
 }
 parentContainer.addChild(shopShapeContainer);
 parentContainer.addChild(container);
-const floaterLayer = new Container({
-  x: container.x,
-  y: container.y,
-  eventMode: "none",
-});
-parentContainer.addChild(floaterLayer); // after container, so always above the hogs
-const damageFloaters = new Floaters(floaterLayer, DAMAGE);
-const rewardFloaters = new Floaters(floaterLayer, REWARD);
 // app.stage.addChild(parentContainer);
 const root = new Container();
 root.addChild(parentContainer);
@@ -250,22 +232,85 @@ ticker.maxFPS = 30;
 const filter = new CartoonTextFilter({
   thickness: 4,
 });
-const player = new Player({ x: -1, y: -1, money: 1000 });
-const gameSystem = new GameSystem(container, parentContainer, filter, player);
+const player = new Player({ x: -1, y: -1, money: 1_000 });
+let started = false;
+const resume = () => {
+  if (gameOver) {
+    window.location.reload();
+    return;
+  }
+  menu.hide();
+  coupon.hide();
+  bingoNight.hide();
+  if (!started) {
+    gameSystem.logStatus(
+      `Level ${gameSystem.level} Wave ${gameSystem.wave} Starting!`,
+    );
+  }
+  started = true;
+  menu.setPlayLabel("Resume");
+  if (!gameOver) {
+    ticker.start();
+    selectSpeedButton(buttonBeforePause);
+  }
+};
+const menu = new MenuScene(app, filter, {
+  play: resume,
+  credits: () => {
+    menu.hide();
+    credits.show();
+  },
+});
+const credits = new CreditsScene(app, filter, {
+  back: () => {
+    credits.hide();
+    menu.show();
+  },
+});
+const coupon = new CouponScene(app, filter, {
+  play: () => {
+    coupon.reset();
+    resume();
+  },
+  spin: () => {
+    let selectedCoupon = pickWeighted(coupons) as Coupon;
+    coupon.updateOutcome(selectedCoupon);
+    selectedCoupon.apply(gameSystem);
+    gameSystem.updateDiscountText();
+    gameSystem.updateTowerPrices();
+  },
+});
+const bingoNight = new BingoNightScene(app, filter, {
+  play: () => {
+    bingoNight.reset();
+    resume();
+  },
+  next: () => {
+    // let selectedPowerUps = [];
+    let selectedPowerUp = pickWeighted(powerUps) as PowerUp;
+    bingoNight.updateOutcome(selectedPowerUp);
+    gameSystem.powerups[selectedPowerUp.id] =
+      (gameSystem.powerups[selectedPowerUp.id] ?? 0) + 1;
+    // selectedCoupon.apply(gameSystem);
+    gameSystem.updateDiscountText();
+    gameSystem.updateTowerPrices();
+  },
+});
+const gameSystem = new GameSystem(
+  container,
+  parentContainer,
+  filter,
+  player,
+  ticker,
+  menu,
+  credits,
+  coupon,
+  bingoNight,
+  purchasablePriceLabels,
+);
 const physics = new Physics(gameSystem);
 const render = new Renderer(gameSystem);
 const ui = new UI(gameSystem);
-
-/** What a tower costs right now, after any discount, in whole Rand */
-function priceOf(tower: typeof Tower) {
-  return Math.round(tower.cost * (1 - gameSystem.discount));
-}
-
-function updateTowerPrices() {
-  for (let i = 0; i < purchasable.length; i++) {
-    purchasablePriceLabels[i].text = `R ${priceOf(purchasable[i])}`;
-  }
-}
 
 const coupons: Coupon[] = [
   {
@@ -309,38 +354,26 @@ function updateHogsLeft() {
   gameSystem.markHUDDirty();
 }
 
-let errorTTL = 0;
-function logError(text: string) {
-  console.log(text);
-  gameSystem.updateSubStatusText(text);
-  errorTTL = 5_000;
-}
-
-let statusTTL = 0;
-function logStatus(text: string) {
-  console.log(text);
-  gameSystem.updateStatusText(text);
-  statusTTL = 5_000;
-}
-
 function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
   if (gameOver) {
     return;
   }
   if (x >= MAX_COLUMN - 1 || y >= MAX_ROW || x < 0 || y < 0) {
-    logError(`Tower out of bounds: ${x},${y}`);
+    gameSystem.logError(`Tower out of bounds: ${x},${y}`);
     return;
   }
-  const cost = priceOf(tower);
+  const cost = gameSystem.priceOf(tower);
   if (
     gameSystem.towersPerRow[y] !== undefined &&
     gameSystem.towersPerRow[y][x] !== undefined
   ) {
-    logError(`Tower already exists at position ${x}, ${y}`);
+    gameSystem.logError(`Tower already exists at position ${x}, ${y}`);
     return;
   }
   if (player.money - cost < 0) {
-    logError(`Player can't afford tower. R ${cost} > R ${player.money}`);
+    gameSystem.logError(
+      `Player can't afford tower. R ${cost} > R ${player.money}`,
+    );
     return;
   }
   const t = new tower({ x, y, cost });
@@ -373,7 +406,7 @@ function setGameOver() {
   gameOver = true;
   const reached = `level ${gameSystem.level}, wave ${gameSystem.wave}`;
   gameSystem.updateStatusText(`Game over on ${reached}!`);
-  statusTTL = Infinity;
+  gameSystem.statusTTL = Infinity;
   menu.setSubtitle(`You reached ${reached}!`);
   menu.setPlayLabel("Play again?");
   ticker.stop();
@@ -407,102 +440,6 @@ function spawnProjectiles(t: Ticker) {
         container.addChild(p.render());
         projectiles.push(p);
       }
-    }
-  }
-}
-
-function showDamage(hog: Enemy) {
-  if (hog.pendingDamage <= 0) {
-    return;
-  }
-  damageFloaters.spawn(
-    `-${hog.pendingDamage}`,
-    hog.graphic!.x + TILE_WIDTH / 2,
-    hog.graphic!.y + TILE_WIDTH / 4,
-  );
-  hog.pendingDamage = 0;
-}
-
-function onHogKilled(hog: Enemy) {
-  showDamage(hog);
-  const reward = Math.round(hog.killReward * gameSystem.growth(REWARD_GROWTH));
-  player.money += reward;
-  rewardFloaters.spawn(
-    `+R${reward}`,
-    hog.graphic!.x + TILE_WIDTH / 2,
-    hog.graphic!.y + TILE_WIDTH / 4,
-  );
-  gameSystem.markHUDDirty();
-  hog.graphic?.removeFromParent();
-  hog.graphic?.destroy({ children: true, context: true });
-  gameSystem.hogsPerRow[hog.y].splice(
-    gameSystem.hogsPerRow[hog.y].indexOf(hog),
-    1,
-  );
-  gameSystem.hogsDefeated += 1;
-  if (gameSystem.hogsLeftInWave <= 0) {
-    let hogsAlive = false;
-    for (const [_y, _hogs] of Object.entries(gameSystem.hogsPerRow)) {
-      if (_hogs.length !== 0) {
-        hogsAlive = true;
-        break;
-      }
-    }
-    if (!hogsAlive) {
-      gameSystem.wave += 1;
-      if (gameSystem.wave > MAX_WAVE) {
-        gameSystem.wave = 1;
-        gameSystem.level += 1;
-        if (SCROLL_CATS_EVERY_LEVEL) {
-          for (let y = 0; y < MAX_ROW; y++) {
-            for (let x = 0; x < 2; x++) {
-              if (
-                gameSystem.towersPerRow[y] !== undefined &&
-                gameSystem.towersPerRow[y][x] !== undefined
-              ) {
-                gameSystem.towersPerRow[y][x].graphic!.removeFromParent();
-                gameSystem.towersPerRow[y][x].graphic!.destroy({
-                  children: true,
-                  context: true,
-                });
-                delete gameSystem.towersPerRow[y][x];
-              }
-            }
-          }
-          for (let y = 0; y < MAX_ROW; y++) {
-            for (let x = 2; x < MAX_COLUMN; x++) {
-              if (
-                gameSystem.towersPerRow[y] !== undefined &&
-                gameSystem.towersPerRow[y][x] !== undefined
-              ) {
-                gameSystem.towersPerRow[y][x - 2] =
-                  gameSystem.towersPerRow[y][x];
-                delete gameSystem.towersPerRow[y][x];
-                gameSystem.towersPerRow[y][x - 2].x -= 2;
-                gameSystem.towersPerRow[y][x - 2].graphic!.x -= 2 * TILE_WIDTH;
-              }
-            }
-          }
-        }
-        gameSystem.updateLevelText();
-        ticker.stop();
-        gameSystem.reset();
-        updateTowerPrices();
-        if (gameSystem.level % 3 == 0) {
-          bingoNight.show();
-        } else {
-          coupon.show();
-        }
-      }
-      logStatus(`Level ${gameSystem.level} Wave ${gameSystem.wave} Starting!`);
-      gameSystem.timeToNextSpawn = 10_000;
-      // gameSystem.timeToNextSpawn = Math.max(
-      //   5_000,
-      //   10_000 / gameSystem.growth(PACE_GROWTH),
-      // );
-      gameSystem.updateWaveText();
-      gameSystem.updateHogsLeft();
-      gameSystem.markHUDDirty();
     }
   }
 }
@@ -603,12 +540,8 @@ function moveProjectiles(t: Ticker) {
       }
     }
     if (target !== undefined) {
-      target.takeDamage(projectiles[i].damage);
-      target.pendingDamage += projectiles[i].damage;
+      gameSystem.doDamage(target, projectiles[i].damage);
       graphic.destroy();
-      if (target.health <= 0) {
-        onHogKilled(target);
-      }
       continue;
     }
 
@@ -839,11 +772,11 @@ ticker.add(
 
 app.ticker.add(
   (t) => {
-    if (errorTTL <= 0) {
+    if (gameSystem.errorTTL <= 0) {
       return;
     }
-    errorTTL -= t.elapsedMS;
-    if (errorTTL <= 0) {
+    gameSystem.errorTTL -= t.elapsedMS;
+    if (gameSystem.errorTTL <= 0) {
       gameSystem.updateSubStatusText("");
       return;
     }
@@ -854,11 +787,11 @@ app.ticker.add(
 
 ticker.add(
   (t) => {
-    if (statusTTL <= 0) {
+    if (gameSystem.statusTTL <= 0) {
       return;
     }
-    statusTTL -= t.elapsedMS;
-    if (statusTTL <= 0) {
+    gameSystem.statusTTL -= t.elapsedMS;
+    if (gameSystem.statusTTL <= 0) {
       gameSystem.updateStatusText("");
       return;
     }
@@ -876,12 +809,12 @@ ticker.add(
       damageFlushMs = 0;
       for (const hogs of Object.values(gameSystem.hogsPerRow)) {
         for (const hog of hogs) {
-          showDamage(hog);
+          gameSystem.showDamage(hog);
         }
       }
     }
-    damageFloaters.update(ms);
-    rewardFloaters.update(ms);
+    gameSystem.damageFloaters.update(ms);
+    gameSystem.rewardFloaters.update(ms);
   },
   undefined,
   UPDATE_PRIORITY.LOW,
@@ -949,66 +882,6 @@ ticker.add(render.update, render, UPDATE_PRIORITY.NORMAL); // runs second
 ticker.add(ui.update, ui, UPDATE_PRIORITY.LOW); // runs last
 // ticker.speed = 4;
 
-let started = false;
-const resume = () => {
-  if (gameOver) {
-    window.location.reload();
-    return;
-  }
-  menu.hide();
-  coupon.hide();
-  bingoNight.hide();
-  if (!started) {
-    logStatus(`Level ${gameSystem.level} Wave ${gameSystem.wave} Starting!`);
-  }
-  started = true;
-  menu.setPlayLabel("Resume");
-  if (!gameOver) {
-    ticker.start();
-    selectSpeedButton(buttonBeforePause);
-  }
-};
-const menu = new MenuScene(app, filter, {
-  play: resume,
-  credits: () => {
-    menu.hide();
-    credits.show();
-  },
-});
-const credits = new CreditsScene(app, filter, {
-  back: () => {
-    credits.hide();
-    menu.show();
-  },
-});
-const coupon = new CouponScene(app, filter, {
-  play: () => {
-    coupon.reset();
-    resume();
-  },
-  spin: () => {
-    let selectedCoupon = pickWeighted(coupons) as Coupon;
-    coupon.updateOutcome(selectedCoupon);
-    selectedCoupon.apply(gameSystem);
-    gameSystem.updateDiscountText();
-    updateTowerPrices();
-  },
-});
-const bingoNight = new BingoNightScene(app, filter, {
-  play: () => {
-    bingoNight.reset();
-    resume();
-  },
-  next: () => {
-    // let selectedPowerUps = [];
-    let selectedPowerUp = pickWeighted(powerUps) as PowerUp;
-    bingoNight.updateOutcome(selectedPowerUp);
-    gameSystem.powerups[selectedPowerUp.id]++;
-    // selectedCoupon.apply(gameSystem);
-    gameSystem.updateDiscountText();
-    updateTowerPrices();
-  },
-});
 app.stage.addChild(menu.view, credits.view, coupon.view, bingoNight.view);
 menu.show();
 // coupon.show();

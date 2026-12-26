@@ -1,4 +1,4 @@
-import type { PowerUp } from "./entities";
+import { type PowerUp } from "./entities";
 
 export const colors = {
   RED: "#e78284",
@@ -51,8 +51,11 @@ export const powerUps: PowerUp[] = [
     target: "row",
     weight: 1,
     use: (gameSystem, tile) => {
-      for (const hog of gameSystem.hogsPerRow[tile.y]) {
+      for (const hog of gameSystem.hogsPerRow[tile.y] ?? []) {
         hog.takeDamage(hog.healthMax * 0.4);
+        if (hog.health <= 0) {
+          gameSystem.onHogKilled(hog);
+        }
       }
       return true;
     },
@@ -84,6 +87,9 @@ export const powerUps: PowerUp[] = [
             hog.graphic!.x < X_OFFSET + (tile.x + 1) * TILE_WIDTH
           ) {
             hog.takeDamage(hog.healthMax * 0.5);
+            if (hog.health <= 0) {
+              gameSystem.onHogKilled(hog);
+            }
           }
         }
       }

@@ -15,11 +15,20 @@ import {
   HOG_HEALTH_GROWTH,
   MAX_COLUMN,
   MAX_ROW,
+  MAX_WAVE,
   PACE_GROWTH,
+  REWARD_GROWTH,
+  SCROLL_CATS_EVERY_LEVEL,
   TILE_WIDTH,
   X_OFFSET,
   Y_OFFSET,
 } from "./constants";
+import type {
+  BingoNightScene,
+  CouponScene,
+  CreditsScene,
+  MenuScene,
+} from "./scenes";
 
 export interface WeightedItem {
   weight: number;
@@ -135,6 +144,7 @@ export class Enemy extends Entity {
     this.health -= n;
     this.healthBar!.width =
       this.healthBarBackground!.width * (this.health / this.healthMax);
+    this.pendingDamage += n;
   }
 
   render() {
@@ -414,6 +424,8 @@ export class Tin2 extends Tower {
   }
 }
 
+export const purchasable = [Tower1, Tower2, Tower3, Tower4, Tin, Tin2];
+
 interface ProjectileOpts {
   x: number;
   y: number;
@@ -505,19 +517,49 @@ export class GameSystem {
     hogFreezeMs: 0,
   };
   HUDDirty = false;
+  damageFloaters: Floaters;
+  rewardFloaters: Floaters;
+  ticker: Ticker;
+  menu: MenuScene;
+  credits: CreditsScene;
+  coupon: CouponScene;
+  bingoNight: BingoNightScene;
+  purchasablePriceLabels: Text[];
+  errorTTL = 0;
+  statusTTL = 0;
 
   constructor(
     container: Container,
     parentContainer: Container,
     filter: Filter,
     player: Player,
+    ticker: Ticker,
+    menu: MenuScene,
+    credits: CreditsScene,
+    coupon: CouponScene,
+    bingoNight: BingoNightScene,
+    purchasablePriceLabels: Text[],
   ) {
     this.timeToNextSpawn = 5_000;
     this.container = container;
     this.hogsPerRow = {};
     this.parentContainer = parentContainer;
+    const floaterLayer = new Container({
+      x: container.x,
+      y: container.y,
+      eventMode: "none",
+    });
+    this.parentContainer.addChild(floaterLayer);
+    this.damageFloaters = new Floaters(floaterLayer, DAMAGE);
+    this.rewardFloaters = new Floaters(floaterLayer, REWARD);
     this.filter = filter;
     this.player = player;
+    this.ticker = ticker;
+    this.menu = menu;
+    this.credits = credits;
+    this.coupon = coupon;
+    this.bingoNight = bingoNight;
+    this.purchasablePriceLabels = purchasablePriceLabels;
     this.statusText = new Text({
       text: "",
       style: {
@@ -792,6 +834,123 @@ export class GameSystem {
       this.discountText.text = `No discount`;
     } else {
       this.discountText.text = `Discount: ${percent}% off`;
+    }
+  }
+
+  showDamage(hog: Enemy) {
+    if (hog.pendingDamage <= 0) {
+      return;
+    }
+    this.damageFloaters.spawn(
+      `-${hog.pendingDamage}`,
+      hog.graphic!.x + TILE_WIDTH / 2,
+      hog.graphic!.y + TILE_WIDTH / 4,
+    );
+    hog.pendingDamage = 0;
+  }
+
+  doDamage(target: Enemy, damage: number) {
+    target.takeDamage(damage);
+    if (target.health <= 0) {
+      this.onHogKilled(target);
+    }
+  }
+
+  logError(text: string) {
+    console.log(text);
+    this.updateSubStatusText(text);
+    this.errorTTL = 5_000;
+  }
+
+  logStatus(text: string) {
+    console.log(text);
+    this.updateStatusText(text);
+    this.statusTTL = 5_000;
+  }
+
+  priceOf(tower: typeof Tower) {
+    return Math.round(tower.cost * (1 - this.discount));
+  }
+
+  updateTowerPrices() {
+    for (let i = 0; i < purchasable.length; i++) {
+      this.purchasablePriceLabels[i].text = `R ${this.priceOf(purchasable[i])}`;
+    }
+  }
+
+  onHogKilled(hog: Enemy) {
+    this.showDamage(hog);
+    const reward = Math.round(hog.killReward * this.growth(REWARD_GROWTH));
+    this.player.money += reward;
+    this.rewardFloaters.spawn(
+      `+R${reward}`,
+      hog.graphic!.x + TILE_WIDTH / 2,
+      hog.graphic!.y + TILE_WIDTH / 4,
+    );
+    this.markHUDDirty();
+    hog.graphic?.removeFromParent();
+    hog.graphic?.destroy({ children: true, context: true });
+    this.hogsPerRow[hog.y].splice(this.hogsPerRow[hog.y].indexOf(hog), 1);
+    this.hogsDefeated += 1;
+    if (this.hogsLeftInWave <= 0) {
+      let hogsAlive = false;
+      for (const [_y, hogs] of Object.entries(this.hogsPerRow)) {
+        if (hogs.length !== 0) {
+          hogsAlive = true;
+          break;
+        }
+      }
+      if (!hogsAlive) {
+        this.wave += 1;
+        if (this.wave > MAX_WAVE) {
+          this.wave = 1;
+          this.level += 1;
+          if (SCROLL_CATS_EVERY_LEVEL) {
+            for (let y = 0; y < MAX_ROW; y++) {
+              for (let x = 0; x < 2; x++) {
+                if (
+                  this.towersPerRow[y] !== undefined &&
+                  this.towersPerRow[y][x] !== undefined
+                ) {
+                  this.towersPerRow[y][x].graphic!.removeFromParent();
+                  this.towersPerRow[y][x].graphic!.destroy({
+                    children: true,
+                    context: true,
+                  });
+                  delete this.towersPerRow[y][x];
+                }
+              }
+            }
+            for (let y = 0; y < MAX_ROW; y++) {
+              for (let x = 2; x < MAX_COLUMN; x++) {
+                if (
+                  this.towersPerRow[y] !== undefined &&
+                  this.towersPerRow[y][x] !== undefined
+                ) {
+                  this.towersPerRow[y][x - 2] = this.towersPerRow[y][x];
+                  delete this.towersPerRow[y][x];
+                  this.towersPerRow[y][x - 2].x -= 2;
+                  this.towersPerRow[y][x - 2].graphic!.x -= 2 * TILE_WIDTH;
+                }
+              }
+            }
+          }
+          this.updateLevelText();
+          this.ticker.stop();
+          this.reset();
+          this.updateTowerPrices();
+          if (this.level % 3 == 0) {
+            this.bingoNight.show();
+          } else {
+            this.coupon.show();
+          }
+        }
+        this.logStatus(`Level ${this.level} Wave ${this.wave} Starting!`);
+        this.timeToNextSpawn = 10_000;
+        this.updateWaveText();
+        this.updateHogsLeft();
+        this.markHUDDirty();
+      }
     }
   }
 }
