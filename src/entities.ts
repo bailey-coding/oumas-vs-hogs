@@ -786,6 +786,7 @@ export class GameSystem {
   reset() {
     this.discount = 0;
     this.modifiers.hogSpeed = 1;
+    this.modifiers.hogFreezeMs = 0;
     this.updateDiscountText();
   }
 

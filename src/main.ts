@@ -446,6 +446,10 @@ function spawnProjectiles(t: Ticker) {
 
 let time2 = 0;
 function moveHogs(t: Ticker) {
+  if (gameSystem.modifiers.hogFreezeMs > 0) {
+    gameSystem.modifiers.hogFreezeMs -= t.deltaMS;
+    return;
+  }
   time2 = t.deltaMS * 0.1;
   for (const [yRaw, hogs] of Object.entries(gameSystem.hogsPerRow)) {
     let y = yRaw as unknown as number;
