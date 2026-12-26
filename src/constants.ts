@@ -65,7 +65,7 @@ export const powerUps: PowerUp[] = [
     label: "Lightning Strike",
     description: "Damage up to 6 nearby hogs",
     target: "none",
-    weight: 1,
+    weight: 0,
     use: (_gameSystem, _tile) => {
       // Hits the hog closest to Ouma, then jumps to the nearest hog within
       // 2.5 tiles, up to 6 hogs, starting at 60% and ×0.75 per jump. A jagged
@@ -82,10 +82,7 @@ export const powerUps: PowerUp[] = [
     use: (gameSystem, tile) => {
       for (const hogs of Object.values(gameSystem.hogsPerRow)) {
         for (const hog of hogs) {
-          if (
-            hog.graphic!.x > X_OFFSET + tile.x * TILE_WIDTH &&
-            hog.graphic!.x < X_OFFSET + (tile.x + 1) * TILE_WIDTH
-          ) {
+          if (hog.x < tile.x + 1 && hog.x + 1 > tile.x) {
             hog.takeDamage(hog.healthMax * 0.5);
             if (hog.health <= 0) {
               gameSystem.onHogKilled(hog);
@@ -111,12 +108,13 @@ export const powerUps: PowerUp[] = [
     id: "rolling_pin",
     label: "Rolling Pin",
     description: "Heal all cats",
-    target: "none",
+    target: "row",
     weight: 1,
     use: (gameSystem, _tile) => {
       for (const hogs of Object.values(gameSystem.hogsPerRow)) {
         for (const hog of hogs) {
-          hog.graphic!.x += TILE_WIDTH * 3;
+          hog.x = Math.min(hog.x + 3, MAX_COLUMN);
+          hog.graphic!.x = X_OFFSET + hog.x * TILE_WIDTH;
         }
       }
       return true;
@@ -127,7 +125,7 @@ export const powerUps: PowerUp[] = [
     label: "Spare Broom",
     description: "Refill every rows broom",
     target: "none",
-    weight: 1,
+    weight: 0,
     use: (_tile) => {
       return false;
     },

@@ -41,7 +41,7 @@ export interface Coupon extends WeightedItem {
   apply(game: GameSystem): void;
 }
 
-export function pickWeighted(items: WeightedItem[]) {
+export function pickWeighted<T extends WeightedItem>(items: T[]) {
   let roll = Math.random() * items.reduce((sum, c) => sum + c.weight, 0);
   for (const i of items) {
     roll -= i.weight;

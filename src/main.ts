@@ -27,7 +27,7 @@ import {
   colors,
   powerUps,
 } from "./constants.ts";
-import type { Coupon, Enemy, PowerUp, Tower } from "./entities.ts";
+import type { Coupon, Enemy, Tower } from "./entities.ts";
 import {
   GameSystem,
   Physics,
@@ -273,7 +273,7 @@ const coupon = new CouponScene(app, filter, {
     resume();
   },
   spin: () => {
-    let selectedCoupon = pickWeighted(coupons) as Coupon;
+    let selectedCoupon = pickWeighted(coupons);
     coupon.updateOutcome(selectedCoupon);
     selectedCoupon.apply(gameSystem);
     gameSystem.updateDiscountText();
@@ -287,7 +287,7 @@ const bingoNight = new BingoNightScene(app, filter, {
   },
   next: () => {
     // let selectedPowerUps = [];
-    let selectedPowerUp = pickWeighted(powerUps) as PowerUp;
+    let selectedPowerUp = pickWeighted(powerUps);
     bingoNight.updateOutcome(selectedPowerUp);
     gameSystem.powerups[selectedPowerUp.id] =
       (gameSystem.powerups[selectedPowerUp.id] ?? 0) + 1;
