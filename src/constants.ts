@@ -51,12 +51,7 @@ export const powerUps: PowerUp[] = [
     target: "row",
     weight: 1,
     use: (gameSystem, tile) => {
-      for (const hog of gameSystem.hogsPerRow[tile.y] ?? []) {
-        hog.takeDamage(hog.healthMax * 0.4);
-        if (hog.health <= 0) {
-          gameSystem.onHogKilled(hog);
-        }
-      }
+      gameSystem.doShareDamage(gameSystem.hogsPerRow[tile.y] ?? [], 0.4);
       return true;
     },
   },
@@ -80,16 +75,12 @@ export const powerUps: PowerUp[] = [
     target: "column",
     weight: 1,
     use: (gameSystem, tile) => {
-      for (const hogs of Object.values(gameSystem.hogsPerRow)) {
-        for (const hog of hogs) {
-          if (hog.x < tile.x + 1 && hog.x + 1 > tile.x) {
-            hog.takeDamage(hog.healthMax * 0.5);
-            if (hog.health <= 0) {
-              gameSystem.onHogKilled(hog);
-            }
-          }
-        }
-      }
+      gameSystem.doShareDamage(
+        Object.values(gameSystem.hogsPerRow)
+          .flat()
+          .filter((hog) => hog.x < tile.x + 1 && hog.x + 1 > tile.x),
+        0.5,
+      );
       return true;
     },
   },
@@ -107,15 +98,13 @@ export const powerUps: PowerUp[] = [
   {
     id: "rolling_pin",
     label: "Rolling Pin",
-    description: "Heal all cats",
+    description: "Knock hogs back a few tiles",
     target: "row",
     weight: 1,
-    use: (gameSystem, _tile) => {
-      for (const hogs of Object.values(gameSystem.hogsPerRow)) {
-        for (const hog of hogs) {
-          hog.x = Math.min(hog.x + 3, MAX_COLUMN);
-          hog.graphic!.x = X_OFFSET + hog.x * TILE_WIDTH;
-        }
+    use: (gameSystem, tile) => {
+      for (const hog of gameSystem.hogsPerRow[tile.y] ?? []) {
+        hog.x = Math.min(hog.x + 3, MAX_COLUMN);
+        hog.graphic!.x = X_OFFSET + hog.x * TILE_WIDTH;
       }
       return true;
     },

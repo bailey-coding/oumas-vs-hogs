@@ -129,6 +129,7 @@ export class Enemy extends Entity {
   damageTimerMs = 0;
   prevGraphicX = 0;
   pendingDamage = 0;
+  powerUpDamageScale: number = 1;
 
   constructor(opts: EntityOpts) {
     super(opts);
@@ -199,6 +200,7 @@ export class BossHog extends Hog {
   speed = 0.2;
   health = 2_000;
   killReward = 500;
+  powerUpDamageScale = 0.2;
 }
 
 interface PlayerOpts extends EntityOpts {
@@ -855,6 +857,15 @@ export class GameSystem {
     if (target.health <= 0) {
       this.onHogKilled(target);
     }
+  }
+
+  doShareDamage(hogs: Enemy[], share: number) {
+    const targets = [...hogs];
+    for (const hog of targets) {
+      const damage = hog.healthMax * share * hog.powerUpDamageScale;
+      this.doDamage(hog, Math.round(damage));
+    }
+    return targets.length > 0;
   }
 
   logError(text: string) {
