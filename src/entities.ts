@@ -420,7 +420,6 @@ export class Projectile {
     this.damage = opts.damage ?? 20;
     const shape = new Graphics().circle(0, 0, 16).fill(ProjectileGradient);
     shape.x = X_OFFSET + this.x * TILE_WIDTH;
-    // shape.y = Math.floor(y / 16) * 80;
     shape.y = Y_OFFSET + this.y * TILE_WIDTH + TILE_WIDTH / 2;
     shape.zIndex = 10;
     this.graphic = shape;

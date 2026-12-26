@@ -326,7 +326,8 @@ function setGameOver() {
     ).length,
   });
 }
-ticker.add((t) => {
+
+function spawnProjectiles(t: Ticker) {
   for (const [yRaw, towers] of Object.entries(gameSystem.towersPerRow)) {
     const y = yRaw as unknown as number;
     for (const tower of Object.values(towers)) {
@@ -341,7 +342,7 @@ ticker.add((t) => {
       }
     }
   }
-});
+}
 
 function showDamage(hog: Enemy) {
   if (hog.pendingDamage <= 0) {
@@ -440,7 +441,7 @@ function onHogKilled(hog: Enemy) {
 }
 
 let time2 = 0;
-ticker.add((t) => {
+function moveHogs(t: Ticker) {
   time2 = t.deltaMS * 0.1;
   for (const [yRaw, hogs] of Object.entries(gameSystem.hogsPerRow)) {
     let y = yRaw as unknown as number;
@@ -507,9 +508,10 @@ ticker.add((t) => {
     }
     gameSystem.hogsPerRow[y] = newHogs;
   }
-});
+}
+
 let time = 0;
-ticker.add((t) => {
+function moveProjectiles(t: Ticker) {
   time = t.deltaMS * 0.08;
 
   let newProjectiles = [];
@@ -550,7 +552,7 @@ ticker.add((t) => {
     }
   }
   projectiles = newProjectiles;
-});
+}
 
 parentContainer.addChild(gameSystem.statusText);
 parentContainer.addChild(gameSystem.moneyText);
@@ -865,6 +867,16 @@ if (DEBUG) {
   // buildTower(player, Tower3, 1, 6);
 }
 
+ticker.add(
+  (t: Ticker) => {
+    gameSystem.update(t);
+    spawnProjectiles(t);
+    moveHogs(t);
+    moveProjectiles(t);
+  },
+  gameSystem,
+  UPDATE_PRIORITY.HIGH,
+);
 ticker.add(gameSystem.update, gameSystem, UPDATE_PRIORITY.HIGH); // runs first
 ticker.add(physics.update, physics, UPDATE_PRIORITY.HIGH); // runs first
 ticker.add(render.update, render, UPDATE_PRIORITY.NORMAL); // runs second
