@@ -1,4 +1,4 @@
-import type { GameSystem, PowerUp } from "./entities";
+import type { PowerUp } from "./entities";
 
 export const colors = {
   RED: "#e78284",

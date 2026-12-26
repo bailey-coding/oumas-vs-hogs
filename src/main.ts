@@ -944,7 +944,6 @@ ticker.add(
   gameSystem,
   UPDATE_PRIORITY.HIGH,
 );
-ticker.add(gameSystem.update, gameSystem, UPDATE_PRIORITY.HIGH); // runs first
 ticker.add(physics.update, physics, UPDATE_PRIORITY.HIGH); // runs first
 ticker.add(render.update, render, UPDATE_PRIORITY.NORMAL); // runs second
 ticker.add(ui.update, ui, UPDATE_PRIORITY.LOW); // runs last
@@ -988,7 +987,7 @@ const coupon = new CouponScene(app, filter, {
     resume();
   },
   spin: () => {
-    let selectedCoupon = pickCoupon(coupons);
+    let selectedCoupon = pickWeighted(coupons) as Coupon;
     coupon.updateOutcome(selectedCoupon);
     selectedCoupon.apply(gameSystem);
     gameSystem.updateDiscountText();
