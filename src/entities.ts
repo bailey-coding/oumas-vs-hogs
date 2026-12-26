@@ -776,13 +776,16 @@ export class GameSystem {
     }
   }
 
-  healAllCats() {
+  healAllCats(): boolean {
+    let healed = 0;
     for (const towers of Object.values(this.towersPerRow)) {
       for (const t of Object.values(towers)) {
+        healed += t.healthMax - t.health;
         t.health = t.healthMax;
         t.takeDamage(0);
       }
     }
+    return healed > 0;
   }
 
   reset() {

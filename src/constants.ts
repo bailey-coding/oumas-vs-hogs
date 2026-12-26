@@ -40,6 +40,9 @@ export const powerUps: PowerUp[] = [
     target: "none",
     weight: 1,
     use: (gameSystem, _tile) => {
+      if (gameSystem.hogsAlive() === 0) {
+        return false;
+      }
       gameSystem.modifiers.hogFreezeMs = 5000;
       return true;
     },
@@ -90,10 +93,9 @@ export const powerUps: PowerUp[] = [
     description: "Heal all cats",
     target: "none",
     weight: 1,
-    use: (gameSystem, _tile) => {
+    use: (gameSystem, _tile) =>
       gameSystem.healAllCats();
-      return true;
-    },
+    ,
   },
   {
     id: "rolling_pin",
@@ -102,11 +104,12 @@ export const powerUps: PowerUp[] = [
     target: "row",
     weight: 1,
     use: (gameSystem, tile) => {
-      for (const hog of gameSystem.hogsPerRow[tile.y] ?? []) {
+      const hogs = gameSystem.hogsPerRow[tile.y] ?? [];
+      for (const hog of hogs) {
         hog.x = Math.min(hog.x + 3, MAX_COLUMN);
         hog.graphic!.x = X_OFFSET + hog.x * TILE_WIDTH;
       }
-      return true;
+      return hogs.length > 0;
     },
   },
   {
