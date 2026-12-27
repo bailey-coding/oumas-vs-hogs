@@ -145,10 +145,11 @@ for (let i = 0; i < purchasable.length; i++) {
   }
   shape.eventMode = "static";
   shape.on("pointerdown", (_event) => {
-    console.log(
-      `Updating selected purchase from ${selectedPurchase.name} to ${t.name}`,
-    );
-    console.log(`Updating selected shape from ${selectedShape} to ${i}`);
+    setPendingPowerUp(undefined);
+    // console.log(
+    //   `Updating selected purchase from ${selectedPurchase.name} to ${t.name}`,
+    // );
+    // console.log(`Updating selected shape from ${selectedShape} to ${i}`);
     selectedPurchase = t;
     purchasableShape[selectedShape].filters = [];
     selectedShape = i;
