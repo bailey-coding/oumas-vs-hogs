@@ -53,10 +53,8 @@ export const powerUps: PowerUp[] = [
     description: "-40% of health to all hogs in a row",
     target: "row",
     weight: 1,
-    use: (gameSystem, tile) => {
-      gameSystem.doShareDamage(gameSystem.hogsPerRow[tile.y] ?? [], 0.4);
-      return true;
-    },
+    use: (gameSystem, tile) =>
+      gameSystem.doShareDamage(gameSystem.hogsPerRow[tile.y] ?? [], 0.4),
   },
   {
     id: "lightning",
@@ -77,15 +75,13 @@ export const powerUps: PowerUp[] = [
     description: "-50% to hogs in a column",
     target: "column",
     weight: 1,
-    use: (gameSystem, tile) => {
+    use: (gameSystem, tile) =>
       gameSystem.doShareDamage(
         Object.values(gameSystem.hogsPerRow)
           .flat()
           .filter((hog) => hog.x < tile.x + 1 && hog.x + 1 > tile.x),
         0.5,
-      );
-      return true;
-    },
+      ),
   },
   {
     id: "sunday_lunch",

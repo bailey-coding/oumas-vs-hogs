@@ -657,6 +657,14 @@ function setPendingPowerUp(powerUp: PowerUp | undefined) {
     setPendingPowerUp(undefined);
     return;
   }
+  if (pendingPowerUp?.target === "none") {
+    if (powerUp.use(gameSystem, { x: 0, y: 0 })) {
+      setPendingPowerUp(undefined);
+    } else {
+      gameSystem.logError(`No need for ${powerUp.label} right now`);
+    }
+    return;
+  }
   aimLayer.visible = true;
 }
 
