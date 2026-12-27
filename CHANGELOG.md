@@ -16,15 +16,17 @@ and this project doesn't adhere to [Semantic Versioning](https://semver.org/spec
 - Added refunds for half the cost when removing cats from the grid.
 - Added descriptions to coupons.
 - Added multiple types of hogs with different amounts of health and speed.
-- Added boss hogs as last enemy on each level.
+- Added Boss Hogs as last enemy on each level.
 - Make background grass grid a little less harsh.
-- Added Rusk Tin to slow the hogs down
+- Added two types of Rusk Tins to slow the hogs down
 - Added reward and damage text on each projectile hit and hog death.
-- Added Cat Level 4, costs a lot, but is worth it on later levels.
+- Added Cat level 4, costs a lot, but is worth it on later levels.
+- Added local storage tracking of high scores.
 
 ### Changed
 
 - Changed Bingo Nights to provide power ups instead of coupons
+- Changed yarn ball animations and colours
 
 ### Fixed
 
