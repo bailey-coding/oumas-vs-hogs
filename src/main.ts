@@ -396,7 +396,7 @@ const LOCAL_STORAGE_PREFIX = "oumas-vs-hogs:";
 const HIGH_SCORE_KEY = `${LOCAL_STORAGE_PREFIX}high-score`;
 
 function getHighScore(): number {
-  return parseInt(localStorage.getitem(HIGH_SCORE_KEY), 10);
+  return parseInt(localStorage.getItem(HIGH_SCORE_KEY) ?? "0", 10);
 }
 
 function setHighScore(n: number) {
