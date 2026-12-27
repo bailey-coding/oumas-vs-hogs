@@ -1,12 +1,6 @@
 import { FancyButton } from "@pixi/ui";
 import type { Filter, Application, ColorSource } from "pixi.js";
-import {
-  ColorMatrixFilter,
-  Container,
-  FillGradient,
-  Graphics,
-  Text,
-} from "pixi.js";
+import { Container, Graphics, Text } from "pixi.js";
 
 import type { Coupon, WeightedItem } from "./entities";
 

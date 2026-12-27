@@ -395,17 +395,17 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
 const LOCAL_STORAGE_PREFIX = "oumas-vs-hogs:";
 const HIGH_SCORE_KEY = `${LOCAL_STORAGE_PREFIX}high-score`;
 
-function getHighScore() {
-  return localStorage.getitem(HIGH_SCORE_KEY);
+function getHighScore(): number {
+  return parseInt(localStorage.getitem(HIGH_SCORE_KEY), 10);
 }
 
 function setHighScore(n: number) {
-  localStorage.setItem(HIGH_SCORE_KEY, n);
+  localStorage.setItem(HIGH_SCORE_KEY, n.toString());
 }
 
-function _clearHighScore() {
-  localStorage.removeItem(HIGH_SCORE_KEY);
-}
+// function _clearHighScore() {
+//   localStorage.removeItem(HIGH_SCORE_KEY);
+// }
 
 menu.setHighScore(getHighScore());
 
