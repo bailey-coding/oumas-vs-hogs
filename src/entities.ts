@@ -446,6 +446,16 @@ const ProjectileGradient = new FillGradient({
   ],
 });
 
+const tints = [
+  "#ff0000",
+  "#ff8800",
+  "#ffff00",
+  "#00ff00",
+  "#0000ff",
+  "#8888ff",
+  "#ff00ff",
+];
+
 export class Projectile {
   x: number;
   y: number;
@@ -460,9 +470,10 @@ export class Projectile {
     const shape = new Graphics()
       .circle(0, 0, this.size)
       .fill(ProjectileGradient);
-    if (this.size > 16) {
-      shape.tint = "#9cf3f3";
-    }
+    shape.tint = tints[Math.floor(Math.random() * tints.length)];
+    // if (this.size > 16) {
+    //   shape.tint = "#9cf3f3";
+    // }
     shape.x = X_OFFSET + this.x * TILE_WIDTH;
     shape.y = Y_OFFSET + this.y * TILE_WIDTH + TILE_WIDTH / 2;
     shape.zIndex = 10;
