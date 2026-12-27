@@ -17,6 +17,7 @@ import {
   MAX_ROW,
   MAX_WAVE,
   PACE_GROWTH,
+  powerUps,
   REWARD_GROWTH,
   SCROLL_CATS_EVERY_LEVEL,
   TILE_WIDTH,
@@ -527,6 +528,7 @@ export class GameSystem {
   coupon: CouponScene;
   bingoNight: BingoNightScene;
   purchasablePriceLabels: Text[];
+  powerUpLabels: Text[];
   errorTTL = 0;
   statusTTL = 0;
 
@@ -541,6 +543,7 @@ export class GameSystem {
     coupon: CouponScene,
     bingoNight: BingoNightScene,
     purchasablePriceLabels: Text[],
+    powerUpLabels: Text[],
   ) {
     this.timeToNextSpawn = 5_000;
     this.container = container;
@@ -562,6 +565,7 @@ export class GameSystem {
     this.coupon = coupon;
     this.bingoNight = bingoNight;
     this.purchasablePriceLabels = purchasablePriceLabels;
+    this.powerUpLabels = powerUpLabels;
     this.statusText = new Text({
       text: "",
       style: {
@@ -890,6 +894,12 @@ export class GameSystem {
   updateTowerPrices() {
     for (let i = 0; i < purchasable.length; i++) {
       this.purchasablePriceLabels[i].text = `R ${this.priceOf(purchasable[i])}`;
+    }
+  }
+
+  updatePowerUpTotals() {
+    for (let i = 0; i < powerUps.length; i++) {
+      this.powerUpLabels[i].text = `${this.powerups[powerUps[i].id] ?? 0} uses`;
     }
   }
 

@@ -156,7 +156,7 @@ for (let i = 0; i < purchasable.length; i++) {
   });
   shopShapeContainer.addChild(shape);
 }
-// let selectedPowerUp: PowerUp;
+const powerUpLabels = [];
 for (let i = 0; i < powerUps.length; i++) {
   const t = powerUps[i];
   let x = i * TILE_WIDTH + TILE_WIDTH * 0.05;
@@ -197,7 +197,7 @@ for (let i = 0; i < powerUps.length; i++) {
     anchor: { x: 0.5, y: 0 },
     zIndex: 2,
   });
-  purchasablePriceLabels.push(text2);
+  powerUpLabels.push(text2);
   shopShapeContainer.addChild(text2);
   shape.eventMode = "static";
   shape.on("pointerdown", (_event) => {
@@ -284,6 +284,7 @@ const bingoNight = new BingoNightScene(app, filter, {
     // selectedCoupon.apply(gameSystem);
     gameSystem.updateDiscountText();
     gameSystem.updateTowerPrices();
+    gameSystem.updatePowerUpTotals();
   },
 });
 const gameSystem = new GameSystem(
@@ -297,6 +298,7 @@ const gameSystem = new GameSystem(
   coupon,
   bingoNight,
   purchasablePriceLabels,
+  powerUpLabels,
 );
 const physics = new Physics(gameSystem);
 const render = new Renderer(gameSystem);
@@ -646,7 +648,16 @@ parentContainer.addChild(aimLayer);
 
 function setPendingPowerUp(powerUp: PowerUp | undefined) {
   pendingPowerUp = powerUp;
-  aimLayer.visible = powerUp !== undefined;
+  if (powerUp === undefined) {
+    aimLayer.visible = false;
+    return;
+  }
+  if ((gameSystem.powerups[powerUp.id] ?? 0) <= 0) {
+    gameSystem.logError(`No uses available for ${powerUp.label}`);
+    setPendingPowerUp(undefined);
+    return;
+  }
+  aimLayer.visible = true;
 }
 
 aimLayer.on("pointerdown", (event) => {
@@ -890,6 +901,10 @@ if (dynamicConfig.moneyOverride) {
 }
 
 if (DEBUG || dynamicConfig.debug) {
+  for (let i = 0; i < powerUps.length; i++) {
+    gameSystem.powerups[powerUps[i].id] = Math.floor(Math.random() * 10);
+  }
+  gameSystem.updatePowerUpTotals();
   player.money = Math.max(player.money, Tower4.cost * 5);
   gameSystem.markHUDDirty();
   buildTower(player, Tower4, 0, 0);
