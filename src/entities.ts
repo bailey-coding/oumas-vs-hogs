@@ -641,14 +641,14 @@ export class GameSystem {
       text: "No discount",
       style: {
         fontFamily: "Grandstander ExtraBold",
-        fontSize: 48,
+        fontSize: 36,
         fill: 0xffffff,
         padding: 0,
         filters: [filter],
         fontWeight: "800",
       },
-      x: (parentContainer.width / 12) * 8,
-      y: TILE_WIDTH * (MAX_ROW + 2.1),
+      x: X_OFFSET + (parentContainer.width / 12) * 8,
+      y: (parentContainer.height / 12) * 10.3,
       anchor: { x: 0.5, y: 0.5 },
     });
     this.totalText = new Text({
