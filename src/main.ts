@@ -212,7 +212,6 @@ parentContainer.addChild(container);
 // app.stage.addChild(parentContainer);
 const root = new Container();
 root.addChild(parentContainer);
-app.stage.addChild(root);
 
 await Assets.load(assets, setLoadingProgress);
 await Assets.load("./assets/Grandstander-ExtraBold.ttf");
@@ -967,6 +966,7 @@ ticker.add(render.update, render, UPDATE_PRIORITY.NORMAL); // runs second
 ticker.add(ui.update, ui, UPDATE_PRIORITY.LOW); // runs last
 // ticker.speed = 4;
 
+app.stage.addChild(root);
 app.stage.addChild(menu.view, credits.view, coupon.view, bingoNight.view);
 menu.show();
 // coupon.show();

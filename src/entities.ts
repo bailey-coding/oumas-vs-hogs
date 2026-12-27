@@ -899,7 +899,8 @@ export class GameSystem {
 
   updatePowerUpTotals() {
     for (let i = 0; i < powerUps.length; i++) {
-      this.powerUpLabels[i].text = `${this.powerups[powerUps[i].id] ?? 0} uses`;
+      let count = this.powerups[powerUps[i].id] ?? 0;
+      this.powerUpLabels[i].text = `${count} use${count == 1 ? "" : "s"}`;
     }
   }
 
