@@ -284,14 +284,10 @@ const bingoNight = new BingoNightScene(app, filter, {
     resume();
   },
   next: () => {
-    // let selectedPowerUps = [];
     let selectedPowerUp = pickWeighted(powerUps);
     bingoNight.updateOutcome(selectedPowerUp);
     gameSystem.powerups[selectedPowerUp.id] =
       (gameSystem.powerups[selectedPowerUp.id] ?? 0) + 1;
-    // selectedCoupon.apply(gameSystem);
-    gameSystem.updateDiscountText();
-    gameSystem.updateTowerPrices();
     gameSystem.updatePowerUpTotals();
   },
 });

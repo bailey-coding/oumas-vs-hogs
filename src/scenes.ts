@@ -2,6 +2,7 @@ import { FancyButton } from "@pixi/ui";
 import type { Filter, Application, ColorSource } from "pixi.js";
 import { Container, Graphics, Text } from "pixi.js";
 
+import { BINGO_DRAWS } from "./constants";
 import type { Coupon, WeightedItem } from "./entities";
 import { loadHighScore } from "./platform";
 
@@ -207,6 +208,7 @@ export class BingoNightScene extends Overlay {
   private readonly outcomeDescription: Text;
   private readonly next: FancyButton;
   private readonly continue: FancyButton;
+  private drawsLeft = BINGO_DRAWS;
   constructor(
     app: Application,
     filter: Filter,
@@ -215,7 +217,7 @@ export class BingoNightScene extends Overlay {
     super(app);
     this.outcome = title("", filter, 48);
     this.outcomeDescription = title("", filter, 24);
-    this.next = makeButton("Next", on.next, filter);
+    this.next = makeButton("Draw", on.next, filter);
     this.continue = makeButton("Continue", on.play, filter);
     this.continue.enabled = false;
     this.stack([
@@ -230,14 +232,20 @@ export class BingoNightScene extends Overlay {
   updateOutcome(item: WeightedItem) {
     this.outcome.text = item.label;
     this.outcomeDescription.text = item.description;
-    this.next.enabled = false;
-    this.continue.enabled = true;
+    this.drawsLeft -= 1;
+    this.updateButtons();
   }
 
   reset() {
     this.outcome.text = "";
     this.outcomeDescription.text = "";
-    this.next.enabled = true;
-    this.continue.enabled = false;
+    this.drawsLeft = BINGO_DRAWS;
+    this.updateButtons();
+  }
+
+  private updateButtons() {
+    this.next.text = `Draw (${this.drawsLeft} left)`;
+    this.next.enabled = this.drawsLeft > 0;
+    this.continue.enabled = this.drawsLeft === 0;
   }
 }
