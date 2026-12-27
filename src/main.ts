@@ -22,6 +22,7 @@ import {
   HOG_COUNT_GROWTH,
   MAX_COLUMN,
   MAX_ROW,
+  REWARD_GROWTH,
   TILE_WIDTH,
   X_OFFSET,
   Y_OFFSET,
@@ -901,8 +902,10 @@ console.table(dynamicConfig);
 if (dynamicConfig.levelOverride) {
   for (let i = 1; i < dynamicConfig.levelOverride; i++) {
     gameSystem.level = i;
+    const hogs = Math.floor(30 * gameSystem.growth(HOG_COUNT_GROWTH));
+    const growth = gameSystem.growth(REWARD_GROWTH);
     player.money +=
-      25 * Math.floor(30 * gameSystem.growth(HOG_COUNT_GROWTH)) + 500;
+      (hogs - 1) * Math.round(25 * growth) + Math.round(500 * growth);
   }
   gameSystem.level = dynamicConfig.levelOverride;
   gameSystem.updateLevelText();
@@ -918,7 +921,8 @@ if (dynamicConfig.moneyOverride) {
 
 if (DEBUG || dynamicConfig.debug) {
   for (let i = 0; i < powerUps.length; i++) {
-    gameSystem.powerups[powerUps[i].id] = Math.floor(Math.random() * 10);
+    gameSystem.powerups[powerUps[i].id] =
+      powerUps[i].weight > 0 ? Math.floor(Math.random() * 10) : 0;
   }
   gameSystem.updatePowerUpTotals();
   player.money = Math.max(player.money, Tower4.cost * 5);

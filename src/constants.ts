@@ -99,6 +99,10 @@ export const powerUps: PowerUp[] = [
     weight: 1,
     use: (gameSystem, tile) => {
       const hogs = gameSystem.hogsPerRow[tile.y] ?? [];
+      const canMove = hogs.some((hog) => hog.x < MAX_COLUMN);
+      if (!canMove) {
+        return false;
+      }
       for (const hog of hogs) {
         hog.x = Math.min(hog.x + 3, MAX_COLUMN);
         hog.graphic!.x = X_OFFSET + hog.x * TILE_WIDTH;
