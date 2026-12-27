@@ -1,6 +1,12 @@
 import { FancyButton } from "@pixi/ui";
 import type { Filter, Application, ColorSource } from "pixi.js";
-import { Container, Graphics, Text } from "pixi.js";
+import {
+  ColorMatrixFilter,
+  Container,
+  FillGradient,
+  Graphics,
+  Text,
+} from "pixi.js";
 
 import type { Coupon, WeightedItem } from "./entities";
 
@@ -94,6 +100,7 @@ function title(text: string, filter: Filter, fontSize = 64) {
 export class MenuScene extends Overlay {
   private readonly play: FancyButton;
   private readonly subtitle: Text;
+  private readonly highScore: Text;
   constructor(
     app: Application,
     filter: Filter,
@@ -102,6 +109,19 @@ export class MenuScene extends Overlay {
     super(app);
     this.play = makeButton("Play", on.play, filter);
     this.subtitle = title("Beware of the 30-50 feral hogs!!!", filter, 36);
+    this.highScore = title(`High score: 0`, filter, 24);
+    this.highScore.tint = "#888888";
+    // this.highScore.style.fill = new FillGradient({
+    //   colorStops: [
+    //     { offset: 0, color: "red" },
+    //     { offset: 0.125, color: "orange" },
+    //     { offset: 0.25, color: "yellow" },
+    //     { offset: 0.375, color: "green" },
+    //     { offset: 0.5, color: "blue" },
+    //     { offset: 0.625, color: "indigo" },
+    //     { offset: 0.75, color: "violet" },
+    //   ],
+    // });
     this.stack([
       title("Oumas vs Hogs", filter),
       this.subtitle,
@@ -110,6 +130,7 @@ export class MenuScene extends Overlay {
         filter,
         18,
       ),
+      this.highScore,
       this.play,
       makeButton("Credits", on.credits, filter),
     ]);
@@ -121,6 +142,10 @@ export class MenuScene extends Overlay {
 
   setSubtitle(text: string) {
     this.subtitle.text = text;
+  }
+
+  setHighScore(n: number) {
+    this.highScore.text = `High score: ${n}`;
   }
 }
 

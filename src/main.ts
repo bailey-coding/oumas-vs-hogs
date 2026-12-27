@@ -391,6 +391,24 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
     gameSystem.markHUDDirty();
   });
 }
+
+const LOCAL_STORAGE_PREFIX = "oumas-vs-hogs:";
+const HIGH_SCORE_KEY = `${LOCAL_STORAGE_PREFIX}high-score`;
+
+function getHighScore() {
+  return localStorage.getitem(HIGH_SCORE_KEY);
+}
+
+function setHighScore(n: number) {
+  localStorage.setItem(HIGH_SCORE_KEY, n);
+}
+
+function _clearHighScore() {
+  localStorage.removeItem(HIGH_SCORE_KEY);
+}
+
+menu.setHighScore(getHighScore());
+
 let projectiles: Projectile[] = [];
 let gameOver = false;
 function setGameOver() {
@@ -403,6 +421,11 @@ function setGameOver() {
   gameSystem.statusTTL = Infinity;
   menu.setSubtitle(`You reached ${reached}!`);
   menu.setPlayLabel("Play again?");
+  const highscore = getHighScore();
+  if (gameSystem.hogsDefeated > highscore && !cheats) {
+    setHighScore(gameSystem.hogsDefeated);
+    menu.setHighScore(gameSystem.hogsDefeated);
+  }
   ticker.stop();
   menu.show();
   console.table({
@@ -898,8 +921,10 @@ const dynamicConfig = {
   moneyOverride: parseInt(queryParams.get("money") ?? "", 10),
 };
 
+let cheats = false;
 console.table(dynamicConfig);
 if (dynamicConfig.levelOverride) {
+  cheats = true;
   for (let i = 1; i < dynamicConfig.levelOverride; i++) {
     gameSystem.level = i;
     const hogs = Math.floor(30 * gameSystem.growth(HOG_COUNT_GROWTH));
@@ -915,11 +940,13 @@ if (dynamicConfig.levelOverride) {
 }
 
 if (dynamicConfig.moneyOverride) {
+  cheats = true;
   player.money = dynamicConfig.moneyOverride;
   gameSystem.markHUDDirty();
 }
 
 if (DEBUG || dynamicConfig.debug) {
+  cheats = true;
   for (let i = 0; i < powerUps.length; i++) {
     gameSystem.powerups[powerUps[i].id] =
       powerUps[i].weight > 0 ? Math.floor(Math.random() * 10) : 0;
