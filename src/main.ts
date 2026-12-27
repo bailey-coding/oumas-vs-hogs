@@ -42,7 +42,13 @@ import {
   pickWeighted,
   purchasable,
 } from "./entities.ts";
-import { gameReady, initPlatform, setLoadingProgress } from "./platform.ts";
+import {
+  gameReady,
+  initPlatform,
+  loadHighScore,
+  saveHighScore,
+  setLoadingProgress,
+} from "./platform.ts";
 import {
   BingoNightScene,
   CouponScene,
@@ -392,22 +398,7 @@ function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
   });
 }
 
-const LOCAL_STORAGE_PREFIX = "oumas-vs-hogs:";
-const HIGH_SCORE_KEY = `${LOCAL_STORAGE_PREFIX}high-score`;
-
-function getHighScore(): number {
-  return parseInt(localStorage.getItem(HIGH_SCORE_KEY) ?? "0", 10);
-}
-
-function setHighScore(n: number) {
-  localStorage.setItem(HIGH_SCORE_KEY, n.toString());
-}
-
-// function _clearHighScore() {
-//   localStorage.removeItem(HIGH_SCORE_KEY);
-// }
-
-menu.setHighScore(getHighScore());
+menu.setHighScore(loadHighScore());
 
 let projectiles: Projectile[] = [];
 let gameOver = false;
@@ -421,10 +412,10 @@ function setGameOver() {
   gameSystem.statusTTL = Infinity;
   menu.setSubtitle(`You reached ${reached}!`);
   menu.setPlayLabel("Play again?");
-  const highscore = getHighScore();
+  const highscore = loadHighScore();
   if (gameSystem.hogsDefeated > highscore && !cheats) {
-    setHighScore(gameSystem.hogsDefeated);
-    menu.setHighScore(gameSystem.hogsDefeated);
+    saveHighScore(gameSystem.hogsDefeated);
+    menu.setHighScore(gameSystem.hogsDefeated, true);
   }
   ticker.stop();
   menu.show();
@@ -712,7 +703,7 @@ aimLayer.on("pointerdown", (event) => {
     gameSystem.powerups[powerUp.id] -= 1;
     gameSystem.updatePowerUpTotals();
   } else {
-    gameSystem.logError(`${powerUp.label}: no hogs there`);
+    gameSystem.logError(`No need for ${powerUp.label} right now`);
   }
 });
 
@@ -987,6 +978,9 @@ ticker.add(
     gameSystem.update(t);
     spawnProjectiles(t);
     moveHogs(t);
+    if (gameOver) {
+      return;
+    }
     moveProjectiles(t);
   },
   gameSystem,

@@ -17,3 +17,21 @@ export function setLoadingProgress(_progress: number) {}
  * that pauses the game can stop `app.ticker` here.
  */
 export function gameReady(_app: Application) {}
+
+const HIGH_SCORE_KEY = "oumas-vs-hogs:high-score";
+
+export function loadHighScore(): number {
+  try {
+    return parseInt(localStorage.getItem(HIGH_SCORE_KEY) ?? "", 10) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function saveHighScore(score: number) {
+  try {
+    localStorage.setItem(HIGH_SCORE_KEY, score.toString());
+  } catch (error) {
+    console.warn("Couldn't save the high score", error);
+  }
+}

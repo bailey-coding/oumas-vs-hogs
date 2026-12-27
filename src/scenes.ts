@@ -3,6 +3,7 @@ import type { Filter, Application, ColorSource } from "pixi.js";
 import { Container, Graphics, Text } from "pixi.js";
 
 import type { Coupon, WeightedItem } from "./entities";
+import { loadHighScore } from "./platform";
 
 const FONT = "Grandstander ExtraBold";
 
@@ -103,7 +104,7 @@ export class MenuScene extends Overlay {
     super(app);
     this.play = makeButton("Play", on.play, filter);
     this.subtitle = title("Beware of the 30-50 feral hogs!!!", filter, 36);
-    this.highScore = title(`High score: 0`, filter, 24);
+    this.highScore = title(`High score: ${loadHighScore()}`, filter, 24);
     this.highScore.tint = "#888888";
     // this.highScore.style.fill = new FillGradient({
     //   colorStops: [
@@ -138,8 +139,10 @@ export class MenuScene extends Overlay {
     this.subtitle.text = text;
   }
 
-  setHighScore(n: number) {
-    this.highScore.text = `High score: ${n}`;
+  setHighScore(n: number, isNew?: boolean) {
+    this.highScore.text = isNew
+      ? `New high score: ${n} hogs!`
+      : `High score: ${n} hogs`;
   }
 }
 
