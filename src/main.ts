@@ -157,7 +157,8 @@ for (let i = 0; i < purchasable.length; i++) {
   });
   shopShapeContainer.addChild(shape);
 }
-const powerUpLabels = [];
+const powerUpLabels: Text[] = [];
+const powerUpShapes: Graphics[] = [];
 for (let i = 0; i < powerUps.length; i++) {
   const t = powerUps[i];
   let x = i * TILE_WIDTH + TILE_WIDTH * 0.05;
@@ -168,7 +169,7 @@ for (let i = 0; i < powerUps.length; i++) {
     .save()
     .stroke({ width: 4, color: colors.DARK_RED });
   shape.zIndex = 1;
-  purchasableShape.push(shape);
+  powerUpShapes.push(shape);
   const text = new Text({
     text: t.label,
     style: {
@@ -202,7 +203,7 @@ for (let i = 0; i < powerUps.length; i++) {
   shopShapeContainer.addChild(text2);
   shape.eventMode = "static";
   shape.on("pointerdown", (_event) => {
-    setPendingPowerUp(t);
+    setPendingPowerUp(pendingPowerUp === t ? undefined : t);
   });
   shopShapeContainer.addChild(shape);
 }
@@ -631,7 +632,7 @@ for (let i = 0; i < (MAX_COLUMN + 1) * MAX_ROW; i++) {
   }
   shapeContainer.eventMode = "static";
   shapeContainer.on("pointerdown", (_event) => {
-    console.log(`Clicked tile (${x}, ${y})`);
+    // console.log(`Clicked tile (${x}, ${y})`);
     buildTower(player, selectedPurchase, x, y);
   });
   container.addChild(shapeContainer);
@@ -648,6 +649,9 @@ aimLayer.visible = false;
 parentContainer.addChild(aimLayer);
 
 function setPendingPowerUp(powerUp: PowerUp | undefined) {
+  if (pendingPowerUp !== undefined) {
+    powerUpShapes[powerUps.indexOf(pendingPowerUp)].filters = [];
+  }
   pendingPowerUp = powerUp;
   if (powerUp === undefined) {
     aimLayer.visible = false;
@@ -659,13 +663,16 @@ function setPendingPowerUp(powerUp: PowerUp | undefined) {
     return;
   }
   if (pendingPowerUp?.target === "none") {
+    setPendingPowerUp(undefined);
     if (powerUp.use(gameSystem, { x: 0, y: 0 })) {
-      setPendingPowerUp(undefined);
+      gameSystem.powerups[powerUp.id] -= 1;
+      gameSystem.updatePowerUpTotals();
     } else {
       gameSystem.logError(`No need for ${powerUp.label} right now`);
     }
     return;
   }
+  powerUpShapes[powerUps.indexOf(powerUp)].filters = [greenGlowFilter];
   aimLayer.visible = true;
 }
 
@@ -680,6 +687,7 @@ aimLayer.on("pointerdown", (event) => {
   const y = Math.floor(point.y / TILE_WIDTH);
   if (powerUp.use(gameSystem, { x, y })) {
     gameSystem.powerups[powerUp.id] -= 1;
+    gameSystem.updatePowerUpTotals();
   } else {
     gameSystem.logError(`${powerUp.label}: no hogs there`);
   }
