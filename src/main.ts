@@ -776,7 +776,7 @@ let timeOfLastUpdate = 0;
 ticker.add(
   (t) => {
     timeOfLastUpdate += t.deltaMS;
-    if (timeOfLastUpdate < 100) {
+    if (timeOfLastUpdate < 200) {
       return;
     }
     for (const towers of Object.values(gameSystem.towersPerRow)) {

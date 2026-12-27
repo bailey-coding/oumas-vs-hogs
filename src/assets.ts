@@ -20,6 +20,9 @@ interface Textures {
   catAttack: Texture[];
   catBox: Texture[];
   catIdle: Texture[];
+  catScan: Texture[];
+  catJumpOutTheBox: Texture[];
+  catRun: Texture[];
   hogAttack: Texture[];
   hogWalk: Texture[];
 }
@@ -72,12 +75,39 @@ export function loadTextures(): Textures {
       });
       catIdle.push(catTexture);
     }
+    const catScan = [];
+    for (let i = 0; i < 4; i++) {
+      const catTexture = new Texture({
+        source: catSheet.source,
+        frame: new Rectangle(i + i * 32, 32 * 21, 32, 32),
+      });
+      catScan.push(catTexture);
+    }
+    const catRun = [];
+    for (let i = 0; i < 4; i++) {
+      const catTexture = new Texture({
+        source: catSheet.source,
+        frame: new Rectangle(i + i * 32, 32 * 9, 32, 32),
+      });
+      catRun.push(catTexture);
+    }
+    const catJumpOutTheBox = [];
+    for (let i = 0; i < 4; i++) {
+      const catTexture = new Texture({
+        source: catSheet.source,
+        frame: new Rectangle(i + i * 32, 32 * 23, 32, 32),
+      });
+      catJumpOutTheBox.push(catTexture);
+    }
     textures = {
       catAttack,
       catBox,
       catIdle,
       hogAttack,
       hogWalk,
+      catScan,
+      catRun,
+      catJumpOutTheBox,
     };
   }
   return textures;
