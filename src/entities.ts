@@ -1,4 +1,4 @@
-import type { Ticker, Filter, Texture, ColorSource } from "pixi.js";
+import type { Filter, Texture, ColorSource } from "pixi.js";
 import {
   BitmapText,
   Container,
@@ -6,6 +6,7 @@ import {
   Graphics,
   Sprite,
   Text,
+  Ticker,
 } from "pixi.js";
 
 import { loadFonts, loadTextures } from "./assets";
@@ -1098,11 +1099,11 @@ export class GameSystem {
       lifeMs -= t.deltaMS;
       g.alpha = Math.max(lifeMs / 300, 0);
       if (lifeMs <= 0) {
-        this.ticker.remove(fade);
+        Ticker.shared.remove(fade);
         g.destroy();
       }
     };
-    this.ticker.add(fade);
+    Ticker.shared.add(fade);
   }
 }
 
