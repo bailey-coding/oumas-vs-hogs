@@ -1074,23 +1074,24 @@ export class GameSystem {
     const points = hogs.map(centre);
     points.unshift({ x: points[0].x, y: points[0].y - TILE_WIDTH * 3 });
     const jitter = () => (Math.random() - 0.5) * 24;
-    const g = new Graphics();
+    const line = [points[0]];
     for (let i = 1; i < points.length; i++) {
-      const a = points[i - 1],
-        b = points[i];
-      g.moveTo(a.x, a.y);
-      for (let s = 1; s < 6; s++)
-        g.lineTo(
-          a.x + ((b.x - a.x) * s) / 6 + jitter(),
-          a.y + ((b.y - a.y) * s) / 6 + jitter(),
-        );
-      g.lineTo(b.x, b.y);
+      const a = points[i - 1];
+      const b = points[i];
+      for (let s = 1; s < 6; s++) {
+        line.push({
+          x: a.x + ((b.x - a.x) * s) / 6 + jitter(),
+          y: a.y + ((b.y - a.y) * s) / 6 + jitter(),
+        });
+      }
+      line.push(b);
     }
-    g.stroke({ width: 10, color: "#a0ffff", alpha: 0.5 }).stroke({
-      width: 4,
-      color: "#ffffff",
-    });
-    g.zIndex = 20;
+
+    const g = new Graphics()
+      .poly(line, false)
+      .stroke({ width: 10, color: "#a0ffff", alpha: 0.5 })
+      .poly(line, false)
+      .stroke({ width: 4, color: "#ffffff" });
     this.floaterLayer.addChild(g);
     let lifeMs = 400;
     const fade = (t: Ticker) => {
