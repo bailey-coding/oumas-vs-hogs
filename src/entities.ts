@@ -8,7 +8,7 @@ import {
   Text,
 } from "pixi.js";
 
-import { blueGlowFilter, loadFonts, loadTextures } from "./assets";
+import { loadFonts, loadTextures } from "./assets";
 import {
   colors,
   HOG_COUNT_GROWTH,
