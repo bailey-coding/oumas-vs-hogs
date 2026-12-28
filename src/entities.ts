@@ -435,23 +435,30 @@ interface ProjectileOpts {
   damage: number;
   size: number;
 }
-const ProjectileGradient = new FillGradient({
+const ProjectileGradient1 = new FillGradient({
   colorStops: [
     { offset: 0, color: "#ffffff" },
     { offset: 0.2, color: "#888888" },
     { offset: 0.25, color: "#888888" },
     { offset: 0.4, color: "#ffffff" },
-    // { offset: 0.45, color: "#ffffff" },
-    // { offset: 0.6, color: "#888888" },
-    // { offset: 0.65, color: "#888888" },
-    // { offset: 0.75, color: "#ffffff" },
-    // { offset: 0.8, color: "#888888" },
     { offset: 0.6, color: "#ffffff" },
     { offset: 0.75, color: "#888888" },
     { offset: 0.8, color: "#888888" },
     { offset: 1, color: "#ffffff" },
   ],
 });
+const ProjectileGradient2 = new FillGradient({
+  type: "radial",
+  colorStops: [
+    { offset: 0, color: "#888888" },
+    // { offset: 0.2, color: "#888888" },
+    { offset: 0.3, color: "#ffffff" },
+    { offset: 0.75, color: "#ffffff" },
+    // { offset: 0.8, color: "#888888" },
+    { offset: 1, color: "#888888" },
+  ],
+});
+const gradients = [ProjectileGradient1, ProjectileGradient2];
 
 const tints = [
   "#ff0000",
@@ -476,7 +483,7 @@ export class Projectile {
     this.size = opts.size;
     const shape = new Graphics()
       .circle(0, 0, this.size)
-      .fill(ProjectileGradient);
+      .fill(gradients[Math.floor(Math.random() * gradients.length)]);
     shape.tint = tints[Math.floor(Math.random() * tints.length)];
     // if (this.size > 16) {
     //   shape.tint = "#9cf3f3";
