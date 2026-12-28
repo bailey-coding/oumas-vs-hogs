@@ -437,12 +437,19 @@ interface ProjectileOpts {
 }
 const ProjectileGradient = new FillGradient({
   colorStops: [
-    { offset: 0, color: colors.DARK_RED },
-    { offset: 0.2, color: colors.GREY },
-    { offset: 0.25, color: colors.PURPLE },
-    { offset: 0.75, color: colors.PURPLE },
-    { offset: 0.8, color: colors.GREY },
-    { offset: 1, color: colors.DARK_RED },
+    { offset: 0, color: "#ffffff" },
+    { offset: 0.2, color: "#888888" },
+    { offset: 0.25, color: "#888888" },
+    { offset: 0.4, color: "#ffffff" },
+    // { offset: 0.45, color: "#ffffff" },
+    // { offset: 0.6, color: "#888888" },
+    // { offset: 0.65, color: "#888888" },
+    // { offset: 0.75, color: "#ffffff" },
+    // { offset: 0.8, color: "#888888" },
+    { offset: 0.6, color: "#ffffff" },
+    { offset: 0.75, color: "#888888" },
+    { offset: 0.8, color: "#888888" },
+    { offset: 1, color: "#ffffff" },
   ],
 });
 
