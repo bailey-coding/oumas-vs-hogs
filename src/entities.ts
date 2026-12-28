@@ -8,7 +8,7 @@ import {
   Text,
 } from "pixi.js";
 
-import { loadFonts, loadTextures } from "./assets";
+import { blueGlowFilter, loadFonts, loadTextures } from "./assets";
 import {
   colors,
   HOG_COUNT_GROWTH,
@@ -596,6 +596,7 @@ export class GameSystem {
     hogFreezeMs: 0,
   };
   HUDDirty = false;
+  floaterLayer: Container;
   damageFloaters: Floaters;
   rewardFloaters: Floaters;
   ticker: Ticker;
@@ -626,14 +627,14 @@ export class GameSystem {
     this.container = container;
     this.hogsPerRow = {};
     this.parentContainer = parentContainer;
-    const floaterLayer = new Container({
+    this.floaterLayer = new Container({
       x: container.x,
       y: container.y,
       eventMode: "none",
     });
-    this.parentContainer.addChild(floaterLayer);
-    this.damageFloaters = new Floaters(floaterLayer, DAMAGE);
-    this.rewardFloaters = new Floaters(floaterLayer, REWARD);
+    this.parentContainer.addChild(this.floaterLayer);
+    this.damageFloaters = new Floaters(this.floaterLayer, DAMAGE);
+    this.rewardFloaters = new Floaters(this.floaterLayer, REWARD);
     this.filter = filter;
     this.player = player;
     this.ticker = ticker;
@@ -1063,6 +1064,44 @@ export class GameSystem {
         this.markHUDDirty();
       }
     }
+  }
+
+  drawBolt(hogs: Enemy[]) {
+    const centre = (h: Enemy) => ({
+      x: h.graphic!.x + TILE_WIDTH / 2,
+      y: h.graphic!.y + TILE_WIDTH / 2,
+    });
+    const points = hogs.map(centre);
+    points.unshift({ x: points[0].x, y: points[0].y - TILE_WIDTH * 3 });
+    const jitter = () => (Math.random() - 0.5) * 24;
+    const g = new Graphics();
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1],
+        b = points[i];
+      g.moveTo(a.x, a.y);
+      for (let s = 1; s < 6; s++)
+        g.lineTo(
+          a.x + ((b.x - a.x) * s) / 6 + jitter(),
+          a.y + ((b.y - a.y) * s) / 6 + jitter(),
+        );
+      g.lineTo(b.x, b.y);
+    }
+    g.stroke({ width: 10, color: "#a0ffff", alpha: 0.5 }).stroke({
+      width: 4,
+      color: "#ffffff",
+    });
+    g.zIndex = 20;
+    this.floaterLayer.addChild(g);
+    let lifeMs = 400;
+    const fade = (t: Ticker) => {
+      lifeMs -= t.deltaMS;
+      g.alpha = Math.max(lifeMs / 300, 0);
+      if (lifeMs <= 0) {
+        this.ticker.remove(fade);
+        g.destroy();
+      }
+    };
+    this.ticker.add(fade);
   }
 }
 

@@ -1,4 +1,4 @@
-import { type PowerUp } from "./entities";
+import { type Enemy, type PowerUp } from "./entities";
 
 export const colors = {
   RED: "#e78284",
@@ -63,11 +63,41 @@ export const powerUps: PowerUp[] = [
     description: "Damage up to 6 nearby hogs",
     target: "none",
     weight: 5,
-    use: (_gameSystem, _tile) => {
-      // Hits the hog closest to Ouma, then jumps to the nearest hog within
-      // 2.5 tiles, up to 6 hogs, starting at 60% and ×0.75 per jump. A jagged
-      // bolt (two stroke() calls) fades over 300 ms on app.ticker
-      return false;
+    use: (gameSystem, _tile) => {
+      const hogs = Object.values(gameSystem.hogsPerRow).flat();
+      if (hogs.length === 0) return false;
+      let current: Enemy | undefined = hogs.reduce((a, b) =>
+        b.x < a.x ? b : a,
+      );
+      const hit: Enemy[] = [];
+      let damageShare = 0.6;
+      while (current && hit.length < 6) {
+        hit.push(current);
+        current.takeDamage(
+          Math.ceil(
+            current.healthMax * (damageShare * current.powerUpDamageScale),
+          ),
+        );
+        damageShare *= 0.75;
+        const from: Enemy = current;
+        current = hogs
+          .filter(
+            (h) =>
+              !hit.includes(h) && Math.hypot(h.x - from.x, h.y - from.y) <= 2.5,
+          )
+          .sort(
+            (a, b) =>
+              Math.hypot(a.x - from.x, a.y - from.y) -
+              Math.hypot(b.x - from.x, b.y - from.y),
+          )[0];
+      }
+      gameSystem.drawBolt(hit);
+      for (const h of hit) {
+        if (h.health <= 0) {
+          gameSystem.onHogKilled(h);
+        }
+      }
+      return true;
     },
   },
   {
