@@ -39,7 +39,7 @@ export const powerUps: PowerUp[] = [
     label: "Tea Time",
     description: "Hogs freeze for 5 seconds",
     target: "none",
-    weight: 1,
+    weight: 5,
     use: (gameSystem, _tile) => {
       if (gameSystem.hogsAlive() === 0) {
         return false;
@@ -53,7 +53,7 @@ export const powerUps: PowerUp[] = [
     label: "Slipper Strike",
     description: "-40% of health to all hogs in a row",
     target: "row",
-    weight: 1,
+    weight: 5,
     use: (gameSystem, tile) =>
       gameSystem.doShareDamage(gameSystem.hogsPerRow[tile.y] ?? [], 0.4),
   },
@@ -62,7 +62,7 @@ export const powerUps: PowerUp[] = [
     label: "Lightning Strike",
     description: "Damage up to 6 nearby hogs",
     target: "none",
-    weight: 0,
+    weight: 5,
     use: (_gameSystem, _tile) => {
       // Hits the hog closest to Ouma, then jumps to the nearest hog within
       // 2.5 tiles, up to 6 hogs, starting at 60% and ×0.75 per jump. A jagged
@@ -75,7 +75,7 @@ export const powerUps: PowerUp[] = [
     label: "Hosepipe",
     description: "-50% to hogs in a column",
     target: "column",
-    weight: 1,
+    weight: 5,
     use: (gameSystem, tile) =>
       gameSystem.doShareDamage(
         Object.values(gameSystem.hogsPerRow)
@@ -89,7 +89,7 @@ export const powerUps: PowerUp[] = [
     label: "Sunday Lunch",
     description: "Heal all cats",
     target: "none",
-    weight: 1,
+    weight: 5,
     use: (gameSystem, _tile) => gameSystem.healAllCats(),
   },
   {
@@ -97,7 +97,7 @@ export const powerUps: PowerUp[] = [
     label: "Rolling Pin",
     description: "Knock hogs back a few tiles",
     target: "row",
-    weight: 1,
+    weight: 5,
     use: (gameSystem, tile) => {
       const hogs = gameSystem.hogsPerRow[tile.y] ?? [];
       const canMove = hogs.some((hog) => hog.x < MAX_COLUMN);
@@ -116,9 +116,7 @@ export const powerUps: PowerUp[] = [
     label: "Spare Broom",
     description: "Refill every row's broom",
     target: "none",
-    weight: 0,
-    use: (_tile) => {
-      return false;
-    },
+    weight: 1,
+    use: (gameSystem, _tile) => gameSystem.refillGuardCats(),
   },
 ];

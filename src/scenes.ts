@@ -217,7 +217,7 @@ export class BingoNightScene extends Overlay {
     super(app);
     this.outcome = title("", filter, 48);
     this.outcomeDescription = title("", filter, 24);
-    this.next = makeButton("Draw", on.next, filter);
+    this.next = makeButton(`Draw (${this.drawsLeft} left)`, on.next, filter);
     this.continue = makeButton("Continue", on.play, filter);
     this.continue.enabled = false;
     this.stack([

@@ -32,6 +32,7 @@ import {
 import type { Coupon, Enemy, PowerUp, Tower } from "./entities.ts";
 import {
   GameSystem,
+  GuardCat,
   Physics,
   Player,
   Projectile,
@@ -512,13 +513,26 @@ function moveHogs(t: Ticker) {
         hog.graphic!.x = X_OFFSET + nextX * TILE_WIDTH;
         hog.attackTimerMs = 0;
       }
-      if (hogs[i].x < 0) {
+      if (hog.x < 0 && !gameSystem.guardCats[hog.y].wake()) {
         setGameOver();
       } else {
         newHogs.push(hogs[i]);
       }
     }
     gameSystem.hogsPerRow[y] = newHogs;
+  }
+}
+
+function moveGuardCats(t: Ticker) {
+  for (const cat of gameSystem.guardCats) {
+    if (cat.state !== "running") {
+      continue;
+    }
+    cat.moveTo(cat.x + t.deltaMS * 0.01);
+    const hogs = gameSystem.hogsPerRow[cat.row] ?? [];
+    for (const hog of hogs.filter((h) => h.x <= cat.x)) {
+      gameSystem.onHogKilled(hog);
+    }
   }
 }
 
@@ -646,6 +660,12 @@ for (let i = 0; i < (MAX_COLUMN + 1) * MAX_ROW; i++) {
     buildTower(player, selectedPurchase, x, y);
   });
   container.addChild(shapeContainer);
+}
+
+for (let y = 0; y < MAX_ROW; y++) {
+  const cat = new GuardCat(y);
+  gameSystem.guardCats.push(cat);
+  container.addChild(cat.sprite);
 }
 
 let pendingPowerUp: PowerUp | undefined;
@@ -827,6 +847,9 @@ ticker.add(
         }
       }
     }
+    for (const cat of gameSystem.guardCats) {
+      cat.animate(gameSystem.hogsPerRow[cat.row] ?? []);
+    }
     timeOfLastUpdate = 0;
   },
   undefined,
@@ -977,6 +1000,7 @@ ticker.add(
     if (gameOver) {
       return;
     }
+    moveGuardCats(t);
     moveProjectiles(t);
   },
   gameSystem,

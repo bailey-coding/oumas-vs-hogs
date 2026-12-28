@@ -513,7 +513,58 @@ export interface PowerUp extends WeightedItem {
   label: string;
   description: string;
   target: "none" | "row" | "column";
-  use(gameSystem: GameSystem, tile: { x: number; y: number }): boolean; // false = nothing hit, don't use it up
+  use(gameSystem: GameSystem, tile: { x: number; y: number }): boolean;
+}
+
+export class GuardCat {
+  readonly row: number;
+  readonly sprite: Sprite;
+  state: "asleep" | "running" | "gone" = "asleep";
+  x = -1;
+
+  constructor(row: number) {
+    this.row = row;
+    this.sprite = new Sprite({
+      texture: loadTextures().catBox[0],
+      scale: TILE_WIDTH / 32,
+    });
+    this.sprite.y = Y_OFFSET + row * TILE_WIDTH;
+    this.reset();
+  }
+
+  reset() {
+    this.state = "asleep";
+    this.sprite.visible = true;
+    this.moveTo(-1);
+  }
+
+  wake() {
+    if (this.state === "asleep") {
+      this.state = "running";
+    }
+    return this.state === "running";
+  }
+
+  moveTo(x: number) {
+    this.x = x;
+    this.sprite.x = X_OFFSET + x * TILE_WIDTH;
+    if (x > MAX_COLUMN + 1) {
+      this.state = "gone";
+      this.sprite.visible = false;
+    }
+  }
+
+  animate(hogs: Enemy[]) {
+    const { catBox, catRun, catScan } = loadTextures();
+    let frames = catBox;
+    if (this.state === "running") {
+      frames = catRun;
+    } else if (hogs.some((hog) => hog.x < 3)) {
+      frames = catScan;
+    }
+    const next = frames.indexOf(this.sprite.texture) + 1;
+    this.sprite.texture = frames[next % frames.length];
+  }
 }
 
 export class GameSystem {
@@ -556,6 +607,7 @@ export class GameSystem {
   powerUpLabels: Text[];
   errorTTL = 0;
   statusTTL = 0;
+  guardCats: GuardCat[] = [];
 
   constructor(
     container: Container,
@@ -803,6 +855,14 @@ export class GameSystem {
       this.updateLeftText();
       this.updateLeftInWaveText();
     }
+  }
+
+  refillGuardCats() {
+    const gone = this.guardCats.filter((cat) => cat.state === "gone");
+    for (const cat of gone) {
+      cat.reset();
+    }
+    return gone.length > 0;
   }
 
   healAllCats(): boolean {
