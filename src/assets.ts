@@ -14,6 +14,7 @@ export const assets = [
   { alias: "cat", src: "assets/cat.png" },
   { alias: "hog", src: "assets/Warhog_Walk.png" },
   { alias: "hog_attack", src: "assets/Warhog_Attack.png" },
+  { alias: "tin", src: "assets/rusk_tin1.png" },
 ];
 
 interface Textures {
@@ -25,6 +26,7 @@ interface Textures {
   catRun: Texture[];
   hogAttack: Texture[];
   hogWalk: Texture[];
+  tinIdle: Texture[];
 }
 let textures: Textures;
 
@@ -62,6 +64,13 @@ export function loadTextures(): Textures {
     const catScan = loadCatFrames(21, 4);
     const catRun = loadCatFrames(9, 4);
     const catJumpOutTheBox = loadCatFrames(23, 4);
+    const sheet = Texture.from("tin");
+    const tinTextures = [];
+    const texture = new Texture({
+      source: sheet.source,
+      frame: new Rectangle(0, 0, 64, 64),
+    });
+    tinTextures.push(texture);
     textures = {
       catAttack,
       catBox,
@@ -71,6 +80,7 @@ export function loadTextures(): Textures {
       catScan,
       catRun,
       catJumpOutTheBox,
+      tinIdle: tinTextures,
     };
   }
   return textures;

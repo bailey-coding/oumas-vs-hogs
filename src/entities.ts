@@ -307,17 +307,35 @@ export class Tower extends Entity {
     const shape = new Sprite({
       texture:
         this.idleTextures[Math.floor(Math.random() * this.idleTextures.length)],
-      scale: TILE_WIDTH / 32,
+      scale: TILE_WIDTH / this.idleTextures[0].width,
     });
     shapeContainer.x = X_OFFSET + this.x * TILE_WIDTH;
     shapeContainer.y = Y_OFFSET + this.y * TILE_WIDTH;
     shapeContainer.addChild(shape);
+    const outlineText = new Text({
+      text: (this.constructor as typeof Tower).displayName,
+      style: {
+        fontFamily: "Arial",
+        fontSize: 24,
+        fill: "#000000",
+        padding: 0,
+        fontWeight: "800",
+      },
+      x: TILE_WIDTH / 2,
+      y: TILE_WIDTH * 0.2,
+      anchor: { x: 0.5, y: 0.5 },
+    });
+    outlineText.style.stroke = {
+      color: "#000000",
+      width: 3,
+    };
+    shapeContainer.addChild(outlineText);
     const text = new Text({
       text: (this.constructor as typeof Tower).displayName,
       style: {
         fontFamily: "Arial",
         fontSize: 24,
-        fill: 0xffffff,
+        fill: "#ffffff",
         padding: 0,
         fontWeight: "800",
       },
@@ -412,7 +430,7 @@ export class Tin extends Tower {
     opts.health = opts.health ?? 1_000;
     opts.projectilesPerSecond = opts.projectilesPerSecond ?? 0;
     super(opts);
-    this.idleTextures = loadTextures().catBox;
+    this.idleTextures = loadTextures().tinIdle;
   }
 }
 
@@ -424,7 +442,7 @@ export class Tin2 extends Tower {
     opts.health = opts.health ?? 2_500;
     opts.projectilesPerSecond = opts.projectilesPerSecond ?? 0;
     super(opts);
-    this.idleTextures = loadTextures().catBox;
+    this.idleTextures = loadTextures().tinIdle;
   }
 }
 
