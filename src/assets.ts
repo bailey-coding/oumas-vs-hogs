@@ -30,75 +30,38 @@ let textures: Textures;
 
 export function loadTextures(): Textures {
   if (!textures) {
-    const sheet = Texture.from("hog");
-    const xOffset = 12;
-    const yOffset = 24;
-    const hogWalk = [];
-    for (let i = 0; i < 4; i++) {
-      const texture = new Texture({
-        source: sheet.source,
-        frame: new Rectangle(i * 64 + xOffset, 64 + yOffset, 32, 32),
-      });
-      hogWalk.push(texture);
+    function loadHogFrames(sheetName: string, count: number) {
+      const sheet = Texture.from(sheetName);
+      const textures = [];
+      for (let i = 0; i < count; i++) {
+        const texture = new Texture({
+          source: sheet.source,
+          frame: new Rectangle(i * 64 + 12, 64 + 24, 32, 32),
+        });
+        textures.push(texture);
+      }
+      return textures;
     }
-    const hogAttack = [];
-    const attackSheet = Texture.from("hog_attack");
-    for (let i = 0; i < 5; i++) {
-      const texture = new Texture({
-        source: attackSheet.source,
-        frame: new Rectangle(i * 64 + xOffset, 64 + yOffset, 32, 32),
-      });
-      hogAttack.push(texture);
+    const hogWalk = loadHogFrames("hog", 4);
+    const hogAttack = loadHogFrames("hog_attack", 5);
+    function loadCatFrames(row: number, count: number) {
+      const sheet = Texture.from("cat");
+      const textures = [];
+      for (let i = 0; i < count; i++) {
+        const texture = new Texture({
+          source: sheet.source,
+          frame: new Rectangle(i + i * 32, 32 * row, 32, 32),
+        });
+        textures.push(texture);
+      }
+      return textures;
     }
-    const catSheet = Texture.from("cat");
-    const catAttack = [];
-    for (let i = 0; i < 5; i++) {
-      const catTexture = new Texture({
-        source: catSheet.source,
-        frame: new Rectangle(i + i * 32, 32 * 15, 32, 32),
-      });
-      catAttack.push(catTexture);
-    }
-    const catBox = [];
-    for (let i = 0; i < 5; i++) {
-      const catTexture = new Texture({
-        source: catSheet.source,
-        frame: new Rectangle(i + i * 32, 32 * 18, 32, 32),
-      });
-      catBox.push(catTexture);
-    }
-    const catIdle = [];
-    for (let i = 0; i < 4; i++) {
-      const catTexture = new Texture({
-        source: catSheet.source,
-        frame: new Rectangle(i + i * 32, 32 * 6, 32, 32),
-      });
-      catIdle.push(catTexture);
-    }
-    const catScan = [];
-    for (let i = 0; i < 4; i++) {
-      const catTexture = new Texture({
-        source: catSheet.source,
-        frame: new Rectangle(i + i * 32, 32 * 21, 32, 32),
-      });
-      catScan.push(catTexture);
-    }
-    const catRun = [];
-    for (let i = 0; i < 4; i++) {
-      const catTexture = new Texture({
-        source: catSheet.source,
-        frame: new Rectangle(i + i * 32, 32 * 9, 32, 32),
-      });
-      catRun.push(catTexture);
-    }
-    const catJumpOutTheBox = [];
-    for (let i = 0; i < 4; i++) {
-      const catTexture = new Texture({
-        source: catSheet.source,
-        frame: new Rectangle(i + i * 32, 32 * 23, 32, 32),
-      });
-      catJumpOutTheBox.push(catTexture);
-    }
+    const catAttack = loadCatFrames(15, 5);
+    const catBox = loadCatFrames(18, 5);
+    const catIdle = loadCatFrames(6, 4);
+    const catScan = loadCatFrames(21, 4);
+    const catRun = loadCatFrames(9, 4);
+    const catJumpOutTheBox = loadCatFrames(23, 4);
     textures = {
       catAttack,
       catBox,
