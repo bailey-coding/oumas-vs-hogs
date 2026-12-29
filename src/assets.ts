@@ -68,7 +68,7 @@ export function loadTextures(): Textures {
     const tinTextures = [];
     const texture = new Texture({
       source: sheet.source,
-      frame: new Rectangle(0, 0, 64, 64),
+      frame: new Rectangle(0, 0, 32, 32),
     });
     tinTextures.push(texture);
     textures = {

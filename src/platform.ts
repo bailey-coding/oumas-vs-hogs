@@ -37,7 +37,7 @@ function save(key: string, value: string) {
 }
 
 export function loadHighScore(): number {
-  return parseInt(load(HIGH_SCORE_KEY, "0"), 10);
+  return parseInt(load(HIGH_SCORE_KEY, "0"), 10) || 0;
 }
 
 export function saveHighScore(score: number) {

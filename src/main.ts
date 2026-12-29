@@ -231,7 +231,7 @@ const filter = new CartoonTextFilter({
 const player = new Player({ x: -1, y: -1, money: 1_000 });
 let started = false;
 const resume = () => {
-  if (gameOver) {
+  if (gameSystem.gameOver) {
     window.location.reload();
     return;
   }
@@ -245,7 +245,7 @@ const resume = () => {
   }
   started = true;
   menu.setPlayLabel("Resume");
-  if (!gameOver) {
+  if (!gameSystem.gameOver) {
     ticker.start();
     selectSpeedButton(buttonBeforePause);
   }
@@ -351,12 +351,11 @@ function updateHogsLeft() {
 menu.setHighScore(loadHighScore());
 
 let projectiles: Projectile[] = [];
-let gameOver = false;
 function setGameOver() {
-  if (gameOver) {
+  if (gameSystem.gameOver) {
     return;
   }
-  gameOver = true;
+  gameSystem.gameOver = true;
   const reached = `level ${gameSystem.level}, wave ${gameSystem.wave}`;
   gameSystem.updateStatusText(`Game over on ${reached}!`);
   gameSystem.statusTTL = Infinity;
@@ -662,7 +661,7 @@ function setPendingPowerUp(powerUp: PowerUp | undefined) {
 aimLayer.on("pointerdown", (event) => {
   const powerUp = pendingPowerUp;
   setPendingPowerUp(undefined);
-  if (powerUp === undefined || gameOver) {
+  if (powerUp === undefined || gameSystem.gameOver) {
     return;
   }
   const point = aimLayer.toLocal(event.global);
@@ -724,7 +723,7 @@ for (let index = 0; index < speeds.length; index++) {
     selectSpeedButton(shape);
   }
   shapeContainer.on("pointerdown", (_event) => {
-    if (gameOver) {
+    if (gameSystem.gameOver) {
       return;
     }
     if (speed == 0) {
@@ -884,7 +883,7 @@ ticker.add(
     gameSystem.update(t);
     spawnProjectiles(t);
     moveHogs(t);
-    if (gameOver) {
+    if (gameSystem.gameOver) {
       return;
     }
     moveGuardCats(t);

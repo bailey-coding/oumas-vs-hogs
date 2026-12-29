@@ -1,5 +1,6 @@
 import {
   Color,
+  type ColorSource,
   Filter,
   type FilterOptions,
   GlProgram,
@@ -20,6 +21,9 @@ const defaultOptions = {
 
 interface CartoonTextFilterOptions extends FilterOptions {
   thickness?: number;
+  borderColor?: ColorSource;
+  topColor?: ColorSource;
+  bottomColor?: ColorSource;
 }
 
 /**

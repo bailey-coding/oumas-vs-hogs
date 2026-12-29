@@ -312,24 +312,6 @@ export class Tower extends Entity {
     shapeContainer.x = X_OFFSET + this.x * TILE_WIDTH;
     shapeContainer.y = Y_OFFSET + this.y * TILE_WIDTH;
     shapeContainer.addChild(shape);
-    const outlineText = new Text({
-      text: (this.constructor as typeof Tower).displayName,
-      style: {
-        fontFamily: "Arial",
-        fontSize: 24,
-        fill: "#000000",
-        padding: 0,
-        fontWeight: "800",
-      },
-      x: TILE_WIDTH / 2,
-      y: TILE_WIDTH * 0.2,
-      anchor: { x: 0.5, y: 0.5 },
-    });
-    outlineText.style.stroke = {
-      color: "#000000",
-      width: 3,
-    };
-    shapeContainer.addChild(outlineText);
     const text = new Text({
       text: (this.constructor as typeof Tower).displayName,
       style: {
@@ -343,6 +325,10 @@ export class Tower extends Entity {
       y: TILE_WIDTH * 0.2,
       anchor: { x: 0.5, y: 0.5 },
     });
+    text.style.stroke = {
+      color: "#000000",
+      width: 3,
+    };
     shapeContainer.addChild(text);
     const xText = new Text({
       text: "❌",
