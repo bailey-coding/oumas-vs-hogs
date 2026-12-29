@@ -1,4 +1,4 @@
-import "@pixi/layout";
+// import "@pixi/layout";
 import "@pixi/sound";
 import {
   Application,
@@ -18,17 +18,15 @@ import {
 import { assets, greenGlowFilter } from "./assets.ts";
 import { CartoonTextFilter } from "./CartoonTextFilter.ts";
 import {
-  DEBUG,
-  HOG_COUNT_GROWTH,
   MAX_COLUMN,
   MAX_ROW,
-  REWARD_GROWTH,
   TILE_WIDTH,
   X_OFFSET,
   Y_OFFSET,
   colors,
   powerUps,
 } from "./constants.ts";
+import { loadDebug } from "./debug.ts";
 import type { Coupon, Enemy, PowerUp, Tower } from "./entities.ts";
 import {
   GameSystem,
@@ -38,7 +36,6 @@ import {
   Projectile,
   Renderer,
   Tower1,
-  Tower4,
   UI,
   pickWeighted,
   purchasable,
@@ -74,11 +71,11 @@ await app.init({
 
 document.getElementById("pixi-container")!.appendChild(app.canvas);
 
-app.stage.layout = {
-  width: app.screen.width,
-  height: app.screen.height,
-  justifyContent: "center",
-};
+// app.stage.layout = {
+//   width: app.screen.width,
+//   height: app.screen.height,
+//   justifyContent: "center",
+// };
 const container = new Container({
   x: 0,
   y: TILE_WIDTH * 2.5,
@@ -351,50 +348,6 @@ function updateHogsLeft() {
   gameSystem.markHUDDirty();
 }
 
-function buildTower(player: Player, tower: typeof Tower, x: number, y: number) {
-  if (gameOver) {
-    return;
-  }
-  if (x >= MAX_COLUMN - 1 || y >= MAX_ROW || x < 0 || y < 0) {
-    gameSystem.logError(`Tower out of bounds: ${x},${y}`);
-    return;
-  }
-  const cost = gameSystem.priceOf(tower);
-  if (
-    gameSystem.towersPerRow[y] !== undefined &&
-    gameSystem.towersPerRow[y][x] !== undefined
-  ) {
-    gameSystem.logError(`Tower already exists at position ${x}, ${y}`);
-    return;
-  }
-  if (player.money - cost < 0) {
-    gameSystem.logError(
-      `Player can't afford tower. R ${cost} > R ${player.money}`,
-    );
-    return;
-  }
-  const t = new tower({ x, y, cost });
-  player.money -= cost;
-  gameSystem.markHUDDirty();
-  container.addChild(t.render());
-  gameSystem.towersPerRow[y] = gameSystem.towersPerRow[y] || {};
-  gameSystem.towersPerRow[y][x] = t;
-  t.graphic!.eventMode = "static";
-  t.graphic!.on("pointerover", (_event) => {
-    t.xText!.visible = true;
-  });
-  t.graphic!.on("pointerout", (_event) => {
-    t.xText!.visible = false;
-  });
-  t.xText!.eventMode = "static";
-  t.xText!.on("pointerdown", (_event) => {
-    delete gameSystem.towersPerRow[t.y][t.x];
-    t.graphic?.destroy({ children: true, context: true });
-    player.money += Math.floor(t.costValue / 2);
-    gameSystem.markHUDDirty();
-  });
-}
-
 menu.setHighScore(loadHighScore());
 
 let projectiles: Projectile[] = [];
@@ -410,7 +363,7 @@ function setGameOver() {
   menu.setSubtitle(`You reached ${reached}!`);
   menu.setPlayLabel("Play again?");
   const highscore = loadHighScore();
-  if (gameSystem.hogsDefeated > highscore && !cheats) {
+  if (gameSystem.hogsDefeated > highscore && !gameSystem.cheats) {
     saveHighScore(gameSystem.hogsDefeated);
     menu.setHighScore(gameSystem.hogsDefeated, true);
   }
@@ -657,7 +610,7 @@ for (let i = 0; i < (MAX_COLUMN + 1) * MAX_ROW; i++) {
   shapeContainer.eventMode = "static";
   shapeContainer.on("pointerdown", (_event) => {
     // console.log(`Clicked tile (${x}, ${y})`);
-    buildTower(player, selectedPurchase, x, y);
+    gameSystem.buildTower(selectedPurchase, x, y);
   });
   container.addChild(shapeContainer);
 }
@@ -924,73 +877,7 @@ gameSystem.updateWaveText();
 gameSystem.markHUDDirty();
 updateHogsLeft();
 
-const queryParams = new URLSearchParams(window.location.search);
-const dynamicConfig = {
-  debug: queryParams.get("debug")?.toLowerCase() === "true",
-  levelOverride: parseInt(queryParams.get("level") ?? "", 10),
-  moneyOverride: parseInt(queryParams.get("money") ?? "", 10),
-};
-
-let cheats = false;
-console.table(dynamicConfig);
-if (dynamicConfig.levelOverride) {
-  cheats = true;
-  for (let i = 1; i < dynamicConfig.levelOverride; i++) {
-    gameSystem.level = i;
-    const hogs = Math.floor(30 * gameSystem.growth(HOG_COUNT_GROWTH));
-    const growth = gameSystem.growth(REWARD_GROWTH);
-    player.money +=
-      (hogs - 1) * Math.round(25 * growth) + Math.round(500 * growth);
-  }
-  gameSystem.level = dynamicConfig.levelOverride;
-  gameSystem.updateLevelText();
-  gameSystem.updateHogsLeft();
-  gameSystem.markHUDDirty();
-  gameSystem.reset();
-}
-
-if (dynamicConfig.moneyOverride) {
-  cheats = true;
-  player.money = dynamicConfig.moneyOverride;
-  gameSystem.markHUDDirty();
-}
-
-if (DEBUG || dynamicConfig.debug) {
-  cheats = true;
-  for (let i = 0; i < powerUps.length; i++) {
-    gameSystem.powerups[powerUps[i].id] =
-      powerUps[i].weight > 0 ? Math.floor(Math.random() * 10) : 0;
-  }
-  gameSystem.updatePowerUpTotals();
-  player.money = Math.max(player.money, Tower4.cost * 5);
-  gameSystem.markHUDDirty();
-  buildTower(player, Tower4, 0, 0);
-  buildTower(player, Tower4, 0, 1);
-  buildTower(player, Tower4, 0, 2);
-  buildTower(player, Tower4, 0, 3);
-  buildTower(player, Tower4, 0, 4);
-  // buildTower(player, Tower1, 1, 0);
-  // buildTower(player, Tower1, 1, 1);
-  // buildTower(player, Tower1, 1, 2);
-  // buildTower(player, Tower1, 1, 3);
-  // buildTower(player, Tower1, 1, 4);
-  // Old Debugging towers
-  // buildTower(player, Tower1, 0, 0);
-  // buildTower(player, Tower1, 1, 0);
-  // buildTower(player, Tower1, 0, 1);
-  // buildTower(player, Tower2, 0, 2);
-  // buildTower(player, Tower3, 0, 3);
-  // buildTower(player, Tower1, 0, 4);
-  // buildTower(player, Tower1, 5, 4);
-  // buildTower(player, Tower3, 1, 1);
-  // buildTower(player, Tower3, 1, 4);
-  // Relevant debugging towers, if we bump max columns + rows again
-  // buildTower(player, Tower1, 12, 4);
-  // buildTower(player, Tower3, 0, 5);
-  // buildTower(player, Tower3, 1, 5);
-  // buildTower(player, Tower3, 0, 6);
-  // buildTower(player, Tower3, 1, 6);
-}
+loadDebug(gameSystem);
 
 ticker.add(
   (t: Ticker) => {

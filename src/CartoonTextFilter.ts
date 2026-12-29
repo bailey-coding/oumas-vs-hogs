@@ -1,4 +1,11 @@
-import { Color, Filter, GlProgram, GpuProgram, UniformGroup } from "pixi.js";
+import {
+  Color,
+  Filter,
+  type FilterOptions,
+  GlProgram,
+  GpuProgram,
+  UniformGroup,
+} from "pixi.js";
 
 import fragment from "./cartoonText.frag?raw";
 import vertex from "./cartoonText.vert?raw";
@@ -10,6 +17,10 @@ const defaultOptions = {
   topColor: "#40a02b",
   bottomColor: "#2c751c",
 };
+
+interface CartoonTextFilterOptions extends FilterOptions {
+  thickness?: number;
+}
 
 /**
  * CartoonTextFilter creates a cartoon-style text effect with outlines, shadows, and gradients.
@@ -27,7 +38,7 @@ const defaultOptions = {
  * ```
  */
 export class CartoonTextFilter extends Filter {
-  constructor(options: object) {
+  constructor(options: CartoonTextFilterOptions) {
     const { thickness, borderColor, topColor, bottomColor } = {
       ...defaultOptions,
       ...options,

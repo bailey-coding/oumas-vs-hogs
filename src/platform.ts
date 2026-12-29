@@ -20,18 +20,26 @@ export function gameReady(_app: Application) {}
 
 const HIGH_SCORE_KEY = "oumas-vs-hogs:high-score";
 
-export function loadHighScore(): number {
+function load(key: string, fallback: string) {
   try {
-    return parseInt(localStorage.getItem(HIGH_SCORE_KEY) ?? "", 10) || 0;
+    return localStorage.getItem(key) ?? fallback;
   } catch {
-    return 0;
+    return fallback;
   }
 }
 
-export function saveHighScore(score: number) {
+function save(key: string, value: string) {
   try {
-    localStorage.setItem(HIGH_SCORE_KEY, score.toString());
+    localStorage.setItem(key, value);
   } catch (error) {
-    console.warn("Couldn't save the high score", error);
+    console.warn(`Couldn't save ${key}`, error);
   }
+}
+
+export function loadHighScore(): number {
+  return parseInt(load(HIGH_SCORE_KEY, "0"), 10);
+}
+
+export function saveHighScore(score: number) {
+  return save(HIGH_SCORE_KEY, score.toString());
 }

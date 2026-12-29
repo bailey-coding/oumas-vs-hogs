@@ -610,6 +610,8 @@ export class GameSystem {
   errorTTL = 0;
   statusTTL = 0;
   guardCats: GuardCat[] = [];
+  cheats = false;
+  gameOver = false;
 
   constructor(
     container: Container,
@@ -810,6 +812,50 @@ export class GameSystem {
 
   markHUDDirty() {
     this.HUDDirty = true;
+  }
+
+  buildTower(tower: typeof Tower, x: number, y: number) {
+    if (this.gameOver) {
+      return;
+    }
+    if (x >= MAX_COLUMN - 1 || y >= MAX_ROW || x < 0 || y < 0) {
+      this.logError(`Tower out of bounds: ${x},${y}`);
+      return;
+    }
+    const cost = this.priceOf(tower);
+    if (
+      this.towersPerRow[y] !== undefined &&
+      this.towersPerRow[y][x] !== undefined
+    ) {
+      this.logError(`Tower already exists at position ${x}, ${y}`);
+      return;
+    }
+    if (this.player.money - cost < 0) {
+      this.logError(
+        `Player can't afford tower. R ${cost} > R ${this.player.money}`,
+      );
+      return;
+    }
+    const t = new tower({ x, y, cost });
+    this.player.money -= cost;
+    this.markHUDDirty();
+    this.container.addChild(t.render());
+    this.towersPerRow[y] = this.towersPerRow[y] || {};
+    this.towersPerRow[y][x] = t;
+    t.graphic!.eventMode = "static";
+    t.graphic!.on("pointerover", (_event) => {
+      t.xText!.visible = true;
+    });
+    t.graphic!.on("pointerout", (_event) => {
+      t.xText!.visible = false;
+    });
+    t.xText!.eventMode = "static";
+    t.xText!.on("pointerdown", (_event) => {
+      delete this.towersPerRow[t.y][t.x];
+      t.graphic?.destroy({ children: true, context: true });
+      this.player.money += Math.floor(t.costValue / 2);
+      this.markHUDDirty();
+    });
   }
 
   flushHUD() {
