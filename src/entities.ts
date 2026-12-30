@@ -672,8 +672,8 @@ export class HUD extends Container {
   statusTTL = 0;
 
   constructor(
-    parentContainerHeight: number,
     parentContainerWidth: number,
+    parentContainerHeight: number,
     filter: Filter,
     options?: ContainerOptions,
   ) {
@@ -955,7 +955,7 @@ export class GameSystem {
       eventMode: "none",
     });
     this.parentContainer.addChild(this.effects);
-    this.hud = new HUD(parentContainer.height, parentContainer.width, filter);
+    this.hud = new HUD(parentContainer.width, parentContainer.height, filter);
     this.filter = filter;
     this.player = player;
     this.ticker = ticker;

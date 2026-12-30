@@ -800,7 +800,7 @@ ticker.add(gameSystem.hud.updateStatusTTL, gameSystem.hud, UPDATE_PRIORITY.LOW);
 
 ticker.add(
   (t) => {
-    gameSystem.effects.update(gameSystem["hogsPerRow"], t);
+    gameSystem.effects.update(gameSystem.hogsPerRow, t);
   },
   undefined,
   UPDATE_PRIORITY.LOW,
