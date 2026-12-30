@@ -28,13 +28,8 @@ import {
 } from "./constants.ts";
 import { loadDebug } from "./debug.ts";
 import type { Coupon, PowerUp } from "./entities.ts";
-import {
-  GameSystem,
-  GuardCat,
-  Tower1,
-  pickWeighted,
-  purchasable,
-} from "./entities.ts";
+import { GuardCat, Tower1, pickWeighted, purchasable } from "./entities.ts";
+import { GameSystem } from "./entities/game-system.ts";
 import {
   gameReady,
   initPlatform,

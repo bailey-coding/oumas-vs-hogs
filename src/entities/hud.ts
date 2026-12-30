@@ -3,7 +3,7 @@ import { Text, Container } from "pixi.js";
 
 import { CartoonTextFilter } from "../CartoonTextFilter";
 import { TILE_WIDTH, X_OFFSET } from "../constants";
-import type { GameSystem } from "../entities";
+import type { GameSystem } from "./game-system";
 
 export class HUD extends Container {
   statusText: Text;

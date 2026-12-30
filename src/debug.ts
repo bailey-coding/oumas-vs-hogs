@@ -1,5 +1,6 @@
 import { DEBUG, HOG_COUNT_GROWTH, REWARD_GROWTH, powerUps } from "./constants";
-import { Tower4, type GameSystem } from "./entities";
+import { Tower4 } from "./entities";
+import type { GameSystem } from "./entities/game-system";
 
 export function loadDebug(gameSystem: GameSystem) {
   const queryParams = new URLSearchParams(window.location.search);

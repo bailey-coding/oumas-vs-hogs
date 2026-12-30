@@ -3,7 +3,8 @@ import { BitmapText, Container, Graphics, Ticker } from "pixi.js";
 
 import { loadFonts } from "../assets";
 import { TILE_WIDTH } from "../constants";
-import type { Board, Enemy } from "../entities";
+import type { Enemy } from "../entities";
+import type { Board } from "./board";
 
 const DAMAGE_DRIFT: [number, number][] = [
   [-0.32, -0.16],
