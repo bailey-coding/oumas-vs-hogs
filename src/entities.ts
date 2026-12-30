@@ -16,8 +16,8 @@ import {
   X_OFFSET,
   Y_OFFSET,
 } from "./constants";
-import { Effects } from "./entitites/effects";
-import { HUD } from "./entitites/hud";
+import { Effects } from "./entities/effects";
+import { HUD } from "./entities/hud";
 import type {
   BingoNightScene,
   CouponScene,
