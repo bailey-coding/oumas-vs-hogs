@@ -91,7 +91,7 @@ export const powerUps: PowerUp[] = [
               Math.hypot(b.x - from.x, b.y - from.y),
           )[0];
       }
-      gameSystem.drawBolt(hit);
+      gameSystem.effects.drawBolt(hit);
       for (const h of hit) {
         if (h.health <= 0) {
           gameSystem.onHogKilled(h);
