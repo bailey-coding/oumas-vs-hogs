@@ -20,7 +20,7 @@ export function loadDebug(gameSystem: GameSystem) {
         (hogs - 1) * Math.round(25 * growth) + Math.round(500 * growth);
     }
     gameSystem.level = dynamicConfig.levelOverride;
-    gameSystem.updateHogsLeft();
+    gameSystem.spawner.updateHogsLeft();
     gameSystem.reset();
   }
 

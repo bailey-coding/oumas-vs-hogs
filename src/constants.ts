@@ -55,7 +55,10 @@ export const powerUps: PowerUp[] = [
     target: "row",
     weight: 5,
     use: (gameSystem, tile) =>
-      gameSystem.doShareDamage(gameSystem.board.hogsPerRow[tile.y] ?? [], 0.4),
+      gameSystem.combat.doShareDamage(
+        gameSystem.board.hogsPerRow[tile.y] ?? [],
+        0.4,
+      ),
   },
   {
     id: "lightning",
@@ -107,7 +110,7 @@ export const powerUps: PowerUp[] = [
     target: "column",
     weight: 5,
     use: (gameSystem, tile) =>
-      gameSystem.doShareDamage(
+      gameSystem.combat.doShareDamage(
         Object.values(gameSystem.board.hogsPerRow)
           .flat()
           .filter((hog) => hog.x < tile.x + 1 && hog.x + 1 > tile.x),

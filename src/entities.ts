@@ -18,6 +18,7 @@ import {
 } from "./constants";
 import { Effects } from "./entities/effects";
 import { HUD } from "./entities/hud";
+import { loadHighScore, saveHighScore } from "./platform";
 import type {
   BingoNightScene,
   CouponScene,
@@ -492,7 +493,6 @@ export class GuardCat {
   readonly sprite: Sprite;
   state: "asleep" | "running" | "gone" = "asleep";
   x = -1;
-
   constructor(row: number) {
     this.row = row;
     this.sprite = new Sprite({
@@ -502,20 +502,17 @@ export class GuardCat {
     this.sprite.y = Y_OFFSET + row * TILE_WIDTH;
     this.reset();
   }
-
   reset() {
     this.state = "asleep";
     this.sprite.visible = true;
     this.moveTo(-1);
   }
-
   wake() {
     if (this.state === "asleep") {
       this.state = "running";
     }
     return this.state === "running";
   }
-
   moveTo(x: number) {
     this.x = x;
     this.sprite.x = X_OFFSET + x * TILE_WIDTH;
@@ -524,7 +521,6 @@ export class GuardCat {
       this.sprite.visible = false;
     }
   }
-
   animate(hogs: Enemy[]) {
     const { catBox, catRun, catScan } = loadTextures();
     let frames = catBox;
@@ -567,7 +563,7 @@ export class LevelFlow {
     }
     game.hud.logStatus(`Level ${game.level} Wave ${game.wave} Starting!`);
     this.spawner.timeToNextSpawn = 10_000;
-    game.updateHogsLeft();
+    game.spawner.updateHogsLeft();
   }
 }
 
@@ -576,6 +572,7 @@ export class Board {
   hogsPerRow: { [k: number]: Hog[] } = {};
   towersPerRow: { [k: number]: { [k: number]: Tower } } = {};
   guardCats: GuardCat[] = [];
+  projectiles: Projectile[] = [];
   constructor(gameSystem: GameSystem) {
     this.gameSystem = gameSystem;
   }
@@ -653,6 +650,155 @@ export class Board {
   hogsAlive(): number {
     return Object.values(this.hogsPerRow).reduce((n, row) => n + row.length, 0);
   }
+  moveHogs(t: Ticker) {
+    const game = this.gameSystem;
+    if (game.modifiers.hogFreezeMs > 0) {
+      game.modifiers.hogFreezeMs -= t.deltaMS;
+      return;
+    }
+    const time2 = t.deltaMS * 0.1;
+    for (const [yRaw, hogs] of Object.entries(game.board.hogsPerRow)) {
+      let y = yRaw as unknown as number;
+      let newHogs = [];
+      for (let i = 0; i < hogs.length; i++) {
+        if (!hogs[i].graphic) {
+          console.log(`Missing hog graphic: ${hogs[i]}`);
+          continue;
+        }
+        const hog = hogs[i];
+        hog.prevGraphicX = hog.graphic!.x;
+
+        let blocked = false;
+        for (const [towerXRaw, tower] of Object.entries(
+          game.board.towersPerRow[hogs[i].y] || {},
+        )) {
+          const towerX = towerXRaw as unknown as number;
+          if (hog.x >= tower.x && hog.x <= tower.x + 1) {
+            blocked = true;
+            hog.attackTimerMs -= t.deltaMS;
+            while (hog.attackTimerMs <= 0 && tower.health > 0) {
+              tower.takeDamage(hog.damage);
+              hog.attackTimerMs += hog.attackCooldownMs;
+            }
+            if (tower.health <= 0) {
+              tower.graphic?.destroy({ children: true, context: true });
+              delete game.board.towersPerRow[hogs[i].y][towerX];
+            }
+            break;
+          }
+        }
+
+        if (!blocked) {
+          const prevX = hog.x;
+          let nextX =
+            prevX - (time2 * game.modifiers.hogSpeed * hog.speed) / TILE_WIDTH;
+          // A big step (slow frame at 8x) can jump a whole tower. Stop at the
+          // right edge of the first tower this step would pass.
+          let wall: Tower | undefined;
+          for (const tower of Object.values(
+            game.board.towersPerRow[hog.y] || {},
+          )) {
+            if (
+              prevX >= tower.x &&
+              nextX <= tower.x + 1 &&
+              (wall === undefined || tower.x > wall.x)
+            ) {
+              wall = tower;
+            }
+          }
+          if (wall !== undefined) {
+            nextX = wall.x + 1;
+          }
+          hog.x = nextX;
+          hog.graphic!.x = X_OFFSET + nextX * TILE_WIDTH;
+          hog.attackTimerMs = 0;
+        }
+        if (hog.x < 0 && !game.board.guardCats[hog.y].wake()) {
+          game.setGameOver();
+        } else {
+          newHogs.push(hogs[i]);
+        }
+      }
+      game.board.hogsPerRow[y] = newHogs;
+    }
+  }
+  moveGuardCats(t: Ticker) {
+    for (const cat of this.gameSystem.board.guardCats) {
+      if (cat.state !== "running") {
+        continue;
+      }
+      cat.moveTo(cat.x + t.deltaMS * 0.01);
+      const hogs = this.gameSystem.board.hogsPerRow[cat.row] ?? [];
+      for (const hog of hogs.filter((h) => h.x <= cat.x)) {
+        this.gameSystem.combat.killHog(hog);
+      }
+    }
+  }
+  moveProjectiles(t: Ticker) {
+    const time = t.deltaMS * 0.08;
+    let newProjectiles = [];
+    for (let i = 0; i < this.projectiles.length; i++) {
+      const graphic = this.projectiles[i].graphic;
+      const prevX = graphic.x;
+      graphic.x += time * (TILE_WIDTH / 16);
+      graphic.rotation += 0.01 * t.deltaMS;
+
+      // The hog this ball reaches first: the leftmost one its path overlaps.
+      // A hog's span includes this frame's step, so fast hogs can't slip past.
+      let target: Enemy | undefined;
+      for (const hog of this.gameSystem.board.hogsPerRow[
+        this.projectiles[i].y
+      ] || []) {
+        const left = hog.graphic!.x;
+        const right = Math.max(left, hog.prevGraphicX) + hog.graphic!.width;
+        if (
+          graphic.x >= left &&
+          prevX <= right &&
+          (target === undefined || left < target.graphic!.x)
+        ) {
+          target = hog;
+        }
+      }
+      if (target !== undefined) {
+        this.gameSystem.combat.doDamage(target, this.projectiles[i].damage);
+        graphic.destroy();
+        continue;
+      }
+
+      if (
+        this.projectiles[i].graphic.x >=
+        X_OFFSET + (MAX_COLUMN + 1) * TILE_WIDTH
+      ) {
+        this.projectiles[i].graphic.destroy();
+      } else {
+        newProjectiles.push(this.projectiles[i]);
+      }
+    }
+    this.projectiles = newProjectiles;
+  }
+  spawnProjectiles(t: Ticker) {
+    for (const [yRaw, towers] of Object.entries(
+      this.gameSystem.board.towersPerRow,
+    )) {
+      const y = yRaw as unknown as number;
+      for (const tower of Object.values(towers)) {
+        const hasTarget = (this.gameSystem.board.hogsPerRow[y] || []).some(
+          (hog) => hog.x >= tower.x,
+        );
+        const shots = tower.shotsDue(t.deltaMS, hasTarget);
+        for (let s = 0; s < shots; s++) {
+          const p = new Projectile({
+            x: tower.x,
+            y: tower.y,
+            damage: tower.projectileDamage,
+            size: tower.projectileSize,
+          });
+          this.gameSystem.container.addChild(p.render());
+          this.projectiles.push(p);
+        }
+      }
+    }
+  }
 }
 
 class Combat {
@@ -673,6 +819,20 @@ class Combat {
     this.effects.showDamage(hog);
     this.effects.showReward(hog, reward);
     this.board.removeHog(hog);
+  }
+  doDamage(target: Enemy, damage: number) {
+    target.takeDamage(damage);
+    if (target.health <= 0) {
+      this.killHog(target);
+    }
+  }
+  doShareDamage(hogs: Enemy[], share: number) {
+    const targets = [...hogs];
+    for (const hog of targets) {
+      const damage = hog.healthMax * share * hog.powerUpDamageScale;
+      this.doDamage(hog, Math.round(damage));
+    }
+    return targets.length > 0;
   }
 }
 
@@ -721,6 +881,19 @@ class Spawner {
         1_000,
         3_000 / this.gameSystem.growth(PACE_GROWTH),
       );
+    }
+  }
+  updateHogsLeft() {
+    let totalHogsInLevel = Math.floor(
+      30 * this.gameSystem.growth(HOG_COUNT_GROWTH),
+    );
+    if (this.gameSystem.wave == 1) {
+      this.hogsLeftInLevel = totalHogsInLevel;
+      this.hogsLeftInWave = Math.floor(totalHogsInLevel * (0.4 / 2.2));
+    } else if (this.gameSystem.wave == 2) {
+      this.hogsLeftInWave = Math.floor(totalHogsInLevel * (0.7 / 2.2));
+    } else {
+      this.hogsLeftInWave = this.hogsLeftInLevel;
     }
   }
   spawnHog(row: number, h?: typeof Enemy) {
@@ -776,7 +949,6 @@ export class GameSystem {
   spawner: Spawner;
   combat: Combat;
   levelFlow: LevelFlow;
-
   constructor(
     container: Container,
     parentContainer: Container,
@@ -813,79 +985,55 @@ export class GameSystem {
     this.combat = new Combat(this, this.board, this.effects);
     this.levelFlow = new LevelFlow(this, this.spawner, this.board);
   }
-
   growth(rate: number) {
     return Math.pow(rate, this.level - 1);
   }
-
   update(ticker: Ticker) {
     this.spawner.update(ticker);
   }
-
   reset() {
     this.discount = 0;
     this.modifiers.hogSpeed = 1;
     this.modifiers.hogFreezeMs = 0;
   }
-
-  updateHogsLeft() {
-    let totalHogsInLevel = Math.floor(30 * this.growth(HOG_COUNT_GROWTH));
-    if (this.wave == 1) {
-      this.spawner.hogsLeftInLevel = totalHogsInLevel;
-      this.spawner.hogsLeftInWave = Math.floor(totalHogsInLevel * (0.4 / 2.2));
-    } else if (this.wave == 2) {
-      this.spawner.hogsLeftInWave = Math.floor(totalHogsInLevel * (0.7 / 2.2));
-    } else {
-      this.spawner.hogsLeftInWave = this.spawner.hogsLeftInLevel;
-    }
-  }
-
-  doDamage(target: Enemy, damage: number) {
-    target.takeDamage(damage);
-    if (target.health <= 0) {
-      this.combat.killHog(target);
-    }
-  }
-
-  doShareDamage(hogs: Enemy[], share: number) {
-    const targets = [...hogs];
-    for (const hog of targets) {
-      const damage = hog.healthMax * share * hog.powerUpDamageScale;
-      this.doDamage(hog, Math.round(damage));
-    }
-    return targets.length > 0;
-  }
-
   priceOf(tower: typeof Tower) {
     return Math.round(tower.cost * (1 - this.discount));
   }
-
   updateTowerPrices() {
     for (let i = 0; i < purchasable.length; i++) {
       this.purchasablePriceLabels[i].text = `R ${this.priceOf(purchasable[i])}`;
     }
   }
-
   updatePowerUpTotals() {
     for (let i = 0; i < powerUps.length; i++) {
       let count = this.powerups[powerUps[i].id] ?? 0;
       this.powerUpLabels[i].text = `${count} use${count == 1 ? "" : "s"}`;
     }
   }
-}
-
-export class Physics {
-  readonly gameSystem: GameSystem;
-  constructor(gameSystem: GameSystem) {
-    this.gameSystem = gameSystem;
+  setGameOver() {
+    if (this.gameOver) {
+      return;
+    }
+    this.gameOver = true;
+    const reached = `level ${this.level}, wave ${this.wave}`;
+    this.hud.updateStatusText(`Game over on ${reached}!`, Infinity);
+    this.menu.setSubtitle(`You reached ${reached}!`);
+    this.menu.setPlayLabel("Play again?");
+    const highscore = loadHighScore();
+    if (this.hogsDefeated > highscore && !this.cheats) {
+      saveHighScore(this.hogsDefeated);
+      this.menu.setHighScore(this.hogsDefeated, true);
+    }
+    this.ticker.stop();
+    this.menu.show();
+    console.table({
+      level: this.level,
+      wave: this.wave,
+      hogsDefeated: this.hogsDefeated,
+      moneyLeft: this.money,
+      cats: Object.values(this.board.towersPerRow).flatMap((r) =>
+        Object.values(r),
+      ).length,
+    });
   }
-  update() {}
-}
-
-export class Renderer {
-  readonly gameSystem: GameSystem;
-  constructor(gameSystem: GameSystem) {
-    this.gameSystem = gameSystem;
-  }
-  update() {}
 }
