@@ -519,8 +519,6 @@ function moveProjectiles(t: Ticker) {
   projectiles = newProjectiles;
 }
 
-parentContainer.addChild(gameSystem.hud);
-
 const leftBGShapeContainer = new Container();
 const grassSheet = Texture.from("basic_tiles");
 const grassTexture = new Texture({
