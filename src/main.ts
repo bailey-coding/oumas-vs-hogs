@@ -36,7 +36,6 @@ import {
   Projectile,
   Renderer,
   Tower1,
-  UI,
   pickWeighted,
   purchasable,
 } from "./entities.ts";
@@ -272,7 +271,6 @@ const coupon = new CouponScene(app, filter, {
     let selectedCoupon = pickWeighted(coupons);
     coupon.updateOutcome(selectedCoupon);
     selectedCoupon.apply(gameSystem);
-    gameSystem.updateDiscountText();
     gameSystem.updateTowerPrices();
   },
 });
@@ -304,7 +302,6 @@ const gameSystem = new GameSystem(
 );
 const physics = new Physics(gameSystem);
 const render = new Renderer(gameSystem);
-const ui = new UI(gameSystem);
 
 const coupons: Coupon[] = [
   {
@@ -342,11 +339,6 @@ const coupons: Coupon[] = [
     apply: (_gameSystem) => {},
   },
 ];
-
-function updateHogsLeft() {
-  gameSystem.updateHogsLeft();
-  gameSystem.markHUDDirty();
-}
 
 menu.setHighScore(loadHighScore());
 
@@ -820,17 +812,14 @@ app.ticker.add(
     HUDFlushMs += t.elapsedMS;
     if (HUDFlushMs >= 100) {
       HUDFlushMs = 0;
-      gameSystem.flushHUD();
+      gameSystem.hud.refresh(gameSystem);
     }
   },
   undefined,
   UPDATE_PRIORITY.LOW,
 );
 
-gameSystem.updateLevelText();
-gameSystem.updateWaveText();
-gameSystem.markHUDDirty();
-updateHogsLeft();
+gameSystem.updateHogsLeft();
 
 loadDebug(gameSystem);
 
@@ -850,7 +839,6 @@ ticker.add(
 );
 ticker.add(physics.update, physics, UPDATE_PRIORITY.HIGH); // runs first
 ticker.add(render.update, render, UPDATE_PRIORITY.NORMAL); // runs second
-ticker.add(ui.update, ui, UPDATE_PRIORITY.LOW); // runs last
 // ticker.speed = 4;
 
 app.stage.addChild(root);

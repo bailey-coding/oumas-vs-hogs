@@ -814,9 +814,15 @@ export class HUD extends Container {
     this.addChild(this.leftInWaveText);
     this.addChild(this.discountText);
   }
-  update(t: Ticker) {
-    this.updateErrorTTL(t);
-    this.updateStatusTTL(t);
+  refresh(gameSystem: GameSystem) {
+    const alive = gameSystem.hogsAlive();
+    this.updateMoneyText(gameSystem.player.money);
+    this.updateTotalText(gameSystem.hogsDefeated);
+    this.updateLevelText(gameSystem.level);
+    this.updateWaveText(gameSystem.wave);
+    this.updateLeftText(gameSystem.hogsLeftInLevel + alive);
+    this.updateLeftInWaveText(gameSystem.hogsLeftInWave + alive);
+    this.updateDiscountText(gameSystem.discount);
   }
   updateErrorTTL(t: Ticker) {
     if (this.errorTTL <= 0) {
@@ -913,7 +919,6 @@ export class GameSystem {
     hogSpeed: 1,
     hogFreezeMs: 0,
   };
-  HUDDirty = false;
   effects: Effects;
   hud: HUD;
   ticker: Ticker;
@@ -995,10 +1000,6 @@ export class GameSystem {
     }
   }
 
-  markHUDDirty() {
-    this.HUDDirty = true;
-  }
-
   buildTower(tower: typeof Tower, x: number, y: number) {
     if (this.gameOver) {
       return;
@@ -1023,7 +1024,6 @@ export class GameSystem {
     }
     const t = new tower({ x, y, cost });
     this.player.money -= cost;
-    this.markHUDDirty();
     this.container.addChild(t.render());
     this.towersPerRow[y] = this.towersPerRow[y] || {};
     this.towersPerRow[y][x] = t;
@@ -1039,19 +1039,7 @@ export class GameSystem {
       delete this.towersPerRow[t.y][t.x];
       t.graphic?.destroy({ children: true, context: true });
       this.player.money += Math.floor(t.costValue / 2);
-      this.markHUDDirty();
     });
-  }
-
-  flushHUD() {
-    if (!this.HUDDirty) {
-      return;
-    }
-    this.updateMoneyText();
-    this.updateTotalText();
-    this.updateLeftText();
-    this.updateLeftInWaveText();
-    this.HUDDirty = false;
   }
 
   update(ticker: Ticker) {
@@ -1085,8 +1073,6 @@ export class GameSystem {
       this.hogsLeftInLevel -= n;
       this.hogsLeftInWave -= n;
       this.timeToNextSpawn = Math.max(1_000, 3_000 / this.growth(PACE_GROWTH));
-      this.updateLeftText();
-      this.updateLeftInWaveText();
     }
   }
 
@@ -1114,7 +1100,6 @@ export class GameSystem {
     this.discount = 0;
     this.modifiers.hogSpeed = 1;
     this.modifiers.hogFreezeMs = 0;
-    this.updateDiscountText();
   }
 
   updateHogsLeft() {
@@ -1171,7 +1156,6 @@ export class GameSystem {
     const reward = Math.round(hog.killReward * this.growth(REWARD_GROWTH));
     this.player.money += reward;
     this.effects.showReward(hog, reward);
-    this.markHUDDirty();
     hog.graphic?.removeFromParent();
     hog.graphic?.destroy({ children: true, context: true });
     this.hogsPerRow[hog.y].splice(this.hogsPerRow[hog.y].indexOf(hog), 1);
@@ -1219,7 +1203,6 @@ export class GameSystem {
               }
             }
           }
-          this.updateLevelText();
           this.ticker.stop();
           this.reset();
           this.updateTowerPrices();
@@ -1231,32 +1214,9 @@ export class GameSystem {
         }
         this.hud.logStatus(`Level ${this.level} Wave ${this.wave} Starting!`);
         this.timeToNextSpawn = 10_000;
-        this.updateWaveText();
         this.updateHogsLeft();
-        this.markHUDDirty();
       }
     }
-  }
-  updateMoneyText() {
-    this.hud.updateMoneyText(this.player.money);
-  }
-  updateTotalText() {
-    this.hud.updateTotalText(this.hogsDefeated);
-  }
-  updateWaveText() {
-    this.hud.updateWaveText(this.wave);
-  }
-  updateLevelText() {
-    this.hud.updateLevelText(this.level);
-  }
-  updateLeftText() {
-    this.hud.updateLeftText(this.hogsLeftInLevel + this.hogsAlive());
-  }
-  updateLeftInWaveText() {
-    this.hud.updateLeftInWaveText(this.hogsLeftInWave + this.hogsAlive());
-  }
-  updateDiscountText() {
-    this.hud.updateDiscountText(this.discount);
   }
 }
 
@@ -1269,14 +1229,6 @@ export class Physics {
 }
 
 export class Renderer {
-  readonly gameSystem: GameSystem;
-  constructor(gameSystem: GameSystem) {
-    this.gameSystem = gameSystem;
-  }
-  update() {}
-}
-
-export class UI {
   readonly gameSystem: GameSystem;
   constructor(gameSystem: GameSystem) {
     this.gameSystem = gameSystem;

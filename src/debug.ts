@@ -20,16 +20,13 @@ export function loadDebug(gameSystem: GameSystem) {
         (hogs - 1) * Math.round(25 * growth) + Math.round(500 * growth);
     }
     gameSystem.level = dynamicConfig.levelOverride;
-    gameSystem.updateLevelText();
     gameSystem.updateHogsLeft();
-    gameSystem.markHUDDirty();
     gameSystem.reset();
   }
 
   if (dynamicConfig.moneyOverride) {
     gameSystem.cheats = true;
     gameSystem.player.money = dynamicConfig.moneyOverride;
-    gameSystem.markHUDDirty();
   }
 
   if (DEBUG || dynamicConfig.debug) {
@@ -43,7 +40,6 @@ export function loadDebug(gameSystem: GameSystem) {
       gameSystem.player.money,
       Tower4.cost * 5,
     );
-    gameSystem.markHUDDirty();
     gameSystem.buildTower(Tower4, 0, 0);
     gameSystem.buildTower(Tower4, 0, 1);
     gameSystem.buildTower(Tower4, 0, 2);
