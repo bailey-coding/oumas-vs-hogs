@@ -575,11 +575,27 @@ export class GuardCat {
 export class Effects extends Container {
   damageFloaters: Floaters;
   rewardFloaters: Floaters;
+  damageFlushMs = 0;
 
   constructor(options?: ContainerOptions) {
     super(options);
     this.damageFloaters = new Floaters(this, DAMAGE);
     this.rewardFloaters = new Floaters(this, REWARD);
+  }
+
+  update(gameSystem: GameSystem, t: Ticker) {
+    const ms = Math.min(t.elapsedMS, 100);
+    this.damageFlushMs += ms;
+    if (this.damageFlushMs >= 200) {
+      this.damageFlushMs = 0;
+      for (const hogs of Object.values(gameSystem.hogsPerRow)) {
+        for (const hog of hogs) {
+          gameSystem.effects.showDamage(hog);
+        }
+      }
+    }
+    gameSystem.effects.damageFloaters.update(ms);
+    gameSystem.effects.rewardFloaters.update(ms);
   }
 
   showDamage(hog: Enemy) {
@@ -642,7 +658,233 @@ export class Effects extends Container {
   }
 }
 
-export class HUD {}
+export class HUD extends Container {
+  statusText: Text;
+  moneyText: Text;
+  levelText: Text;
+  waveText: Text;
+  subStatusText: Text;
+  discountText: Text;
+  totalText: Text;
+  leftText: Text;
+  leftInWaveText: Text;
+  errorTTL = 0;
+  statusTTL = 0;
+
+  constructor(
+    parentContainerHeight: number,
+    parentContainerWidth: number,
+    filter: Filter,
+    options?: ContainerOptions,
+  ) {
+    super(options);
+    this.statusText = new Text({
+      text: "",
+      style: {
+        fontFamily: "Grandstander ExtraBold",
+        fontSize: 36,
+        fill: 0xffffff,
+        padding: 0,
+        filters: [filter],
+        fontWeight: "800",
+      },
+      x: parentContainerWidth / 2,
+      y: TILE_WIDTH / 2,
+      anchor: { x: 0.5, y: 0.5 },
+    });
+    this.subStatusText = new Text({
+      text: "",
+      style: {
+        fontFamily: "Grandstander ExtraBold",
+        fontSize: 24,
+        fill: "#d21c1c",
+        padding: 0,
+        filters: [filter],
+        fontWeight: "800",
+      },
+      x: parentContainerWidth / 2,
+      y: TILE_WIDTH * 1.25,
+      anchor: { x: 0.5, y: 0.5 },
+    });
+    this.moneyText = new Text({
+      text: "Money: R 0",
+      style: {
+        fontFamily: "Grandstander ExtraBold",
+        fontSize: 22,
+        fill: 0xffffff,
+        padding: 0,
+        filters: [filter],
+        fontWeight: "800",
+      },
+      x: parentContainerWidth / 12,
+      y: TILE_WIDTH,
+      anchor: { x: 0, y: 0.5 },
+    });
+    this.levelText = new Text({
+      text: "Level: Unknown",
+      style: {
+        fontFamily: "Grandstander ExtraBold",
+        fontSize: 22,
+        fill: 0xffffff,
+        padding: 0,
+        filters: [filter],
+        fontWeight: "800",
+      },
+      x: (parentContainerWidth / 12) * 3,
+      y: TILE_WIDTH,
+      anchor: { x: 0.5, y: 0.5 },
+    });
+    this.waveText = new Text({
+      text: "Wave: Unknown",
+      style: {
+        fontFamily: "Grandstander ExtraBold",
+        fontSize: 22,
+        fill: 0xffffff,
+        padding: 0,
+        filters: [filter],
+        fontWeight: "800",
+      },
+      x: (parentContainerWidth / 12) * 4,
+      y: TILE_WIDTH,
+      anchor: { x: 0.5, y: 0.5 },
+    });
+    this.discountText = new Text({
+      text: "No discount",
+      style: {
+        fontFamily: "Grandstander ExtraBold",
+        fontSize: 36,
+        fill: 0xffffff,
+        padding: 0,
+        filters: [filter],
+        fontWeight: "800",
+      },
+      x: X_OFFSET + (parentContainerWidth / 12) * 8,
+      y: (parentContainerHeight / 12) * 10.3,
+      anchor: { x: 0.5, y: 0.5 },
+    });
+    this.totalText = new Text({
+      text: "Total: Unknown",
+      style: {
+        fontFamily: "Grandstander ExtraBold",
+        fontSize: 22,
+        fill: 0xffffff,
+        padding: 0,
+        filters: [filter],
+        fontWeight: "800",
+      },
+      x: (parentContainerWidth / 12) * 6.5,
+      y: TILE_WIDTH,
+      anchor: { x: 0.5, y: 0.5 },
+    });
+    this.leftText = new Text({
+      text: "Hogs left in Level: Unknown",
+      style: {
+        fontFamily: "Grandstander ExtraBold",
+        fontSize: 22,
+        fill: 0xffffff,
+        padding: 0,
+        filters: [filter],
+        fontWeight: "800",
+      },
+      x: (parentContainerWidth / 12) * 9.5,
+      y: TILE_WIDTH,
+      anchor: { x: 1, y: 0.5 },
+    });
+    this.leftInWaveText = new Text({
+      text: "Hogs left: Unknown",
+      style: {
+        fontFamily: "Grandstander ExtraBold",
+        fontSize: 22,
+        fill: 0xffffff,
+        padding: 0,
+        filters: [filter],
+        fontWeight: "800",
+      },
+      x: (parentContainerWidth / 12) * 11.5,
+      y: TILE_WIDTH,
+      anchor: { x: 1, y: 0.5 },
+    });
+    this.addChild(this.statusText);
+    this.addChild(this.moneyText);
+    this.addChild(this.levelText);
+    this.addChild(this.waveText);
+    this.addChild(this.subStatusText);
+    this.addChild(this.totalText);
+    this.addChild(this.leftText);
+    this.addChild(this.leftInWaveText);
+    this.addChild(this.discountText);
+  }
+  update(t: Ticker) {
+    this.updateErrorTTL(t);
+    this.updateStatusTTL(t);
+  }
+  updateErrorTTL(t: Ticker) {
+    if (this.errorTTL <= 0) {
+      return;
+    }
+    this.errorTTL -= t.elapsedMS;
+    if (this.errorTTL <= 0) {
+      this.updateSubStatusText("");
+      return;
+    }
+  }
+  updateStatusTTL(t: Ticker) {
+    if (this.statusTTL <= 0) {
+      return;
+    }
+    this.statusTTL -= t.elapsedMS;
+    if (this.statusTTL <= 0) {
+      this.updateStatusText("");
+      return;
+    }
+  }
+  updateStatusText(text: string, ttl?: number) {
+    this.statusText.text = text;
+    if (ttl !== undefined) {
+      this.statusTTL = ttl;
+    }
+  }
+  updateSubStatusText(text: string) {
+    this.subStatusText.text = text;
+  }
+  updateMoneyText(money: number) {
+    this.moneyText.text = `Money: R ${money}`;
+  }
+  updateTotalText(hogsDefeated: number) {
+    this.totalText.text = `Total: ${hogsDefeated}`;
+  }
+  updateWaveText(wave: number) {
+    this.waveText.text = `Wave: ${wave}`;
+  }
+  updateLevelText(level: number) {
+    this.levelText.text = `Level: ${level}`;
+  }
+  updateLeftText(left: number) {
+    this.leftText.text = `Hogs left in level: ${left}`;
+  }
+  updateLeftInWaveText(left: number) {
+    this.leftInWaveText.text = `Hogs left: ${left}`;
+  }
+  updateDiscountText(discount: number) {
+    const percent = Math.round(discount * 100);
+    if (percent === 0) {
+      this.discountText.text = `No discount`;
+    } else {
+      this.discountText.text = `Discount: ${percent}% off`;
+    }
+  }
+  logError(text: string) {
+    console.log(text);
+    this.updateSubStatusText(text);
+    this.errorTTL = 5_000;
+  }
+
+  logStatus(text: string) {
+    console.log(text);
+    this.updateStatusText(text);
+    this.statusTTL = 5_000;
+  }
+}
 
 export class LevelFlow {}
 
@@ -665,15 +907,6 @@ export class GameSystem {
   hogsDefeated = 0;
   hogsLeftInLevel = 0;
   hogsLeftInWave = 0;
-  statusText: Text;
-  moneyText: Text;
-  levelText: Text;
-  waveText: Text;
-  subStatusText: Text;
-  discountText: Text;
-  totalText: Text;
-  leftText: Text;
-  leftInWaveText: Text;
   discount: number = 0;
   towersPerRow: { [k: number]: { [k: number]: Tower } } = {};
   modifiers: GameModifiers = {
@@ -682,6 +915,7 @@ export class GameSystem {
   };
   HUDDirty = false;
   effects: Effects;
+  hud: HUD;
   ticker: Ticker;
   menu: MenuScene;
   credits: CreditsScene;
@@ -689,8 +923,6 @@ export class GameSystem {
   bingoNight: BingoNightScene;
   purchasablePriceLabels: Text[];
   powerUpLabels: Text[];
-  errorTTL = 0;
-  statusTTL = 0;
   guardCats: GuardCat[] = [];
   cheats = false;
   gameOver = false;
@@ -718,6 +950,7 @@ export class GameSystem {
       eventMode: "none",
     });
     this.parentContainer.addChild(this.effects);
+    this.hud = new HUD(parentContainer.height, parentContainer.width, filter);
     this.filter = filter;
     this.player = player;
     this.ticker = ticker;
@@ -727,134 +960,6 @@ export class GameSystem {
     this.bingoNight = bingoNight;
     this.purchasablePriceLabels = purchasablePriceLabels;
     this.powerUpLabels = powerUpLabels;
-    this.statusText = new Text({
-      text: "",
-      style: {
-        fontFamily: "Grandstander ExtraBold",
-        fontSize: 36,
-        fill: 0xffffff,
-        padding: 0,
-        filters: [filter],
-        fontWeight: "800",
-      },
-      x: parentContainer.width / 2,
-      y: TILE_WIDTH / 2,
-      anchor: { x: 0.5, y: 0.5 },
-    });
-    this.subStatusText = new Text({
-      text: "",
-      style: {
-        fontFamily: "Grandstander ExtraBold",
-        fontSize: 24,
-        fill: "#d21c1c",
-        padding: 0,
-        filters: [filter],
-        fontWeight: "800",
-      },
-      x: parentContainer.width / 2,
-      y: TILE_WIDTH * 1.25,
-      anchor: { x: 0.5, y: 0.5 },
-    });
-
-    this.moneyText = new Text({
-      text: "Money: R 0",
-      style: {
-        fontFamily: "Grandstander ExtraBold",
-        fontSize: 22,
-        fill: 0xffffff,
-        padding: 0,
-        filters: [filter],
-        fontWeight: "800",
-      },
-      x: parentContainer.width / 12,
-      y: TILE_WIDTH,
-      anchor: { x: 0, y: 0.5 },
-    });
-    this.levelText = new Text({
-      text: "Level: Unknown",
-      style: {
-        fontFamily: "Grandstander ExtraBold",
-        fontSize: 22,
-        fill: 0xffffff,
-        padding: 0,
-        filters: [filter],
-        fontWeight: "800",
-      },
-      x: (parentContainer.width / 12) * 3,
-      y: TILE_WIDTH,
-      anchor: { x: 0.5, y: 0.5 },
-    });
-    this.waveText = new Text({
-      text: "Wave: Unknown",
-      style: {
-        fontFamily: "Grandstander ExtraBold",
-        fontSize: 22,
-        fill: 0xffffff,
-        padding: 0,
-        filters: [filter],
-        fontWeight: "800",
-      },
-      x: (parentContainer.width / 12) * 4,
-      y: TILE_WIDTH,
-      anchor: { x: 0.5, y: 0.5 },
-    });
-    this.discountText = new Text({
-      text: "No discount",
-      style: {
-        fontFamily: "Grandstander ExtraBold",
-        fontSize: 36,
-        fill: 0xffffff,
-        padding: 0,
-        filters: [filter],
-        fontWeight: "800",
-      },
-      x: X_OFFSET + (parentContainer.width / 12) * 8,
-      y: (parentContainer.height / 12) * 10.3,
-      anchor: { x: 0.5, y: 0.5 },
-    });
-    this.totalText = new Text({
-      text: "Total: Unknown",
-      style: {
-        fontFamily: "Grandstander ExtraBold",
-        fontSize: 22,
-        fill: 0xffffff,
-        padding: 0,
-        filters: [filter],
-        fontWeight: "800",
-      },
-      x: (parentContainer.width / 12) * 6.5,
-      y: TILE_WIDTH,
-      anchor: { x: 0.5, y: 0.5 },
-    });
-    this.leftText = new Text({
-      text: "Hogs left in Level: Unknown",
-      style: {
-        fontFamily: "Grandstander ExtraBold",
-        fontSize: 22,
-        fill: 0xffffff,
-        padding: 0,
-        filters: [this.filter],
-        fontWeight: "800",
-      },
-      x: (this.parentContainer.width / 12) * 9.5,
-      y: TILE_WIDTH,
-      anchor: { x: 1, y: 0.5 },
-    });
-
-    this.leftInWaveText = new Text({
-      text: "Hogs left: Unknown",
-      style: {
-        fontFamily: "Grandstander ExtraBold",
-        fontSize: 22,
-        fill: 0xffffff,
-        padding: 0,
-        filters: [this.filter],
-        fontWeight: "800",
-      },
-      x: (this.parentContainer.width / 12) * 11.5,
-      y: TILE_WIDTH,
-      anchor: { x: 1, y: 0.5 },
-    });
     this.powerups = {};
   }
 
@@ -899,7 +1004,7 @@ export class GameSystem {
       return;
     }
     if (x >= MAX_COLUMN - 1 || y >= MAX_ROW || x < 0 || y < 0) {
-      this.logError(`Tower out of bounds: ${x},${y}`);
+      this.hud.logError(`Tower out of bounds: ${x},${y}`);
       return;
     }
     const cost = this.priceOf(tower);
@@ -907,11 +1012,11 @@ export class GameSystem {
       this.towersPerRow[y] !== undefined &&
       this.towersPerRow[y][x] !== undefined
     ) {
-      this.logError(`Tower already exists at position ${x}, ${y}`);
+      this.hud.logError(`Tower already exists at position ${x}, ${y}`);
       return;
     }
     if (this.player.money - cost < 0) {
-      this.logError(
+      this.hud.logError(
         `Player can't afford tower. R ${cost} > R ${this.player.money}`,
       );
       return;
@@ -1024,40 +1129,8 @@ export class GameSystem {
     }
   }
 
-  updateStatusText(text: string) {
-    this.statusText.text = text;
-  }
-  updateSubStatusText(text: string) {
-    this.subStatusText.text = text;
-  }
-  updateMoneyText() {
-    this.moneyText.text = `Money: R ${this.player.money}`;
-  }
-  updateTotalText() {
-    this.totalText.text = `Total: ${this.hogsDefeated}`;
-  }
-  updateWaveText() {
-    this.waveText.text = `Wave: ${this.wave}`;
-  }
-  updateLevelText() {
-    this.levelText.text = `Level: ${this.level}`;
-  }
   hogsAlive() {
     return Object.values(this.hogsPerRow).reduce((n, row) => n + row.length, 0);
-  }
-  updateLeftText() {
-    this.leftText.text = `Hogs left in level: ${this.hogsLeftInLevel + this.hogsAlive()}`;
-  }
-  updateLeftInWaveText() {
-    this.leftInWaveText.text = `Hogs left: ${this.hogsLeftInWave + this.hogsAlive()}`;
-  }
-  updateDiscountText() {
-    const percent = Math.round(this.discount * 100);
-    if (percent === 0) {
-      this.discountText.text = `No discount`;
-    } else {
-      this.discountText.text = `Discount: ${percent}% off`;
-    }
   }
 
   doDamage(target: Enemy, damage: number) {
@@ -1074,18 +1147,6 @@ export class GameSystem {
       this.doDamage(hog, Math.round(damage));
     }
     return targets.length > 0;
-  }
-
-  logError(text: string) {
-    console.log(text);
-    this.updateSubStatusText(text);
-    this.errorTTL = 5_000;
-  }
-
-  logStatus(text: string) {
-    console.log(text);
-    this.updateStatusText(text);
-    this.statusTTL = 5_000;
   }
 
   priceOf(tower: typeof Tower) {
@@ -1168,13 +1229,34 @@ export class GameSystem {
             this.coupon.show();
           }
         }
-        this.logStatus(`Level ${this.level} Wave ${this.wave} Starting!`);
+        this.hud.logStatus(`Level ${this.level} Wave ${this.wave} Starting!`);
         this.timeToNextSpawn = 10_000;
         this.updateWaveText();
         this.updateHogsLeft();
         this.markHUDDirty();
       }
     }
+  }
+  updateMoneyText() {
+    this.hud.updateMoneyText(this.player.money);
+  }
+  updateTotalText() {
+    this.hud.updateTotalText(this.hogsDefeated);
+  }
+  updateWaveText() {
+    this.hud.updateWaveText(this.wave);
+  }
+  updateLevelText() {
+    this.hud.updateLevelText(this.level);
+  }
+  updateLeftText() {
+    this.hud.updateLeftText(this.hogsLeftInLevel + this.hogsAlive());
+  }
+  updateLeftInWaveText() {
+    this.hud.updateLeftInWaveText(this.hogsLeftInWave + this.hogsAlive());
+  }
+  updateDiscountText() {
+    this.hud.updateDiscountText(this.discount);
   }
 }
 

@@ -239,7 +239,7 @@ const resume = () => {
   coupon.hide();
   bingoNight.hide();
   if (!started) {
-    gameSystem.logStatus(
+    gameSystem.hud.logStatus(
       `Level ${gameSystem.level} Wave ${gameSystem.wave} Starting!`,
     );
   }
@@ -357,8 +357,7 @@ function setGameOver() {
   }
   gameSystem.gameOver = true;
   const reached = `level ${gameSystem.level}, wave ${gameSystem.wave}`;
-  gameSystem.updateStatusText(`Game over on ${reached}!`);
-  gameSystem.statusTTL = Infinity;
+  gameSystem.hud.updateStatusText(`Game over on ${reached}!`, Infinity);
   menu.setSubtitle(`You reached ${reached}!`);
   menu.setPlayLabel("Play again?");
   const highscore = loadHighScore();
@@ -528,15 +527,7 @@ function moveProjectiles(t: Ticker) {
   projectiles = newProjectiles;
 }
 
-parentContainer.addChild(gameSystem.statusText);
-parentContainer.addChild(gameSystem.moneyText);
-parentContainer.addChild(gameSystem.levelText);
-parentContainer.addChild(gameSystem.waveText);
-parentContainer.addChild(gameSystem.subStatusText);
-parentContainer.addChild(gameSystem.totalText);
-parentContainer.addChild(gameSystem.leftText);
-parentContainer.addChild(gameSystem.leftInWaveText);
-parentContainer.addChild(gameSystem.discountText);
+parentContainer.addChild(gameSystem.hud);
 
 const leftBGShapeContainer = new Container();
 const grassSheet = Texture.from("basic_tiles");
@@ -640,7 +631,7 @@ function setPendingPowerUp(powerUp: PowerUp | undefined) {
     return;
   }
   if ((gameSystem.powerups[powerUp.id] ?? 0) <= 0) {
-    gameSystem.logError(`No uses available for ${powerUp.label}`);
+    gameSystem.hud.logError(`No uses available for ${powerUp.label}`);
     setPendingPowerUp(undefined);
     return;
   }
@@ -650,7 +641,7 @@ function setPendingPowerUp(powerUp: PowerUp | undefined) {
       gameSystem.powerups[powerUp.id] -= 1;
       gameSystem.updatePowerUpTotals();
     } else {
-      gameSystem.logError(`No need for ${powerUp.label} right now`);
+      gameSystem.hud.logError(`No need for ${powerUp.label} right now`);
     }
     return;
   }
@@ -671,7 +662,7 @@ aimLayer.on("pointerdown", (event) => {
     gameSystem.powerups[powerUp.id] -= 1;
     gameSystem.updatePowerUpTotals();
   } else {
-    gameSystem.logError(`No need for ${powerUp.label} right now`);
+    gameSystem.hud.logError(`No need for ${powerUp.label} right now`);
   }
 });
 
@@ -809,50 +800,15 @@ ticker.add(
 );
 
 app.ticker.add(
-  (t) => {
-    if (gameSystem.errorTTL <= 0) {
-      return;
-    }
-    gameSystem.errorTTL -= t.elapsedMS;
-    if (gameSystem.errorTTL <= 0) {
-      gameSystem.updateSubStatusText("");
-      return;
-    }
-  },
-  undefined,
+  gameSystem.hud.updateErrorTTL,
+  gameSystem.hud,
   UPDATE_PRIORITY.LOW,
 );
+ticker.add(gameSystem.hud.updateStatusTTL, gameSystem.hud, UPDATE_PRIORITY.LOW);
 
 ticker.add(
   (t) => {
-    if (gameSystem.statusTTL <= 0) {
-      return;
-    }
-    gameSystem.statusTTL -= t.elapsedMS;
-    if (gameSystem.statusTTL <= 0) {
-      gameSystem.updateStatusText("");
-      return;
-    }
-  },
-  undefined,
-  UPDATE_PRIORITY.LOW,
-);
-
-let damageFlushMs = 0;
-ticker.add(
-  (t) => {
-    const ms = Math.min(t.elapsedMS, 100);
-    damageFlushMs += ms;
-    if (damageFlushMs >= 200) {
-      damageFlushMs = 0;
-      for (const hogs of Object.values(gameSystem.hogsPerRow)) {
-        for (const hog of hogs) {
-          gameSystem.effects.showDamage(hog);
-        }
-      }
-    }
-    gameSystem.effects.damageFloaters.update(ms);
-    gameSystem.effects.rewardFloaters.update(ms);
+    gameSystem.effects.update(gameSystem, t);
   },
   undefined,
   UPDATE_PRIORITY.LOW,
