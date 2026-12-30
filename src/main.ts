@@ -847,12 +847,12 @@ ticker.add(
       damageFlushMs = 0;
       for (const hogs of Object.values(gameSystem.hogsPerRow)) {
         for (const hog of hogs) {
-          gameSystem.showDamage(hog);
+          gameSystem.effects.showDamage(hog);
         }
       }
     }
-    gameSystem.damageFloaters.update(ms);
-    gameSystem.rewardFloaters.update(ms);
+    gameSystem.effects.damageFloaters.update(ms);
+    gameSystem.effects.rewardFloaters.update(ms);
   },
   undefined,
   UPDATE_PRIORITY.LOW,

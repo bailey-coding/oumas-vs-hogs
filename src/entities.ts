@@ -1,4 +1,4 @@
-import type { Filter, Texture, ColorSource } from "pixi.js";
+import type { Filter, Texture, ColorSource, ContainerOptions } from "pixi.js";
 import {
   BitmapText,
   Container,
@@ -572,6 +572,86 @@ export class GuardCat {
   }
 }
 
+export class Effects extends Container {
+  damageFloaters: Floaters;
+  rewardFloaters: Floaters;
+
+  constructor(options?: ContainerOptions) {
+    super(options);
+    this.damageFloaters = new Floaters(this, DAMAGE);
+    this.rewardFloaters = new Floaters(this, REWARD);
+  }
+
+  showDamage(hog: Enemy) {
+    if (hog.pendingDamage <= 0) {
+      return;
+    }
+    this.damageFloaters.spawn(
+      `-${hog.pendingDamage}`,
+      hog.graphic!.x + TILE_WIDTH / 2,
+      hog.graphic!.y + TILE_WIDTH / 4,
+    );
+    hog.pendingDamage = 0;
+  }
+
+  showReward(hog: Enemy, reward: number) {
+    this.rewardFloaters.spawn(
+      `+R${reward}`,
+      hog.graphic!.x + TILE_WIDTH / 2,
+      hog.graphic!.y + TILE_WIDTH / 4,
+    );
+  }
+
+  drawBolt(hogs: Enemy[]) {
+    const centre = (h: Enemy) => ({
+      x: h.graphic!.x + TILE_WIDTH / 2,
+      y: h.graphic!.y + TILE_WIDTH / 2,
+    });
+    const points = hogs.map(centre);
+    points.unshift({ x: points[0].x, y: points[0].y - TILE_WIDTH * 3 });
+    const jitter = () => (Math.random() - 0.5) * 24;
+    const line = [points[0]];
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1];
+      const b = points[i];
+      for (let s = 1; s < 6; s++) {
+        line.push({
+          x: a.x + ((b.x - a.x) * s) / 6 + jitter(),
+          y: a.y + ((b.y - a.y) * s) / 6 + jitter(),
+        });
+      }
+      line.push(b);
+    }
+
+    const g = new Graphics()
+      .poly(line, false)
+      .stroke({ width: 10, color: "#a0ffff", alpha: 0.5 })
+      .poly(line, false)
+      .stroke({ width: 4, color: "#ffffff" });
+    this.addChild(g);
+    let lifeMs = 400;
+    const fade = (t: Ticker) => {
+      lifeMs -= t.deltaMS;
+      g.alpha = Math.max(lifeMs / 300, 0);
+      if (lifeMs <= 0) {
+        Ticker.shared.remove(fade);
+        g.destroy();
+      }
+    };
+    Ticker.shared.add(fade);
+  }
+}
+
+export class HUD {}
+
+export class LevelFlow {}
+
+export class Spawner {}
+
+export class Board {}
+
+export class GameState {}
+
 export class GameSystem {
   player: Player;
   powerups: Record<string, number>;
@@ -601,9 +681,7 @@ export class GameSystem {
     hogFreezeMs: 0,
   };
   HUDDirty = false;
-  floaterLayer: Container;
-  damageFloaters: Floaters;
-  rewardFloaters: Floaters;
+  effects: Effects;
   ticker: Ticker;
   menu: MenuScene;
   credits: CreditsScene;
@@ -634,14 +712,12 @@ export class GameSystem {
     this.container = container;
     this.hogsPerRow = {};
     this.parentContainer = parentContainer;
-    this.floaterLayer = new Container({
+    this.effects = new Effects({
       x: container.x,
       y: container.y,
       eventMode: "none",
     });
-    this.parentContainer.addChild(this.floaterLayer);
-    this.damageFloaters = new Floaters(this.floaterLayer, DAMAGE);
-    this.rewardFloaters = new Floaters(this.floaterLayer, REWARD);
+    this.parentContainer.addChild(this.effects);
     this.filter = filter;
     this.player = player;
     this.ticker = ticker;
@@ -984,18 +1060,6 @@ export class GameSystem {
     }
   }
 
-  showDamage(hog: Enemy) {
-    if (hog.pendingDamage <= 0) {
-      return;
-    }
-    this.damageFloaters.spawn(
-      `-${hog.pendingDamage}`,
-      hog.graphic!.x + TILE_WIDTH / 2,
-      hog.graphic!.y + TILE_WIDTH / 4,
-    );
-    hog.pendingDamage = 0;
-  }
-
   doDamage(target: Enemy, damage: number) {
     target.takeDamage(damage);
     if (target.health <= 0) {
@@ -1042,14 +1106,10 @@ export class GameSystem {
   }
 
   onHogKilled(hog: Enemy) {
-    this.showDamage(hog);
+    this.effects.showDamage(hog);
     const reward = Math.round(hog.killReward * this.growth(REWARD_GROWTH));
     this.player.money += reward;
-    this.rewardFloaters.spawn(
-      `+R${reward}`,
-      hog.graphic!.x + TILE_WIDTH / 2,
-      hog.graphic!.y + TILE_WIDTH / 4,
-    );
+    this.effects.showReward(hog, reward);
     this.markHUDDirty();
     hog.graphic?.removeFromParent();
     hog.graphic?.destroy({ children: true, context: true });
@@ -1115,45 +1175,6 @@ export class GameSystem {
         this.markHUDDirty();
       }
     }
-  }
-
-  drawBolt(hogs: Enemy[]) {
-    const centre = (h: Enemy) => ({
-      x: h.graphic!.x + TILE_WIDTH / 2,
-      y: h.graphic!.y + TILE_WIDTH / 2,
-    });
-    const points = hogs.map(centre);
-    points.unshift({ x: points[0].x, y: points[0].y - TILE_WIDTH * 3 });
-    const jitter = () => (Math.random() - 0.5) * 24;
-    const line = [points[0]];
-    for (let i = 1; i < points.length; i++) {
-      const a = points[i - 1];
-      const b = points[i];
-      for (let s = 1; s < 6; s++) {
-        line.push({
-          x: a.x + ((b.x - a.x) * s) / 6 + jitter(),
-          y: a.y + ((b.y - a.y) * s) / 6 + jitter(),
-        });
-      }
-      line.push(b);
-    }
-
-    const g = new Graphics()
-      .poly(line, false)
-      .stroke({ width: 10, color: "#a0ffff", alpha: 0.5 })
-      .poly(line, false)
-      .stroke({ width: 4, color: "#ffffff" });
-    this.floaterLayer.addChild(g);
-    let lifeMs = 400;
-    const fade = (t: Ticker) => {
-      lifeMs -= t.deltaMS;
-      g.alpha = Math.max(lifeMs / 300, 0);
-      if (lifeMs <= 0) {
-        Ticker.shared.remove(fade);
-        g.destroy();
-      }
-    };
-    Ticker.shared.add(fade);
   }
 }
 
