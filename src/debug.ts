@@ -16,7 +16,7 @@ export function loadDebug(gameSystem: GameSystem) {
       gameSystem.level = i;
       const hogs = Math.floor(30 * gameSystem.growth(HOG_COUNT_GROWTH));
       const growth = gameSystem.growth(REWARD_GROWTH);
-      gameSystem.player.money +=
+      gameSystem.money +=
         (hogs - 1) * Math.round(25 * growth) + Math.round(500 * growth);
     }
     gameSystem.level = dynamicConfig.levelOverride;
@@ -26,7 +26,7 @@ export function loadDebug(gameSystem: GameSystem) {
 
   if (dynamicConfig.moneyOverride) {
     gameSystem.cheats = true;
-    gameSystem.player.money = dynamicConfig.moneyOverride;
+    gameSystem.money = dynamicConfig.moneyOverride;
   }
 
   if (DEBUG || dynamicConfig.debug) {
@@ -36,35 +36,11 @@ export function loadDebug(gameSystem: GameSystem) {
         powerUps[i].weight > 0 ? Math.floor(Math.random() * 10) : 0;
     }
     gameSystem.updatePowerUpTotals();
-    gameSystem.player.money = Math.max(
-      gameSystem.player.money,
-      Tower4.cost * 5,
-    );
-    gameSystem.buildTower(Tower4, 0, 0);
-    gameSystem.buildTower(Tower4, 0, 1);
-    gameSystem.buildTower(Tower4, 0, 2);
-    gameSystem.buildTower(Tower4, 0, 3);
-    gameSystem.buildTower(Tower4, 0, 4);
-    // gameSystem.buildTower(Tower1, 1, 0);
-    // gameSystem.buildTower(Tower1, 1, 1);
-    // gameSystem.buildTower(Tower1, 1, 2);
-    // gameSystem.buildTower(Tower1, 1, 3);
-    // gameSystem.buildTower(Tower1, 1, 4);
-    // Old Debugging towers
-    // gameSystem.buildTower(Tower1, 0, 0);
-    // gameSystem.buildTower(Tower1, 1, 0);
-    // gameSystem.buildTower(Tower1, 0, 1);
-    // gameSystem.buildTower(Tower2, 0, 2);
-    // gameSystem.buildTower(Tower3, 0, 3);
-    // gameSystem.buildTower(Tower1, 0, 4);
-    // gameSystem.buildTower(Tower1, 5, 4);
-    // gameSystem.buildTower(Tower3, 1, 1);
-    // gameSystem.buildTower(Tower3, 1, 4);
-    // Relevant debugging towers, if we bump max columns + rows again
-    // gameSystem.buildTower(Tower1, 12, 4);
-    // gameSystem.buildTower(Tower3, 0, 5);
-    // gameSystem.buildTower(Tower3, 1, 5);
-    // gameSystem.buildTower(Tower3, 0, 6);
-    // gameSystem.buildTower(Tower3, 1, 6);
+    gameSystem.money = Math.max(gameSystem.money, Tower4.cost * 5);
+    gameSystem.board.buildTower(Tower4, 0, 0);
+    gameSystem.board.buildTower(Tower4, 0, 1);
+    gameSystem.board.buildTower(Tower4, 0, 2);
+    gameSystem.board.buildTower(Tower4, 0, 3);
+    gameSystem.board.buildTower(Tower4, 0, 4);
   }
 }

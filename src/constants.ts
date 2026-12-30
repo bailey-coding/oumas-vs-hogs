@@ -41,7 +41,7 @@ export const powerUps: PowerUp[] = [
     target: "none",
     weight: 5,
     use: (gameSystem, _tile) => {
-      if (gameSystem.hogsAlive() === 0) {
+      if (gameSystem.board.hogsAlive() === 0) {
         return false;
       }
       gameSystem.modifiers.hogFreezeMs = 5000;
@@ -55,7 +55,7 @@ export const powerUps: PowerUp[] = [
     target: "row",
     weight: 5,
     use: (gameSystem, tile) =>
-      gameSystem.doShareDamage(gameSystem.hogsPerRow[tile.y] ?? [], 0.4),
+      gameSystem.doShareDamage(gameSystem.board.hogsPerRow[tile.y] ?? [], 0.4),
   },
   {
     id: "lightning",
@@ -64,7 +64,7 @@ export const powerUps: PowerUp[] = [
     target: "none",
     weight: 5,
     use: (gameSystem, _tile) => {
-      const hogs = Object.values(gameSystem.hogsPerRow).flat();
+      const hogs = Object.values(gameSystem.board.hogsPerRow).flat();
       if (hogs.length === 0) return false;
       let current: Enemy | undefined = hogs.reduce((a, b) =>
         b.x < a.x ? b : a,
@@ -94,7 +94,7 @@ export const powerUps: PowerUp[] = [
       gameSystem.effects.drawBolt(hit);
       for (const h of hit) {
         if (h.health <= 0) {
-          gameSystem.onHogKilled(h);
+          gameSystem.combat.killHog(h);
         }
       }
       return true;
@@ -108,7 +108,7 @@ export const powerUps: PowerUp[] = [
     weight: 5,
     use: (gameSystem, tile) =>
       gameSystem.doShareDamage(
-        Object.values(gameSystem.hogsPerRow)
+        Object.values(gameSystem.board.hogsPerRow)
           .flat()
           .filter((hog) => hog.x < tile.x + 1 && hog.x + 1 > tile.x),
         0.5,
@@ -120,7 +120,7 @@ export const powerUps: PowerUp[] = [
     description: "Heal all cats",
     target: "none",
     weight: 5,
-    use: (gameSystem, _tile) => gameSystem.healAllCats(),
+    use: (gameSystem, _tile) => gameSystem.board.healAllCats(),
   },
   {
     id: "rolling_pin",
@@ -129,7 +129,7 @@ export const powerUps: PowerUp[] = [
     target: "row",
     weight: 5,
     use: (gameSystem, tile) => {
-      const hogs = gameSystem.hogsPerRow[tile.y] ?? [];
+      const hogs = gameSystem.board.hogsPerRow[tile.y] ?? [];
       const canMove = hogs.some((hog) => hog.x < MAX_COLUMN);
       if (!canMove) {
         return false;
@@ -147,6 +147,6 @@ export const powerUps: PowerUp[] = [
     description: "Refill every row's broom",
     target: "none",
     weight: 1,
-    use: (gameSystem, _tile) => gameSystem.refillGuardCats(),
+    use: (gameSystem, _tile) => gameSystem.board.refillGuardCats(),
   },
 ];

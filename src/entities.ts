@@ -12,7 +12,6 @@ import {
   PACE_GROWTH,
   powerUps,
   REWARD_GROWTH,
-  SCROLL_CATS_EVERY_LEVEL,
   TILE_WIDTH,
   X_OFFSET,
   Y_OFFSET,
@@ -197,33 +196,6 @@ export class BossHog extends Hog {
   health = 2_000;
   killReward = 500;
   powerUpDamageScale = 0.2;
-}
-
-interface PlayerOpts extends EntityOpts {
-  money: number;
-}
-
-export class Player extends Entity {
-  readonly species: Species = Species.Human;
-  readonly killReward: number = 0;
-  readonly health: number = 1;
-  readonly speed: number = 0;
-  money: number = 800;
-  moneyMax: number = 800;
-
-  constructor(opts: PlayerOpts) {
-    opts = opts ?? {};
-    super(opts);
-    this.money = opts.money ?? this.money;
-    this.moneyMax = this.money;
-  }
-
-  toString() {
-    const { speed, health, money, species, killReward } = this;
-    const { healthMax, speedMax, moneyMax } = this;
-    // A literal name: minifying renames classes, so constructor.name is "t"
-    return `Player(${JSON.stringify({ speed, health, money, species, killReward, healthMax, speedMax, moneyMax })})`;
-  }
 }
 
 interface TowerOpts extends EntityOpts {
@@ -566,140 +538,83 @@ export class GuardCat {
   }
 }
 
-export class LevelFlow {}
+export class LevelFlow {
+  gameSystem: GameSystem;
+  spawner: Spawner;
+  board: Board;
+  constructor(gameSystem: GameSystem, spawner: Spawner, board: Board) {
+    this.gameSystem = gameSystem;
+    this.spawner = spawner;
+    this.board = board;
+  }
+  checkWaveCleared() {
+    if (this.spawner.hogsLeftInWave <= 0) {
+      let hogsAlive = false;
+      for (const [_y, hogs] of Object.entries(this.board.hogsPerRow)) {
+        if (hogs.length !== 0) {
+          hogsAlive = true;
+          break;
+        }
+      }
+      if (!hogsAlive) {
+        this.gameSystem.wave += 1;
+        if (this.gameSystem.wave > MAX_WAVE) {
+          this.gameSystem.wave = 1;
+          this.gameSystem.level += 1;
+          this.gameSystem.ticker.stop();
+          this.gameSystem.reset();
+          this.gameSystem.updateTowerPrices();
+          if (this.gameSystem.level % 3 == 0) {
+            this.gameSystem.bingoNight.show();
+          } else {
+            this.gameSystem.coupon.show();
+          }
+        }
+        this.gameSystem.hud.logStatus(
+          `Level ${this.gameSystem.level} Wave ${this.gameSystem.wave} Starting!`,
+        );
+        this.gameSystem.spawner.timeToNextSpawn = 10_000;
+        this.gameSystem.updateHogsLeft();
+      }
+    }
+  }
+}
 
-export class Spawner {}
-
-export class Board {}
-
-export class GameState {}
-
-export class GameSystem {
-  player: Player;
-  powerups: Record<string, number>;
-  timeToNextSpawn: number;
-  container: Container;
-  parentContainer: Container;
-  filter: Filter;
+export class Board {
+  gameSystem: GameSystem;
   hogsPerRow: { [k: number]: Hog[] } = {};
-  level = 1;
-  wave = 1;
-  hogsDefeated = 0;
-  hogsLeftInLevel = 0;
-  hogsLeftInWave = 0;
-  discount: number = 0;
   towersPerRow: { [k: number]: { [k: number]: Tower } } = {};
-  modifiers: GameModifiers = {
-    hogSpeed: 1,
-    hogFreezeMs: 0,
-  };
-  effects: Effects;
-  hud: HUD;
-  ticker: Ticker;
-  menu: MenuScene;
-  credits: CreditsScene;
-  coupon: CouponScene;
-  bingoNight: BingoNightScene;
-  purchasablePriceLabels: Text[];
-  powerUpLabels: Text[];
   guardCats: GuardCat[] = [];
-  cheats = false;
-  gameOver = false;
-
-  constructor(
-    container: Container,
-    parentContainer: Container,
-    filter: Filter,
-    player: Player,
-    ticker: Ticker,
-    menu: MenuScene,
-    credits: CreditsScene,
-    coupon: CouponScene,
-    bingoNight: BingoNightScene,
-    purchasablePriceLabels: Text[],
-    powerUpLabels: Text[],
-  ) {
-    this.timeToNextSpawn = 5_000;
-    this.container = container;
-    this.hogsPerRow = {};
-    this.parentContainer = parentContainer;
-    this.effects = new Effects({
-      x: container.x,
-      y: container.y,
-      eventMode: "none",
-    });
-    this.parentContainer.addChild(this.effects);
-    this.hud = new HUD(parentContainer.width, parentContainer.height, filter);
-    this.parentContainer.addChild(this.hud);
-    this.filter = filter;
-    this.player = player;
-    this.ticker = ticker;
-    this.menu = menu;
-    this.credits = credits;
-    this.coupon = coupon;
-    this.bingoNight = bingoNight;
-    this.purchasablePriceLabels = purchasablePriceLabels;
-    this.powerUpLabels = powerUpLabels;
-    this.powerups = {};
+  constructor(gameSystem: GameSystem) {
+    this.gameSystem = gameSystem;
   }
-
-  growth(rate: number) {
-    return Math.pow(rate, this.level - 1);
-  }
-
-  spawnHog(row: number, h?: typeof Enemy) {
-    const [x, y] = [MAX_COLUMN, row];
-    if (h === undefined) {
-      let spawnProbabilities = [
-        { h: Hog, weight: 6 },
-        { h: Hog2, weight: 2 },
-        { h: Hog3, weight: 2 },
-      ];
-      h = pickHog(spawnProbabilities);
-    }
-    const hog = new h({ x, y });
-    hog.health = Math.floor(hog.health * this.growth(HOG_HEALTH_GROWTH));
-    hog.healthMax = hog.health;
-    this.container.addChild(hog.render());
-    this.hogsPerRow[y] = this.hogsPerRow[y] ?? [];
-    this.hogsPerRow[y].push(hog);
-  }
-
-  randomRow() {
-    return Math.floor(Math.random() * MAX_ROW);
-  }
-
-  spawnHogs(n: number) {
-    for (let i = 0; i < n; i++) {
-      this.spawnHog(this.randomRow());
-    }
-  }
-
   buildTower(tower: typeof Tower, x: number, y: number) {
-    if (this.gameOver) {
+    if (this.gameSystem.gameOver) {
       return;
     }
     if (x >= MAX_COLUMN - 1 || y >= MAX_ROW || x < 0 || y < 0) {
-      this.hud.logError(`Tower out of bounds: ${x},${y}`);
+      this.gameSystem.hud.logError(`Tower out of bounds: ${x},${y}`);
       return;
     }
-    const cost = this.priceOf(tower);
+    const cost = this.gameSystem.priceOf(tower);
     if (
       this.towersPerRow[y] !== undefined &&
       this.towersPerRow[y][x] !== undefined
     ) {
-      this.hud.logError(`Tower already exists at position ${x}, ${y}`);
+      this.gameSystem.hud.logError(
+        `Tower already exists at position ${x}, ${y}`,
+      );
       return;
     }
-    if (this.player.money - cost < 0) {
-      this.hud.logError(
-        `Player can't afford tower. R ${cost} > R ${this.player.money}`,
+    if (this.gameSystem.money - cost < 0) {
+      this.gameSystem.hud.logError(
+        `Player can't afford tower. R ${cost} > R ${this.gameSystem.money}`,
       );
       return;
     }
     const t = new tower({ x, y, cost });
-    this.player.money -= cost;
-    this.container.addChild(t.render());
+    this.gameSystem.money -= cost;
+    this.gameSystem.container.addChild(t.render());
     this.towersPerRow[y] = this.towersPerRow[y] || {};
     this.towersPerRow[y][x] = t;
     t.graphic!.eventMode = "static";
@@ -713,10 +628,74 @@ export class GameSystem {
     t.xText!.on("pointerdown", (_event) => {
       delete this.towersPerRow[t.y][t.x];
       t.graphic?.destroy({ children: true, context: true });
-      this.player.money += Math.floor(t.costValue / 2);
+      this.gameSystem.money += Math.floor(t.costValue / 2);
     });
   }
+  addHog(container: Container, hog: Enemy, y: number) {
+    container.addChild(hog.render());
+    this.hogsPerRow[y] = this.hogsPerRow[y] ?? [];
+    this.hogsPerRow[y].push(hog);
+  }
+  removeHog(hog: Hog) {
+    hog.graphic?.removeFromParent();
+    hog.graphic?.destroy({ children: true, context: true });
+    this.hogsPerRow[hog.y].splice(this.hogsPerRow[hog.y].indexOf(hog), 1);
+  }
+  refillGuardCats() {
+    const gone = this.guardCats.filter((cat) => cat.state === "gone");
+    for (const cat of gone) {
+      cat.reset();
+    }
+    return gone.length > 0;
+  }
+  healAllCats(): boolean {
+    let healed = 0;
+    for (const towers of Object.values(this.towersPerRow)) {
+      for (const t of Object.values(towers)) {
+        healed += t.healthMax - t.health;
+        t.health = t.healthMax;
+        t.takeDamage(0);
+      }
+    }
+    return healed > 0;
+  }
+  hogsAlive(): number {
+    return Object.values(this.hogsPerRow).reduce((n, row) => n + row.length, 0);
+  }
+}
 
+class Combat {
+  gameSystem: GameSystem;
+  board: Board;
+  effects: Effects;
+  constructor(gameSystem: GameSystem, board: Board, effects: Effects) {
+    this.gameSystem = gameSystem;
+    this.board = board;
+    this.effects = effects;
+  }
+  killHog(hog: Enemy) {
+    const reward = Math.round(
+      hog.killReward * this.gameSystem.growth(REWARD_GROWTH),
+    );
+    this.gameSystem.money += reward;
+    this.gameSystem.hogsDefeated += 1;
+    this.effects.showDamage(hog);
+    this.effects.showReward(hog, reward);
+    this.board.removeHog(hog);
+  }
+}
+
+class Spawner {
+  timeToNextSpawn = 5_000;
+  hogsLeftInLevel = 0;
+  hogsLeftInWave = 0;
+  gameSystem: GameSystem;
+  constructor(gameSystem: GameSystem) {
+    this.gameSystem = gameSystem;
+  }
+  randomRow() {
+    return Math.floor(Math.random() * MAX_ROW);
+  }
   update(ticker: Ticker) {
     this.timeToNextSpawn -= ticker.deltaMS;
     if (this.timeToNextSpawn <= 0 && this.hogsLeftInWave > 0) {
@@ -747,28 +726,109 @@ export class GameSystem {
       }
       this.hogsLeftInLevel -= n;
       this.hogsLeftInWave -= n;
-      this.timeToNextSpawn = Math.max(1_000, 3_000 / this.growth(PACE_GROWTH));
+      this.timeToNextSpawn = Math.max(
+        1_000,
+        3_000 / this.gameSystem.growth(PACE_GROWTH),
+      );
     }
   }
-
-  refillGuardCats() {
-    const gone = this.guardCats.filter((cat) => cat.state === "gone");
-    for (const cat of gone) {
-      cat.reset();
+  spawnHog(row: number, h?: typeof Enemy) {
+    const [x, y] = [MAX_COLUMN, row];
+    if (h === undefined) {
+      let spawnProbabilities = [
+        { h: Hog, weight: 6 },
+        { h: Hog2, weight: 2 },
+        { h: Hog3, weight: 2 },
+      ];
+      h = pickHog(spawnProbabilities);
     }
-    return gone.length > 0;
+    const hog = new h({ x, y });
+    hog.health = Math.floor(
+      hog.health * this.gameSystem.growth(HOG_HEALTH_GROWTH),
+    );
+    hog.healthMax = hog.health;
+    this.gameSystem.board.addHog(this.gameSystem.container, hog, y);
+  }
+  spawnHogs(n: number) {
+    for (let i = 0; i < n; i++) {
+      this.spawnHog(this.randomRow());
+    }
+  }
+}
+
+export class GameSystem {
+  money: number = 500;
+  powerups: Record<string, number>;
+  container: Container;
+  parentContainer: Container;
+  filter: Filter;
+  level = 1;
+  wave = 1;
+  hogsDefeated = 0;
+  discount: number = 0;
+  modifiers: GameModifiers = {
+    hogSpeed: 1,
+    hogFreezeMs: 0,
+  };
+  effects: Effects;
+  hud: HUD;
+  ticker: Ticker;
+  menu: MenuScene;
+  credits: CreditsScene;
+  coupon: CouponScene;
+  bingoNight: BingoNightScene;
+  purchasablePriceLabels: Text[];
+  powerUpLabels: Text[];
+  cheats = false;
+  gameOver = false;
+  board: Board;
+  spawner: Spawner;
+  combat: Combat;
+  levelFlow: LevelFlow;
+
+  constructor(
+    container: Container,
+    parentContainer: Container,
+    filter: Filter,
+    ticker: Ticker,
+    menu: MenuScene,
+    credits: CreditsScene,
+    coupon: CouponScene,
+    bingoNight: BingoNightScene,
+    purchasablePriceLabels: Text[],
+    powerUpLabels: Text[],
+  ) {
+    this.container = container;
+    this.parentContainer = parentContainer;
+    this.effects = new Effects({
+      x: container.x,
+      y: container.y,
+      eventMode: "none",
+    });
+    this.parentContainer.addChild(this.effects);
+    this.hud = new HUD(parentContainer.width, parentContainer.height, filter);
+    this.parentContainer.addChild(this.hud);
+    this.filter = filter;
+    this.ticker = ticker;
+    this.menu = menu;
+    this.credits = credits;
+    this.coupon = coupon;
+    this.bingoNight = bingoNight;
+    this.purchasablePriceLabels = purchasablePriceLabels;
+    this.powerUpLabels = powerUpLabels;
+    this.powerups = {};
+    this.board = new Board(this);
+    this.spawner = new Spawner(this);
+    this.combat = new Combat(this, this.board, this.effects);
+    this.levelFlow = new LevelFlow(this, this.spawner, this.board);
   }
 
-  healAllCats(): boolean {
-    let healed = 0;
-    for (const towers of Object.values(this.towersPerRow)) {
-      for (const t of Object.values(towers)) {
-        healed += t.healthMax - t.health;
-        t.health = t.healthMax;
-        t.takeDamage(0);
-      }
-    }
-    return healed > 0;
+  growth(rate: number) {
+    return Math.pow(rate, this.level - 1);
+  }
+
+  update(ticker: Ticker) {
+    this.spawner.update(ticker);
   }
 
   reset() {
@@ -780,23 +840,19 @@ export class GameSystem {
   updateHogsLeft() {
     let totalHogsInLevel = Math.floor(30 * this.growth(HOG_COUNT_GROWTH));
     if (this.wave == 1) {
-      this.hogsLeftInLevel = totalHogsInLevel;
-      this.hogsLeftInWave = Math.floor(totalHogsInLevel * (0.4 / 2.2));
+      this.spawner.hogsLeftInLevel = totalHogsInLevel;
+      this.spawner.hogsLeftInWave = Math.floor(totalHogsInLevel * (0.4 / 2.2));
     } else if (this.wave == 2) {
-      this.hogsLeftInWave = Math.floor(totalHogsInLevel * (0.7 / 2.2));
+      this.spawner.hogsLeftInWave = Math.floor(totalHogsInLevel * (0.7 / 2.2));
     } else {
-      this.hogsLeftInWave = this.hogsLeftInLevel;
+      this.spawner.hogsLeftInWave = this.spawner.hogsLeftInLevel;
     }
-  }
-
-  hogsAlive() {
-    return Object.values(this.hogsPerRow).reduce((n, row) => n + row.length, 0);
   }
 
   doDamage(target: Enemy, damage: number) {
     target.takeDamage(damage);
     if (target.health <= 0) {
-      this.onHogKilled(target);
+      this.combat.killHog(target);
     }
   }
 
@@ -823,74 +879,6 @@ export class GameSystem {
     for (let i = 0; i < powerUps.length; i++) {
       let count = this.powerups[powerUps[i].id] ?? 0;
       this.powerUpLabels[i].text = `${count} use${count == 1 ? "" : "s"}`;
-    }
-  }
-
-  onHogKilled(hog: Enemy) {
-    this.effects.showDamage(hog);
-    const reward = Math.round(hog.killReward * this.growth(REWARD_GROWTH));
-    this.player.money += reward;
-    this.effects.showReward(hog, reward);
-    hog.graphic?.removeFromParent();
-    hog.graphic?.destroy({ children: true, context: true });
-    this.hogsPerRow[hog.y].splice(this.hogsPerRow[hog.y].indexOf(hog), 1);
-    this.hogsDefeated += 1;
-    if (this.hogsLeftInWave <= 0) {
-      let hogsAlive = false;
-      for (const [_y, hogs] of Object.entries(this.hogsPerRow)) {
-        if (hogs.length !== 0) {
-          hogsAlive = true;
-          break;
-        }
-      }
-      if (!hogsAlive) {
-        this.wave += 1;
-        if (this.wave > MAX_WAVE) {
-          this.wave = 1;
-          this.level += 1;
-          if (SCROLL_CATS_EVERY_LEVEL) {
-            for (let y = 0; y < MAX_ROW; y++) {
-              for (let x = 0; x < 2; x++) {
-                if (
-                  this.towersPerRow[y] !== undefined &&
-                  this.towersPerRow[y][x] !== undefined
-                ) {
-                  this.towersPerRow[y][x].graphic!.removeFromParent();
-                  this.towersPerRow[y][x].graphic!.destroy({
-                    children: true,
-                    context: true,
-                  });
-                  delete this.towersPerRow[y][x];
-                }
-              }
-            }
-            for (let y = 0; y < MAX_ROW; y++) {
-              for (let x = 2; x < MAX_COLUMN; x++) {
-                if (
-                  this.towersPerRow[y] !== undefined &&
-                  this.towersPerRow[y][x] !== undefined
-                ) {
-                  this.towersPerRow[y][x - 2] = this.towersPerRow[y][x];
-                  delete this.towersPerRow[y][x];
-                  this.towersPerRow[y][x - 2].x -= 2;
-                  this.towersPerRow[y][x - 2].graphic!.x -= 2 * TILE_WIDTH;
-                }
-              }
-            }
-          }
-          this.ticker.stop();
-          this.reset();
-          this.updateTowerPrices();
-          if (this.level % 3 == 0) {
-            this.bingoNight.show();
-          } else {
-            this.coupon.show();
-          }
-        }
-        this.hud.logStatus(`Level ${this.level} Wave ${this.wave} Starting!`);
-        this.timeToNextSpawn = 10_000;
-        this.updateHogsLeft();
-      }
     }
   }
 }

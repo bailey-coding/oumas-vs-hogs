@@ -32,7 +32,6 @@ import {
   GameSystem,
   GuardCat,
   Physics,
-  Player,
   Projectile,
   Renderer,
   Tower1,
@@ -227,7 +226,6 @@ ticker.maxFPS = 30;
 const filter = new CartoonTextFilter({
   thickness: 4,
 });
-const player = new Player({ x: -1, y: -1, money: 1_000 });
 let started = false;
 const resume = () => {
   if (gameSystem.gameOver) {
@@ -291,7 +289,6 @@ const gameSystem = new GameSystem(
   container,
   parentContainer,
   filter,
-  player,
   ticker,
   menu,
   credits,
@@ -319,7 +316,7 @@ const coupons: Coupon[] = [
     weight: 3,
     levels: 0,
     apply: (gameSystem) => {
-      gameSystem.healAllCats();
+      gameSystem.board.healAllCats();
     },
   },
   {
@@ -363,18 +360,18 @@ function setGameOver() {
     level: gameSystem.level,
     wave: gameSystem.wave,
     hogsDefeated: gameSystem.hogsDefeated,
-    moneyLeft: player.money,
-    cats: Object.values(gameSystem.towersPerRow).flatMap((r) =>
+    moneyLeft: gameSystem.money,
+    cats: Object.values(gameSystem.board.towersPerRow).flatMap((r) =>
       Object.values(r),
     ).length,
   });
 }
 
 function spawnProjectiles(t: Ticker) {
-  for (const [yRaw, towers] of Object.entries(gameSystem.towersPerRow)) {
+  for (const [yRaw, towers] of Object.entries(gameSystem.board.towersPerRow)) {
     const y = yRaw as unknown as number;
     for (const tower of Object.values(towers)) {
-      const hasTarget = (gameSystem.hogsPerRow[y] || []).some(
+      const hasTarget = (gameSystem.board.hogsPerRow[y] || []).some(
         (hog) => hog.x >= tower.x,
       );
       const shots = tower.shotsDue(t.deltaMS, hasTarget);
@@ -399,7 +396,7 @@ function moveHogs(t: Ticker) {
     return;
   }
   time2 = t.deltaMS * 0.1;
-  for (const [yRaw, hogs] of Object.entries(gameSystem.hogsPerRow)) {
+  for (const [yRaw, hogs] of Object.entries(gameSystem.board.hogsPerRow)) {
     let y = yRaw as unknown as number;
     let newHogs = [];
     for (let i = 0; i < hogs.length; i++) {
@@ -412,7 +409,7 @@ function moveHogs(t: Ticker) {
 
       let blocked = false;
       for (const [towerXRaw, tower] of Object.entries(
-        gameSystem.towersPerRow[hogs[i].y] || {},
+        gameSystem.board.towersPerRow[hogs[i].y] || {},
       )) {
         const towerX = towerXRaw as unknown as number;
         if (hog.x >= tower.x && hog.x <= tower.x + 1) {
@@ -424,7 +421,7 @@ function moveHogs(t: Ticker) {
           }
           if (tower.health <= 0) {
             tower.graphic?.destroy({ children: true, context: true });
-            delete gameSystem.towersPerRow[hogs[i].y][towerX];
+            delete gameSystem.board.towersPerRow[hogs[i].y][towerX];
           }
           break;
         }
@@ -439,7 +436,7 @@ function moveHogs(t: Ticker) {
         // right edge of the first tower this step would pass.
         let wall: Tower | undefined;
         for (const tower of Object.values(
-          gameSystem.towersPerRow[hog.y] || {},
+          gameSystem.board.towersPerRow[hog.y] || {},
         )) {
           if (
             prevX >= tower.x &&
@@ -456,25 +453,25 @@ function moveHogs(t: Ticker) {
         hog.graphic!.x = X_OFFSET + nextX * TILE_WIDTH;
         hog.attackTimerMs = 0;
       }
-      if (hog.x < 0 && !gameSystem.guardCats[hog.y].wake()) {
+      if (hog.x < 0 && !gameSystem.board.guardCats[hog.y].wake()) {
         setGameOver();
       } else {
         newHogs.push(hogs[i]);
       }
     }
-    gameSystem.hogsPerRow[y] = newHogs;
+    gameSystem.board.hogsPerRow[y] = newHogs;
   }
 }
 
 function moveGuardCats(t: Ticker) {
-  for (const cat of gameSystem.guardCats) {
+  for (const cat of gameSystem.board.guardCats) {
     if (cat.state !== "running") {
       continue;
     }
     cat.moveTo(cat.x + t.deltaMS * 0.01);
-    const hogs = gameSystem.hogsPerRow[cat.row] ?? [];
+    const hogs = gameSystem.board.hogsPerRow[cat.row] ?? [];
     for (const hog of hogs.filter((h) => h.x <= cat.x)) {
-      gameSystem.onHogKilled(hog);
+      gameSystem.combat.killHog(hog);
     }
   }
 }
@@ -493,7 +490,7 @@ function moveProjectiles(t: Ticker) {
     // The hog this ball reaches first: the leftmost one its path overlaps.
     // A hog's span includes this frame's step, so fast hogs can't slip past.
     let target: Enemy | undefined;
-    for (const hog of gameSystem.hogsPerRow[projectiles[i].y] || []) {
+    for (const hog of gameSystem.board.hogsPerRow[projectiles[i].y] || []) {
       const left = hog.graphic!.x;
       const right = Math.max(left, hog.prevGraphicX) + hog.graphic!.width;
       if (
@@ -590,14 +587,14 @@ for (let i = 0; i < (MAX_COLUMN + 1) * MAX_ROW; i++) {
   shapeContainer.eventMode = "static";
   shapeContainer.on("pointerdown", (_event) => {
     // console.log(`Clicked tile (${x}, ${y})`);
-    gameSystem.buildTower(selectedPurchase, x, y);
+    gameSystem.board.buildTower(selectedPurchase, x, y);
   });
   container.addChild(shapeContainer);
 }
 
 for (let y = 0; y < MAX_ROW; y++) {
   const cat = new GuardCat(y);
-  gameSystem.guardCats.push(cat);
+  gameSystem.board.guardCats.push(cat);
   container.addChild(cat.sprite);
 }
 
@@ -732,7 +729,7 @@ ticker.add(
     if (timeOfLastUpdate < 200) {
       return;
     }
-    for (const towers of Object.values(gameSystem.towersPerRow)) {
+    for (const towers of Object.values(gameSystem.board.towersPerRow)) {
       for (const tower of Object.values(towers)) {
         if (tower.damageTimerMs > 0) {
           tower.damageTimerMs -= timeOfLastUpdate;
@@ -757,7 +754,7 @@ ticker.add(
         }
       }
     }
-    for (const hogs of Object.values(gameSystem.hogsPerRow)) {
+    for (const hogs of Object.values(gameSystem.board.hogsPerRow)) {
       for (const hog of Object.values(hogs)) {
         if (hog.damageTimerMs > 0) {
           hog.damageTimerMs -= timeOfLastUpdate;
@@ -780,8 +777,8 @@ ticker.add(
         }
       }
     }
-    for (const cat of gameSystem.guardCats) {
-      cat.animate(gameSystem.hogsPerRow[cat.row] ?? []);
+    for (const cat of gameSystem.board.guardCats) {
+      cat.animate(gameSystem.board.hogsPerRow[cat.row] ?? []);
     }
     timeOfLastUpdate = 0;
   },
@@ -798,7 +795,7 @@ ticker.add(gameSystem.hud.updateStatusTTL, gameSystem.hud, UPDATE_PRIORITY.LOW);
 
 ticker.add(
   (t) => {
-    gameSystem.effects.update(gameSystem.hogsPerRow, t);
+    gameSystem.effects.update(gameSystem.board.hogsPerRow, t);
   },
   undefined,
   UPDATE_PRIORITY.LOW,
@@ -831,6 +828,7 @@ ticker.add(
     }
     moveGuardCats(t);
     moveProjectiles(t);
+    gameSystem.levelFlow.checkWaveCleared();
   },
   gameSystem,
   UPDATE_PRIORITY.HIGH,
