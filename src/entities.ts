@@ -422,7 +422,7 @@ export class Tin2 extends Tower {
     opts.health = opts.health ?? 2_500;
     opts.projectilesPerSecond = opts.projectilesPerSecond ?? 0;
     super(opts);
-    this.idleTextures = loadTextures().tinIdle;
+    this.idleTextures = loadTextures().tinIdle2;
   }
 }
 
