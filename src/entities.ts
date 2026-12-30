@@ -548,35 +548,26 @@ export class LevelFlow {
     this.board = board;
   }
   checkWaveCleared() {
-    if (this.spawner.hogsLeftInWave <= 0) {
-      let hogsAlive = false;
-      for (const [_y, hogs] of Object.entries(this.board.hogsPerRow)) {
-        if (hogs.length !== 0) {
-          hogsAlive = true;
-          break;
-        }
-      }
-      if (!hogsAlive) {
-        this.gameSystem.wave += 1;
-        if (this.gameSystem.wave > MAX_WAVE) {
-          this.gameSystem.wave = 1;
-          this.gameSystem.level += 1;
-          this.gameSystem.ticker.stop();
-          this.gameSystem.reset();
-          this.gameSystem.updateTowerPrices();
-          if (this.gameSystem.level % 3 == 0) {
-            this.gameSystem.bingoNight.show();
-          } else {
-            this.gameSystem.coupon.show();
-          }
-        }
-        this.gameSystem.hud.logStatus(
-          `Level ${this.gameSystem.level} Wave ${this.gameSystem.wave} Starting!`,
-        );
-        this.gameSystem.spawner.timeToNextSpawn = 10_000;
-        this.gameSystem.updateHogsLeft();
+    const game = this.gameSystem;
+    if (this.spawner.hogsLeftInWave > 0 || this.board.hogsAlive() > 0) {
+      return;
+    }
+    game.wave += 1;
+    if (game.wave > MAX_WAVE) {
+      game.wave = 1;
+      game.level += 1;
+      game.ticker.stop();
+      game.reset();
+      game.updateTowerPrices();
+      if (game.level % 3 === 0) {
+        game.bingoNight.show();
+      } else {
+        game.coupon.show();
       }
     }
+    game.hud.logStatus(`Level ${game.level} Wave ${game.wave} Starting!`);
+    this.spawner.timeToNextSpawn = 10_000;
+    game.updateHogsLeft();
   }
 }
 

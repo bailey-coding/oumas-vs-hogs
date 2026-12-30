@@ -1,6 +1,7 @@
 import type { ContainerOptions, Filter, Ticker } from "pixi.js";
 import { Text, Container } from "pixi.js";
 
+import { CartoonTextFilter } from "../CartoonTextFilter";
 import { TILE_WIDTH, X_OFFSET } from "../constants";
 import type { GameSystem } from "../entities";
 
@@ -24,141 +25,53 @@ export class HUD extends Container {
     options?: ContainerOptions,
   ) {
     super(options);
-    this.statusText = new Text({
-      text: "",
-      style: {
-        fontFamily: "Grandstander ExtraBold",
-        fontSize: 36,
-        fill: 0xffffff,
-        padding: 0,
-        filters: [filter],
-        fontWeight: "800",
-      },
-      x: parentContainerWidth / 2,
-      y: TILE_WIDTH / 2,
-      anchor: { x: 0.5, y: 0.5 },
+    const errorFilter = new CartoonTextFilter({
+      thickness: 4,
+      topColor: "#e64545",
+      bottomColor: "#a31515",
     });
-    this.subStatusText = new Text({
-      text: "",
-      style: {
-        fontFamily: "Grandstander ExtraBold",
-        fontSize: 24,
-        fill: "#d21c1c",
-        padding: 0,
-        filters: [filter],
-        fontWeight: "800",
-      },
-      x: parentContainerWidth / 2,
-      y: TILE_WIDTH * 1.25,
-      anchor: { x: 0.5, y: 0.5 },
-    });
-    this.moneyText = new Text({
-      text: "Money: R 0",
-      style: {
-        fontFamily: "Grandstander ExtraBold",
-        fontSize: 22,
-        fill: 0xffffff,
-        padding: 0,
-        filters: [filter],
-        fontWeight: "800",
-      },
-      x: parentContainerWidth / 12,
-      y: TILE_WIDTH,
-      anchor: { x: 0, y: 0.5 },
-    });
-    this.levelText = new Text({
-      text: "Level: Unknown",
-      style: {
-        fontFamily: "Grandstander ExtraBold",
-        fontSize: 22,
-        fill: 0xffffff,
-        padding: 0,
-        filters: [filter],
-        fontWeight: "800",
-      },
-      x: (parentContainerWidth / 12) * 3,
-      y: TILE_WIDTH,
-      anchor: { x: 0.5, y: 0.5 },
-    });
-    this.waveText = new Text({
-      text: "Wave: Unknown",
-      style: {
-        fontFamily: "Grandstander ExtraBold",
-        fontSize: 22,
-        fill: 0xffffff,
-        padding: 0,
-        filters: [filter],
-        fontWeight: "800",
-      },
-      x: (parentContainerWidth / 12) * 4,
-      y: TILE_WIDTH,
-      anchor: { x: 0.5, y: 0.5 },
-    });
-    this.discountText = new Text({
-      text: "No discount",
-      style: {
-        fontFamily: "Grandstander ExtraBold",
-        fontSize: 36,
-        fill: 0xffffff,
-        padding: 0,
-        filters: [filter],
-        fontWeight: "800",
-      },
-      x: X_OFFSET + (parentContainerWidth / 12) * 8,
-      y: (parentContainerHeight / 12) * 10.3,
-      anchor: { x: 0.5, y: 0.5 },
-    });
-    this.totalText = new Text({
-      text: "Total: Unknown",
-      style: {
-        fontFamily: "Grandstander ExtraBold",
-        fontSize: 22,
-        fill: 0xffffff,
-        padding: 0,
-        filters: [filter],
-        fontWeight: "800",
-      },
-      x: (parentContainerWidth / 12) * 6.5,
-      y: TILE_WIDTH,
-      anchor: { x: 0.5, y: 0.5 },
-    });
-    this.leftText = new Text({
-      text: "Hogs left in Level: Unknown",
-      style: {
-        fontFamily: "Grandstander ExtraBold",
-        fontSize: 22,
-        fill: 0xffffff,
-        padding: 0,
-        filters: [filter],
-        fontWeight: "800",
-      },
-      x: (parentContainerWidth / 12) * 9.5,
-      y: TILE_WIDTH,
-      anchor: { x: 1, y: 0.5 },
-    });
-    this.leftInWaveText = new Text({
-      text: "Hogs left: Unknown",
-      style: {
-        fontFamily: "Grandstander ExtraBold",
-        fontSize: 22,
-        fill: 0xffffff,
-        padding: 0,
-        filters: [filter],
-        fontWeight: "800",
-      },
-      x: (parentContainerWidth / 12) * 11.5,
-      y: TILE_WIDTH,
-      anchor: { x: 1, y: 0.5 },
-    });
-    this.addChild(this.statusText);
-    this.addChild(this.moneyText);
-    this.addChild(this.levelText);
-    this.addChild(this.waveText);
-    this.addChild(this.subStatusText);
-    this.addChild(this.totalText);
-    this.addChild(this.leftText);
-    this.addChild(this.leftInWaveText);
-    this.addChild(this.discountText);
+    const text = (
+      x: number,
+      y: number,
+      fontSize: number,
+      anchorX = 0.5,
+      textFilter = filter,
+    ) =>
+      this.addChild(
+        new Text({
+          text: "",
+          style: {
+            fontFamily: "Grandstander ExtraBold",
+            fontSize,
+            fill: "#ffffff",
+            filters: [textFilter],
+            fontWeight: "800",
+          },
+          x,
+          y,
+          anchor: { x: anchorX, y: 0.5 },
+        }),
+      );
+    const column = parentContainerWidth / 12;
+    this.statusText = text(column * 6, TILE_WIDTH / 2, 36);
+    this.subStatusText = text(
+      column * 6,
+      TILE_WIDTH * 1.25,
+      24,
+      0.5,
+      errorFilter,
+    );
+    this.moneyText = text(column, TILE_WIDTH, 22, 0);
+    this.levelText = text(column * 3, TILE_WIDTH, 22);
+    this.waveText = text(column * 4, TILE_WIDTH, 22);
+    this.totalText = text(column * 6.5, TILE_WIDTH, 22);
+    this.leftText = text(column * 9.5, TILE_WIDTH, 22, 1);
+    this.leftInWaveText = text(column * 11.5, TILE_WIDTH, 22, 1);
+    this.discountText = text(
+      X_OFFSET + column * 8,
+      (parentContainerHeight / 12) * 10.3,
+      36,
+    );
   }
   refresh(gameSystem: GameSystem) {
     const alive = gameSystem.board.hogsAlive();

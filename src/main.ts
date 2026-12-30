@@ -627,6 +627,7 @@ function setPendingPowerUp(powerUp: PowerUp | undefined) {
     if (powerUp.use(gameSystem, { x: 0, y: 0 })) {
       gameSystem.powerups[powerUp.id] -= 1;
       gameSystem.updatePowerUpTotals();
+      gameSystem.levelFlow.checkWaveCleared();
     } else {
       gameSystem.hud.logError(`No need for ${powerUp.label} right now`);
     }
@@ -648,6 +649,7 @@ aimLayer.on("pointerdown", (event) => {
   if (powerUp.use(gameSystem, { x, y })) {
     gameSystem.powerups[powerUp.id] -= 1;
     gameSystem.updatePowerUpTotals();
+    gameSystem.levelFlow.checkWaveCleared();
   } else {
     gameSystem.hud.logError(`No need for ${powerUp.label} right now`);
   }
