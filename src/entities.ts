@@ -583,19 +583,19 @@ export class Effects extends Container {
     this.rewardFloaters = new Floaters(this, REWARD);
   }
 
-  update(gameSystem: GameSystem, t: Ticker) {
+  update(hogsPerRow: GameSystem["hogsPerRow"], t: Ticker) {
     const ms = Math.min(t.elapsedMS, 100);
     this.damageFlushMs += ms;
     if (this.damageFlushMs >= 200) {
       this.damageFlushMs = 0;
-      for (const hogs of Object.values(gameSystem.hogsPerRow)) {
+      for (const hogs of Object.values(hogsPerRow)) {
         for (const hog of hogs) {
-          gameSystem.effects.showDamage(hog);
+          this.showDamage(hog);
         }
       }
     }
-    gameSystem.effects.damageFloaters.update(ms);
-    gameSystem.effects.rewardFloaters.update(ms);
+    this.damageFloaters.update(ms);
+    this.rewardFloaters.update(ms);
   }
 
   showDamage(hog: Enemy) {
