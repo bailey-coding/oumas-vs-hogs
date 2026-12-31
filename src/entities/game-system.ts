@@ -1,7 +1,8 @@
 import type { Container, Filter, Text, Ticker } from "pixi.js";
 
 import { powerUps } from "../constants";
-import type { Tower } from "../entities";
+import { logGameOver } from "../debug";
+import type { Enemy, Tower } from "../entities";
 import { purchasable } from "../entities";
 import { loadHighScore, saveHighScore } from "../platform";
 import type {
@@ -112,7 +113,7 @@ export class GameSystem {
       this.powerUpLabels[i].text = `${count} use${count == 1 ? "" : "s"}`;
     }
   }
-  setGameOver() {
+  setGameOver(hog: Enemy) {
     if (this.gameOver) {
       return;
     }
@@ -128,14 +129,6 @@ export class GameSystem {
     }
     this.ticker.stop();
     this.menu.show();
-    console.table({
-      level: this.level,
-      wave: this.wave,
-      hogsDefeated: this.hogsDefeated,
-      moneyLeft: this.money,
-      cats: Object.values(this.board.towersPerRow).flatMap((r) =>
-        Object.values(r),
-      ).length,
-    });
+    logGameOver(this, hog);
   }
 }

@@ -67,6 +67,7 @@ interface EntityOpts {
 
 export class Entity {
   readonly species: Species = Species.Unknown;
+  static displayName: string = "BaseEntity";
   readonly killReward: number = 0;
   health: number = 0;
   healthMax: number = 0;
@@ -95,6 +96,7 @@ export class Entity {
 }
 
 export class Enemy extends Entity {
+  static displayName: string = "BaseEnemy";
   readonly species: Species = Species.Unknown;
   readonly killReward: number = 25;
   healthMax: number = 100;

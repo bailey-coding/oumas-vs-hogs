@@ -21,6 +21,7 @@ export class LevelFlow {
     if (game.wave > MAX_WAVE) {
       game.wave = 1;
       game.level += 1;
+      this.board.towersLost = {};
       game.ticker.stop();
       game.reset();
       game.updateTowerPrices();

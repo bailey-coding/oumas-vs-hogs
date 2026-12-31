@@ -155,7 +155,7 @@ export class Board {
           hog.attackTimerMs = 0;
         }
         if (hog.x < 0 && !game.board.guardCats[hog.y].wake()) {
-          game.setGameOver();
+          game.setGameOver(hog);
         } else {
           newHogs.push(hogs[i]);
         }
