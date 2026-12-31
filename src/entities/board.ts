@@ -9,6 +9,7 @@ export class Board {
   gameSystem: GameSystem;
   hogsPerRow: { [k: number]: Hog[] } = {};
   towersPerRow: { [k: number]: { [k: number]: Tower } } = {};
+  towersLost: { [k: number]: Tower[] } = {};
   guardCats: GuardCat[] = [];
   projectiles: Projectile[] = [];
   constructor(gameSystem: GameSystem) {
@@ -41,7 +42,7 @@ export class Board {
     const t = new tower({ x, y, cost });
     this.gameSystem.money -= cost;
     this.gameSystem.container.addChild(t.render());
-    this.towersPerRow[y] = this.towersPerRow[y] || {};
+    this.towersPerRow[y] ??= {};
     this.towersPerRow[y][x] = t;
     t.graphic!.eventMode = "static";
     t.graphic!.on("pointerover", (_event) => {
@@ -59,7 +60,7 @@ export class Board {
   }
   addHog(container: Container, hog: Enemy, y: number) {
     container.addChild(hog.render());
-    this.hogsPerRow[y] = this.hogsPerRow[y] ?? [];
+    this.hogsPerRow[y] ??= [];
     this.hogsPerRow[y].push(hog);
   }
   removeHog(hog: Hog) {
@@ -119,6 +120,8 @@ export class Board {
               hog.attackTimerMs += hog.attackCooldownMs;
             }
             if (tower.health <= 0) {
+              this.towersLost[hog.y] ??= [];
+              this.towersLost[hog.y].push(tower);
               tower.graphic?.destroy({ children: true, context: true });
               delete game.board.towersPerRow[hogs[i].y][towerX];
             }

@@ -80,7 +80,6 @@ export class Entity {
   x: number;
   y: number;
   constructor(opts: EntityOpts) {
-    opts = opts ?? {};
     this.health = opts.health ?? this.health;
     this.healthMax = this.health;
     this.speed = opts.speed ?? this.speed;
@@ -163,21 +162,25 @@ export class Enemy extends Entity {
 }
 
 export class Hog extends Enemy {
+  static displayName = "Hog";
   species = Species.Hog;
 }
 
 export class Hog2 extends Hog {
+  static displayName = "Hog2";
   speed = 3;
   health = 100;
 }
 
 export class Hog3 extends Hog {
+  static displayName = "Hog3";
   speed = 0.5;
   damage = 30;
   health = 200;
 }
 
 export class BossHog extends Hog {
+  static displayName = "BossHog";
   speed = 0.2;
   health = 2_000;
   killReward = 500;
@@ -210,8 +213,7 @@ export class Tower extends Entity {
   idleTextures: Texture[] = [];
   attackTextures: Texture[] = [];
   constructor(opts: TowerOpts) {
-    opts = opts ?? {};
-    opts.health = opts.health ?? 100;
+    opts.health ??= 100;
     super(opts);
     this.projectilesPerSecond =
       opts.projectilesPerSecond ?? this.projectilesPerSecond;
@@ -322,8 +324,7 @@ export class Tower1 extends Tower {
   static cost = 100;
   static displayName = "Cat Lvl. 1";
   constructor(opts: TowerOpts) {
-    opts = opts ?? {};
-    opts.projectilesPerSecond = opts.projectilesPerSecond ?? 1;
+    opts.projectilesPerSecond ??= 1;
     super(opts);
   }
 }
@@ -331,9 +332,8 @@ export class Tower2 extends Tower {
   static cost = 300;
   static displayName = "Cat Lvl. 2";
   constructor(opts: TowerOpts) {
-    opts = opts ?? {};
-    opts.health = opts.health ?? 200;
-    opts.projectilesPerSecond = opts.projectilesPerSecond ?? 2;
+    opts.health ??= 200;
+    opts.projectilesPerSecond ??= 2;
     super(opts);
   }
 }
@@ -341,9 +341,8 @@ export class Tower3 extends Tower {
   static cost = 700;
   static displayName = "Cat Lvl. 3";
   constructor(opts: TowerOpts) {
-    opts = opts ?? {};
-    opts.health = opts.health ?? 400;
-    opts.projectilesPerSecond = opts.projectilesPerSecond ?? 4;
+    opts.health ??= 400;
+    opts.projectilesPerSecond ??= 4;
     super(opts);
   }
 }
@@ -351,11 +350,10 @@ export class Tower4 extends Tower {
   static cost = 3_000;
   static displayName = "Cat Lvl. 4";
   constructor(opts: TowerOpts) {
-    opts = opts ?? {};
-    opts.health = opts.health ?? 800;
-    opts.projectilesPerSecond = opts.projectilesPerSecond ?? 2;
-    opts.projectileDamage = opts.projectileDamage ?? 80;
-    opts.projectileSize = opts.projectileSize ?? 32;
+    opts.health ??= 800;
+    opts.projectilesPerSecond ??= 2;
+    opts.projectileDamage ??= 80;
+    opts.projectileSize ??= 32;
     super(opts);
   }
 }
@@ -364,9 +362,8 @@ export class Tin extends Tower {
   static cost = 200;
   static displayName = "Tin Lvl. 1";
   constructor(opts: TowerOpts) {
-    opts = opts ?? {};
-    opts.health = opts.health ?? 1_000;
-    opts.projectilesPerSecond = opts.projectilesPerSecond ?? 0;
+    opts.health ??= 1_000;
+    opts.projectilesPerSecond ??= 0;
     super(opts);
     this.idleTextures = loadTextures().tinIdle;
   }
@@ -376,9 +373,8 @@ export class Tin2 extends Tower {
   static cost = 500;
   static displayName = "Tin Lvl. 2";
   constructor(opts: TowerOpts) {
-    opts = opts ?? {};
-    opts.health = opts.health ?? 2_500;
-    opts.projectilesPerSecond = opts.projectilesPerSecond ?? 0;
+    opts.health ??= 2_500;
+    opts.projectilesPerSecond ??= 0;
     super(opts);
     this.idleTextures = loadTextures().tinIdle2;
   }
